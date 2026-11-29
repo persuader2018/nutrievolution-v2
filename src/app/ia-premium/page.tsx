@@ -1,0 +1,726 @@
+"use client";
+
+import React, { useRef, useState } from "react";
+import {
+  AlertCircle,
+  Calendar,
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Image as ImageIcon,
+  Loader2,
+  MessageSquareText,
+  ScanLine,
+  Sparkles,
+  Utensils,
+  X,
+} from "lucide-react";
+import AppShell from "@/components/AppShell";
+import AiResultCard, { type AnalyzerMode } from "@/components/ia/AiResultCard";
+import ProPlanCard from "@/components/ia/ProPlanCard";
+import {
+  compressImageFile,
+  fetchLocalImageAsBase64,
+  type CompressedImagePayload,
+} from "@/components/ia/imageUtils";
+import { formatDateKey, useNutritionStore } from "@/lib/store";
+import type { AiAnalysisResult, MealType } from "@/types/nutrition";
+
+const MEAL_OPTIONS: Array<{ value: MealType; label: string }> = [
+  { value: "breakfast", label: "Desayuno" },
+  { value: "lunch", label: "Almuerzo" },
+  { value: "dinner", label: "Cena" },
+  { value: "snack", label: "Tentempié" },
+];
+
+const QUICK_DISH_EXAMPLES = [
+  {
+    id: "salmon-bowl",
+    title: "Bol de salmón y quinoa",
+    image: "/images/dish-salmon-bowl.png",
+    description:
+      "Salmón a la plancha (160g) con 130g de quinoa cocida, medio aguacate, edamame y tomates cherry.",
+    mealType: "lunch" as MealType,
+  },
+  {
+    id: "breakfast-toast",
+    title: "Tostada con aguacate y huevo",
+    image: "/images/dish-breakfast-toast.png",
+    description:
+      "Dos rebanadas de pan integral de masa madre con medio aguacate, 2 huevos poché y semillas de sésamo.",
+    mealType: "breakfast" as MealType,
+  },
+  {
+    id: "chicken-med",
+    title: "Pollo mediterráneo con verduras",
+    image: "/images/dish-chicken-med.png",
+    description:
+      "Pechuga de pollo a la plancha (180g) con verduras asadas al horno, patata pequeña y un toque de AOVE.",
+    mealType: "dinner" as MealType,
+  },
+];
+
+const QUICK_TEXT_EXAMPLES = [
+  {
+    label: "Desayuno español",
+    text: "2 tostadas de pan integral con tomate triturado, 1 cucharada de aceite de oliva virgen extra y 1 café con leche semidesnatada",
+    mealType: "breakfast" as MealType,
+  },
+  {
+    label: "Comida rápida",
+    text: "1 plato de lentejas estofadas con verduras, 1 pechuga de pollo a la plancha pequeña y 1 manzana mediana",
+    mealType: "lunch" as MealType,
+  },
+  {
+    label: "Merienda proteica",
+    text: "1 yogur griego natural 125g, 30g de copos de avena, un puñado de arándanos y 20g de nueces",
+    mealType: "snack" as MealType,
+  },
+];
+
+function shiftDateKey(dateKey: string, deltaDays: number): string {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const dt = new Date(y, (m || 1) - 1, d || 1);
+  dt.setDate(dt.getDate() + deltaDays);
+  return formatDateKey(dt);
+}
+
+function formatReadableDate(dateKey: string): string {
+  const today = formatDateKey(new Date());
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const dt = new Date(y, (m || 1) - 1, d || 1);
+  const formatted = new Intl.DateTimeFormat("es-ES", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(dt);
+  return dateKey === today ? `Hoy, ${formatted}` : formatted;
+}
+
+/**
+ * Normaliza la respuesta de /api/ai/analyze-dish a AiAnalysisResult de forma resiliente.
+ */
+function normalizeApiResult(raw: unknown): AiAnalysisResult {
+  const root =
+    raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const payload =
+    (root.result as Record<string, unknown>) ||
+    (root.data as Record<string, unknown>) ||
+    root;
+
+  const rawItems = Array.isArray(payload.items) ? payload.items : [];
+  const items = rawItems.map((it) => {
+    const obj = (it && typeof it === "object"
+      ? it
+      : {}) as Record<string, unknown>;
+    return {
+      name: String(obj.name ?? obj.food ?? "Alimento"),
+      estimatedGrams: Number(obj.estimatedGrams ?? obj.grams ?? 100) || 100,
+      calories: Number(obj.calories ?? obj.kcal ?? 0) || 0,
+      protein: Number(obj.protein ?? obj.proteinGrams ?? 0) || 0,
+      carbs: Number(obj.carbs ?? obj.carbsGrams ?? 0) || 0,
+      fat: Number(obj.fat ?? obj.fatGrams ?? 0) || 0,
+      fiber:
+        obj.fiber !== undefined ? Number(obj.fiber) || 0 : undefined,
+      confidence:
+        obj.confidence !== undefined ? Number(obj.confidence) : undefined,
+    };
+  });
+
+  const sumCalories = items.reduce((s, i) => s + i.calories, 0);
+  const sumProtein = items.reduce((s, i) => s + i.protein, 0);
+  const sumCarbs = items.reduce((s, i) => s + i.carbs, 0);
+  const sumFat = items.reduce((s, i) => s + i.fat, 0);
+
+  const per100 = payload.per100g as Record<string, unknown> | undefined;
+
+  const totalCalories =
+    Number(
+      payload.totalCalories ??
+        payload.calories ??
+        per100?.calories ??
+        sumCalories
+    ) || 0;
+  const totalProtein =
+    Number(
+      payload.totalProtein ??
+        payload.protein ??
+        per100?.protein ??
+        sumProtein
+    ) || 0;
+  const totalCarbs =
+    Number(
+      payload.totalCarbs ?? payload.carbs ?? per100?.carbs ?? sumCarbs
+    ) || 0;
+  const totalFat =
+    Number(payload.totalFat ?? payload.fat ?? per100?.fat ?? sumFat) || 0;
+  const totalFiber =
+    payload.totalFiber !== undefined
+      ? Number(payload.totalFiber) || 0
+      : per100?.fiber !== undefined
+        ? Number(per100.fiber) || 0
+        : undefined;
+
+  const rawConfidence = String(payload.confidence ?? "media").toLowerCase();
+  const confidence: "alta" | "media" | "baja" =
+    rawConfidence === "alta" || rawConfidence === "high"
+      ? "alta"
+      : rawConfidence === "baja" || rawConfidence === "low"
+        ? "baja"
+        : "media";
+
+  return {
+    dishName: String(
+      payload.dishName ?? payload.productName ?? payload.name ?? "Plato analizado"
+    ),
+    summary: String(payload.summary ?? payload.notes ?? ""),
+    confidence,
+    totalCalories: Math.round(totalCalories),
+    totalProtein: Math.round(totalProtein * 10) / 10,
+    totalCarbs: Math.round(totalCarbs * 10) / 10,
+    totalFat: Math.round(totalFat * 10) / 10,
+    totalFiber,
+    items,
+    healthTips: Array.isArray(payload.healthTips)
+      ? payload.healthTips.map(String)
+      : undefined,
+    modelUsed: payload.modelUsed ? String(payload.modelUsed) : undefined,
+    analyzedAt: String(payload.analyzedAt ?? new Date().toISOString()),
+  };
+}
+
+export default function IaPremiumPage() {
+  const {
+    selectedDate,
+    setSelectedDate,
+    canUseAi,
+    remainingAiAnalyses,
+    incrementAiUsage,
+  } = useNutritionStore();
+
+  const [mode, setMode] = useState<AnalyzerMode>("dish");
+  const [mealType, setMealType] = useState<MealType>("lunch");
+  const [description, setDescription] = useState("");
+  const [imagePayload, setImagePayload] =
+    useState<CompressedImagePayload | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [loadingExampleId, setLoadingExampleId] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [result, setResult] = useState<AiAnalysisResult | null>(null);
+
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
+
+  function handleModeChange(nextMode: AnalyzerMode) {
+    setMode(nextMode);
+    setErrorMsg(null);
+    setResult(null);
+  }
+
+  async function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setErrorMsg(null);
+    try {
+      const compressed = await compressImageFile(file, 1024, 0.85);
+      setImagePayload(compressed);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "No se pudo procesar la imagen seleccionada."
+      );
+    }
+  }
+
+  async function runAnalysis(overrides?: {
+    mode?: AnalyzerMode;
+    text?: string;
+    image?: CompressedImagePayload | null;
+    mealType?: MealType;
+  }) {
+    const activeMode = overrides?.mode ?? mode;
+    const activeText = (overrides?.text ?? description).trim();
+    const activeImage =
+      overrides?.image !== undefined ? overrides.image : imagePayload;
+    const activeMealType = overrides?.mealType ?? mealType;
+
+    setErrorMsg(null);
+
+    if (!canUseAi) {
+      setErrorMsg(
+        "Has alcanzado tus 5 análisis gratuitos este mes. Activa Nutrievolution PRO para análisis ilimitados."
+      );
+      return;
+    }
+
+    if (activeMode === "dish" && !activeImage && !activeText) {
+      setErrorMsg(
+        "Sube una fotografía del plato o describe sus ingredientes para analizarlo."
+      );
+      return;
+    }
+
+    if (activeMode === "natural_language" && !activeText) {
+      setErrorMsg(
+        "Escribe lo que has comido (por ejemplo: 2 tostadas con tomate, aceite y 1 café con leche)."
+      );
+      return;
+    }
+
+    if (activeMode === "nutrition_label" && !activeImage && !activeText) {
+      setErrorMsg(
+        "Haz una foto a la tabla nutricional del envase para extraer los valores por 100 g."
+      );
+      return;
+    }
+
+    setAnalyzing(true);
+    try {
+      const response = await fetch("/api/ai/analyze-dish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: activeMode,
+          text: activeText || undefined,
+          imageBase64: activeImage?.base64 || undefined,
+          mimeType: activeImage?.mimeType || undefined,
+          mealType: activeMealType,
+        }),
+      });
+
+      const json = (await response.json()) as Record<string, unknown>;
+      if (!response.ok) {
+        throw new Error(
+          String(
+            json.error ||
+              json.message ||
+              "No se pudo completar el análisis con IA."
+          )
+        );
+      }
+
+      const normalized = normalizeApiResult(json);
+      setResult(normalized);
+      incrementAiUsage();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "Error de conexión con el analizador IA. Inténtalo de nuevo."
+      );
+    } finally {
+      setAnalyzing(false);
+    }
+  }
+
+  async function handleQuickDishExample(
+    example: (typeof QUICK_DISH_EXAMPLES)[number]
+  ) {
+    setErrorMsg(null);
+    setLoadingExampleId(example.id);
+    setMode("dish");
+    setMealType(example.mealType);
+    setDescription(example.description);
+
+    try {
+      const payload = await fetchLocalImageAsBase64(example.image, 1024, 0.85);
+      setImagePayload(payload);
+      await runAnalysis({
+        mode: "dish",
+        text: example.description,
+        image: payload,
+        mealType: example.mealType,
+      });
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "No se pudo cargar el plato de ejemplo."
+      );
+    } finally {
+      setLoadingExampleId(null);
+    }
+  }
+
+  const headerActions = (
+    <div className="flex items-center gap-1 bg-surface-lowest border border-outline-variant rounded-full px-1.5 py-1 shadow-botanical">
+      <button
+        type="button"
+        aria-label="Día anterior"
+        onClick={() => setSelectedDate(shiftDateKey(selectedDate, -1))}
+        className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-low transition-colors cursor-pointer shrink-0"
+      >
+        <ChevronLeft className="w-4 h-4" />
+      </button>
+      <Calendar className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+      <span className="text-xs font-semibold text-on-surface px-1 tabular-nums whitespace-nowrap">
+        {formatReadableDate(selectedDate)}
+      </span>
+      <button
+        type="button"
+        aria-label="Día siguiente"
+        onClick={() => setSelectedDate(shiftDateKey(selectedDate, 1))}
+        className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-low transition-colors cursor-pointer shrink-0"
+      >
+        <ChevronRight className="w-4 h-4" />
+      </button>
+    </div>
+  );
+
+  return (
+    <AppShell activeTab="ia-premium" headerActions={headerActions}>
+      <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-10 flex flex-col gap-6">
+        {/* Encabezado de página */}
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
+              Analizador de plato IA
+            </h1>
+            <p className="text-sm text-on-surface-variant mt-1">
+              Reconocimiento multimodal de platos, lenguaje natural y etiquetas
+              nutricionales
+            </p>
+          </div>
+          <div className="inline-flex items-center gap-2 self-start sm:self-auto px-3.5 py-1.5 rounded-full bg-primary-soft text-on-primary-soft text-xs font-semibold">
+            <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+            <span className="font-mono tabular-nums">
+              {Number.isFinite(remainingAiAnalyses)
+                ? `${remainingAiAnalyses} análisis gratis restantes`
+                : "PRO · Análisis ilimitados"}
+            </span>
+          </div>
+        </header>
+
+        {/* Grid Stitch 2 columnas escritorio (7/5) / 1 columna móvil */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Columna izquierda (7 cols): Selector de modo + Formulario + Foto */}
+          <section className="lg:col-span-7 bg-surface-lowest rounded-3xl p-5 sm:p-6 border border-outline-variant/60 shadow-botanical flex flex-col gap-5">
+            {/* Selector de los 3 modos de análisis IA */}
+            <div
+              className="grid grid-cols-3 gap-1.5 bg-surface-container rounded-2xl sm:rounded-full p-1.5"
+              role="tablist"
+              aria-label="Modo de análisis IA"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "dish"}
+                onClick={() => handleModeChange("dish")}
+                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold inline-flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                  mode === "dish"
+                    ? "bg-primary text-on-primary shadow-sm"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                <Utensils className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="sm:hidden">Plato</span>
+                <span className="hidden sm:inline">Analizar plato</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "natural_language"}
+                onClick={() => handleModeChange("natural_language")}
+                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold inline-flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                  mode === "natural_language"
+                    ? "bg-primary text-on-primary shadow-sm"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                <MessageSquareText
+                  className="w-4 h-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="sm:hidden">Texto</span>
+                <span className="hidden sm:inline">Texto natural</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "nutrition_label"}
+                onClick={() => handleModeChange("nutrition_label")}
+                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold inline-flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                  mode === "nutrition_label"
+                    ? "bg-primary text-on-primary shadow-sm"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                <ScanLine className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="sm:hidden">Etiqueta</span>
+                <span className="hidden sm:inline">Leer etiqueta</span>
+              </button>
+            </div>
+
+            {/* Inputs ocultos de cámara y galería */}
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handleFileSelected}
+              className="hidden"
+              aria-label="Hacer foto con la cámara"
+            />
+            <input
+              ref={galleryInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileSelected}
+              className="hidden"
+              aria-label="Elegir imagen de la galería"
+            />
+
+            {/* Bloque visual de foto para modo Plato o Etiqueta */}
+            {(mode === "dish" || mode === "nutrition_label") && (
+              <>
+                {imagePayload && imagePayload.dataUrl.trim() ? (
+                  <div className="relative rounded-2xl overflow-hidden border border-outline-variant/60 bg-surface-low">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={imagePayload.dataUrl}
+                      alt={
+                        mode === "nutrition_label"
+                          ? "Etiqueta nutricional seleccionada"
+                          : "Fotografía del plato seleccionado"
+                      }
+                      className="w-full h-64 sm:h-72 object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setImagePayload(null)}
+                      aria-label="Quitar fotografía"
+                      className="absolute top-3 right-3 min-h-[36px] px-3 py-1.5 rounded-full bg-surface-lowest/95 text-on-surface text-xs font-semibold shadow-sm inline-flex items-center gap-1 hover:bg-surface-lowest cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Quitar</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-low/70 p-6 flex flex-col items-center justify-center text-center gap-3 min-h-[180px]">
+                    <div className="w-12 h-12 rounded-2xl bg-primary-soft text-primary flex items-center justify-center">
+                      {mode === "nutrition_label" ? (
+                        <FileText className="w-6 h-6" aria-hidden="true" />
+                      ) : (
+                        <Camera className="w-6 h-6" aria-hidden="true" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="font-display font-semibold text-base text-on-surface">
+                        {mode === "nutrition_label"
+                          ? "Fotografía la tabla nutricional"
+                          : "Sube una fotografía de tu plato"}
+                      </p>
+                      <p className="text-xs text-on-surface-variant mt-0.5 max-w-sm">
+                        {mode === "nutrition_label"
+                          ? "Enfoca bien los valores por 100 g para que la IA los extraiga con precisión."
+                          : "Compresión automática en tu navegador antes de analizar ingredientes y gramos."}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => cameraInputRef.current?.click()}
+                    className="min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-low text-on-surface border border-outline-variant font-semibold text-sm hover:bg-surface-container transition-all duration-150 active:scale-[0.98] cursor-pointer"
+                  >
+                    <Camera className="w-4 h-4 text-primary" aria-hidden="true" />
+                    <span>Hacer foto</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => galleryInputRef.current?.click()}
+                    className="min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-low text-on-surface border border-outline-variant font-semibold text-sm hover:bg-surface-container transition-all duration-150 active:scale-[0.98] cursor-pointer"
+                  >
+                    <ImageIcon
+                      className="w-4 h-4 text-primary"
+                      aria-hidden="true"
+                    />
+                    <span>Galería</span>
+                  </button>
+                </div>
+              </>
+            )}
+
+            {/* Ejemplos rápidos en 1 clic con imágenes locales (solo modo plato) */}
+            {mode === "dish" && (
+              <div className="flex flex-col gap-2.5">
+                <span className="text-xs font-semibold text-on-surface-variant">
+                  Probar con un ejemplo en 1 clic
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {QUICK_DISH_EXAMPLES.map((example) => {
+                    const isBusy = loadingExampleId === example.id;
+                    return (
+                      <button
+                        key={example.id}
+                        type="button"
+                        disabled={analyzing}
+                        onClick={() => handleQuickDishExample(example)}
+                        className="group text-left rounded-2xl overflow-hidden border border-outline-variant/70 bg-surface-low hover:border-primary/40 hover:-translate-y-0.5 transition-all duration-150 disabled:opacity-60 cursor-pointer flex sm:flex-col items-center sm:items-stretch"
+                      >
+                        <div className="w-20 h-20 sm:w-full sm:h-24 shrink-0 overflow-hidden bg-surface-container">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={example.image}
+                            alt={example.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                          />
+                        </div>
+                        <div className="p-2.5 flex items-center justify-between gap-1.5 flex-1">
+                          <span className="text-xs font-semibold text-on-surface line-clamp-2">
+                            {example.title}
+                          </span>
+                          {isBusy && (
+                            <Loader2
+                              className="w-3.5 h-3.5 text-primary animate-spin shrink-0"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Ejemplos rápidos de texto en modo Lenguaje Natural */}
+            {mode === "natural_language" && (
+              <div className="flex flex-col gap-2">
+                <span className="text-xs font-semibold text-on-surface-variant">
+                  Ejemplos rápidos para probar
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {QUICK_TEXT_EXAMPLES.map((ex) => (
+                    <button
+                      key={ex.label}
+                      type="button"
+                      onClick={() => {
+                        setDescription(ex.text);
+                        setMealType(ex.mealType);
+                      }}
+                      className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-surface-low border border-outline-variant text-xs font-semibold text-on-surface hover:bg-primary-soft hover:text-on-primary-soft hover:border-primary/30 transition-colors cursor-pointer"
+                    >
+                      {ex.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Área de descripción / texto */}
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-on-surface-variant">
+                {mode === "natural_language"
+                  ? "Describe tu comida en lenguaje natural"
+                  : mode === "nutrition_label"
+                    ? "Nombre del producto o notas (opcional)"
+                    : "Ingredientes o detalles del plato (opcional si subes foto)"}
+              </span>
+              <textarea
+                rows={mode === "natural_language" ? 4 : 3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder={
+                  mode === "natural_language"
+                    ? "Ej: 2 tostadas integrales con tomate triturado, un chorrito de aceite de oliva y 1 café con leche semidesnatada"
+                    : mode === "nutrition_label"
+                      ? "Ej: Yogur proteico natural de Mercadona"
+                      : "Ej: Salmón a la plancha con 120 g de quinoa, medio aguacate y tomates cherry"
+                }
+                className="w-full rounded-xl bg-surface-low border border-outline-variant px-4 py-3 text-sm text-on-surface placeholder:text-outline focus:bg-surface-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-colors"
+              />
+            </label>
+
+            {/* Selector de toma + Botón principal */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="radiogroup"
+                aria-label="Toma del día"
+              >
+                {MEAL_OPTIONS.map((opt) => {
+                  const active = mealType === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setMealType(opt.value)}
+                      className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                        active
+                          ? "bg-primary text-on-primary shadow-sm"
+                          : "bg-surface-low text-on-surface-variant border border-outline-variant hover:bg-surface-container"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                disabled={analyzing}
+                onClick={() => runAnalysis()}
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-primary text-on-primary font-semibold text-sm shadow-sm hover:bg-primary-container transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer shrink-0"
+              >
+                {analyzing ? (
+                  <>
+                    <Loader2
+                      className="w-4 h-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                    <span>Analizando...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4" aria-hidden="true" />
+                    <span>
+                      {mode === "natural_language"
+                        ? "Interpretar comida"
+                        : mode === "nutrition_label"
+                          ? "Extraer etiqueta"
+                          : "Analizar plato"}
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {errorMsg && (
+              <div
+                role="alert"
+                className="rounded-2xl bg-error-container text-on-error-container px-4 py-3 text-xs font-medium flex items-start gap-2.5 border border-error/20"
+              >
+                <AlertCircle
+                  className="w-4 h-4 shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+          </section>
+
+          {/* Columna derecha (5 cols): Tarjeta de Resultado + Tarjeta PRO */}
+          <div className="lg:col-span-5 flex flex-col gap-6">
+            <AiResultCard
+              mode={mode}
+              result={result}
+              mealType={mealType}
+              previewImageUrl={imagePayload?.dataUrl}
+            />
+            <ProPlanCard />
+          </div>
+        </div>
+      </div>
+    </AppShell>
+  );
+}

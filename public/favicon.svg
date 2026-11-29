@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="Nutrievolution">
+  <defs>
+    <linearGradient id="fav-bg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#186A4B"/>
+      <stop offset="100%" stop-color="#005036"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#fav-bg)"/>
+  <!-- Left pointed sprout leaf -->
+  <path d="M 15 24 C 23 24 29 30 28 42 C 19 40 15 33 15 24 Z" fill="#C8E7D4"/>
+  <!-- Primary ascending botanical leaf -->
+  <path d="M 28 48 C 27 34 34 20 49 15 C 49 30 41 43 28 48 Z" fill="#FFFFFF"/>
+  <!-- Precision stem -->
+  <path d="M 19 50 C 26 45 34 35 44 21" stroke="#005036" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Growth precision node -->
+  <circle cx="50" cy="15" r="2.2" fill="#E6F4EC"/>
+</svg>

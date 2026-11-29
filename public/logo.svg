@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none" role="img" aria-label="Nutrievolution logo">
+  <defs>
+    <linearGradient id="bg-grad" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#186A4B"/>
+      <stop offset="100%" stop-color="#005036"/>
+    </linearGradient>
+    <linearGradient id="leaf-main" x1="170" y1="120" x2="368" y2="392" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E6F4EC"/>
+    </linearGradient>
+    <linearGradient id="leaf-accent" x1="128" y1="186" x2="252" y2="342" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D4EFE0"/>
+      <stop offset="100%" stop-color="#8FD1AF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded botanical badge -->
+  <rect x="24" y="24" width="464" height="464" rx="116" fill="url(#bg-grad)"/>
+
+  <!-- Subtle precision orbital progress ring -->
+  <circle cx="256" cy="256" r="184" stroke="#E6F4EC" stroke-opacity="0.16" stroke-width="6"/>
+  <path d="M 118 378 A 184 184 0 1 1 394 134" stroke="#E6F4EC" stroke-opacity="0.48" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Left pointed sprout leaf (organic precision) -->
+  <path d="M 134 198 C 194 196 238 238 234 334 C 166 320 130 268 134 198 Z" fill="url(#leaf-accent)"/>
+
+  <!-- Primary ascending botanical leaf forming an upward evolution silhouette -->
+  <path d="M 226 368 C 218 264 266 158 378 122 C 378 236 322 332 226 368 Z" fill="url(#leaf-main)"/>
+
+  <!-- Precision central stem & ascending evolution curve -->
+  <path d="M 164 388 C 214 352 268 280 338 176" stroke="#005036" stroke-width="14" stroke-linecap="round"/>
+
+  <!-- Geometric growth node / precision dot at apex -->
+  <circle cx="384" cy="128" r="14" fill="#E6F4EC"/>
+  <circle cx="384" cy="128" r="6" fill="#005036"/>
+</svg>

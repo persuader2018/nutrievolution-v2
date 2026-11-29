@@ -1,0 +1,233 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   Nutrievolution — Botanical Precision Design System
+   Paleta daylight-first: esmeralda botánico, alabastro salvia y terracota.
+   Nota: grasas usan Terracota (#914847) en lugar de violeta.
+   ============================================================================ */
+
+:root {
+  /* Colores principales */
+  --primary: #005036;
+  --on-primary: #ffffff;
+  --primary-container: #186a4b;
+  --on-primary-container: #ffffff;
+  --primary-soft: #e6f4ec;
+  --on-primary-soft: #003825;
+
+  /* Secundario */
+  --secondary: #486455;
+  --on-secondary: #ffffff;
+  --secondary-container: #c8e7d4;
+  --on-secondary-container: #1b3629;
+
+  /* Terciario (Terracota cálido) */
+  --tertiary: #914847;
+  --on-tertiary: #ffffff;
+  --tertiary-container: #ffedeb;
+  --on-tertiary-container: #581c1d;
+
+  /* Acento (Ámbar) */
+  --accent: #b45309;
+  --on-accent: #ffffff;
+  --accent-container: #fef3c7;
+  --on-accent-container: #78350f;
+
+  /* Macronutrientes (accesibles, sin violeta) */
+  --macro-protein: #0f766e;
+  --macro-carbs: #b45309;
+  --macro-fat: #914847;
+
+  /* Estados */
+  --error: #ba1a1a;
+  --on-error: #ffffff;
+  --error-container: #ffdad6;
+  --on-error-container: #93000a;
+
+  /* Superficies y capas tonales */
+  --background: #f7faf5;
+  --on-background: #181d1a;
+  --surface: #f7faf5;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f1f4f0;
+  --surface-container: #ebefea;
+  --surface-container-high: #e6e9e4;
+  --surface-container-highest: #e0e3df;
+  --on-surface: #181d1a;
+  --on-surface-variant: #3f4943;
+  --outline: #6f7a72;
+  --outline-variant: #d5ddd7;
+  --inverse-surface: #2d312e;
+  --inverse-on-surface: #eef2ed;
+
+  /* Sombras ambientales */
+  --shadow-card: 0 2px 12px rgba(24, 29, 26, 0.04);
+  --shadow-elevated: 0 8px 24px rgba(24, 29, 26, 0.06);
+
+  /* Movimiento */
+  --ease-botanical: cubic-bezier(0.2, 0, 0, 1);
+  --duration-state: 120ms;
+  --duration-surface: 260ms;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary-soft: var(--on-primary-soft);
+
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary-container: var(--on-secondary-container);
+
+  --color-tertiary: var(--tertiary);
+  --color-on-tertiary: var(--on-tertiary);
+  --color-tertiary-container: var(--tertiary-container);
+  --color-on-tertiary-container: var(--on-tertiary-container);
+
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-container: var(--accent-container);
+  --color-on-accent-container: var(--on-accent-container);
+
+  --color-macro-protein: var(--macro-protein);
+  --color-macro-carbs: var(--macro-carbs);
+  --color-macro-fat: var(--macro-fat);
+
+  --color-error: var(--error);
+  --color-on-error: var(--on-error);
+  --color-error-container: var(--error-container);
+  --color-on-error-container: var(--on-error-container);
+
+  --color-background: var(--background);
+  --color-on-background: var(--on-background);
+  --color-surface: var(--surface);
+  --color-surface-lowest: var(--surface-container-lowest);
+  --color-surface-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-high: var(--surface-container-high);
+  --color-surface-highest: var(--surface-container-highest);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+  --color-inverse-surface: var(--inverse-surface);
+  --color-inverse-on-surface: var(--inverse-on-surface);
+
+  --font-display: var(--font-red-hat-display), "Red Hat Display", sans-serif;
+  --font-sans: var(--font-commissioner), "Commissioner", system-ui, sans-serif;
+  --font-mono: var(--font-red-hat-mono), "Red Hat Mono", monospace;
+}
+
+html {
+  background-color: var(--background);
+  color: var(--on-background);
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--on-background);
+  font-family: var(--font-commissioner), "Commissioner", system-ui, sans-serif;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-red-hat-display), "Red Hat Display", sans-serif;
+}
+
+.font-mono,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: 400;
+  font-style: normal;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+.shadow-botanical {
+  box-shadow: var(--shadow-card);
+}
+
+.shadow-botanical-elevated {
+  box-shadow: var(--shadow-elevated);
+}
+
+/* ============================================================================
+   Animaciones sobrias (Botanical Precision)
+   ============================================================================ */
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes floatSoft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes ringDraw {
+  from {
+    stroke-dashoffset: var(--ring-circumference, 283);
+  }
+  to {
+    stroke-dashoffset: var(--ring-offset, 0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp var(--duration-surface) var(--ease-botanical) both;
+}
+
+.animate-float-soft {
+  animation: floatSoft 3.6s ease-in-out infinite;
+}
+
+.animate-ring-draw {
+  animation: ringDraw 650ms var(--ease-botanical) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-fade-up,
+  .animate-float-soft,
+  .animate-ring-draw {
+    animation: none !important;
+    transition: none !important;
+  }
+}

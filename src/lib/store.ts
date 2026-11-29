@@ -1,0 +1,1200 @@
+"use client";
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import type {
+  AiMonthlyUsage,
+  DailyLog,
+  FoodItem,
+  MealEntry,
+  MealType,
+  MetabolicGoals,
+  NutrievolutionBackup,
+  ProgressPhoto,
+  SavedRecipe,
+  StreakStats,
+  SubscriptionPlan,
+  UserProfile,
+} from "@/types/nutrition";
+import { calculateMetabolicGoals } from "@/lib/metabolic";
+import {
+  canUseAiAnalysis,
+  DEFAULT_FREE_PLAN,
+  getRemainingAiAnalyses,
+} from "@/lib/billing";
+import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase";
+
+const STORAGE_KEY_META = "nutrievolution_meta_v3";
+const IDB_NAME = "nutrievolution-db";
+const IDB_VERSION = 1;
+const IDB_STORE_KV = "kv";
+
+export function formatDateKey(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function getCurrentMonthKey(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
+}
+
+function generateId(prefix: string): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${prefix}_${crypto.randomUUID()}`;
+  }
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+}
+
+// ============================================================================
+// IndexedDB ligero para datos pesados (fotos de progreso, logs diarios, recetas)
+// ============================================================================
+
+function openDb(): Promise<IDBDatabase | null> {
+  if (typeof window === "undefined" || !("indexedDB" in window)) {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    try {
+      const request = window.indexedDB.open(IDB_NAME, IDB_VERSION);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(IDB_STORE_KV)) {
+          db.createObjectStore(IDB_STORE_KV);
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function idbGet<T>(key: string): Promise<T | null> {
+  const db = await openDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE_KV, "readonly");
+      const store = tx.objectStore(IDB_STORE_KV);
+      const req = store.get(key);
+      req.onsuccess = () => resolve((req.result as T) ?? null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function idbSet<T>(key: string, value: T): Promise<void> {
+  const db = await openDb();
+  if (!db) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE_KV, "readwrite");
+      const store = tx.objectStore(IDB_STORE_KV);
+      store.put(value, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+async function idbClearAll(): Promise<void> {
+  const db = await openDb();
+  if (!db) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE_KV, "readwrite");
+      tx.objectStore(IDB_STORE_KV).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+// ============================================================================
+// Estado inicial y generador de datos de ejemplo precargables
+// ============================================================================
+
+const DEFAULT_PROFILE: UserProfile = {
+  id: "local-user",
+  name: "Invitado",
+  sex: "male",
+  age: 30,
+  heightCm: 176,
+  weightKg: 75,
+  targetWeightKg: 72,
+  activityLevel: "moderate",
+  goal: "maintain",
+  onboardingCompleted: false,
+  updatedAt: new Date().toISOString(),
+};
+
+const DEFAULT_GOALS: MetabolicGoals = calculateMetabolicGoals(DEFAULT_PROFILE);
+
+interface PersistedMeta {
+  profile: UserProfile;
+  goals: MetabolicGoals;
+  subscription: SubscriptionPlan;
+  aiUsage: AiMonthlyUsage;
+  favoriteFoodIds: string[];
+}
+
+function createEmptyDailyLog(date: string, waterTargetMl: number): DailyLog {
+  return {
+    date,
+    meals: [],
+    water: {
+      date,
+      consumedMl: 0,
+      targetMl: waterTargetMl,
+      entries: [],
+    },
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+function buildSampleDataset(waterTargetMl: number): {
+  dailyLogs: Record<string, DailyLog>;
+  savedRecipes: SavedRecipe[];
+  favoriteFoodIds: string[];
+} {
+  const now = new Date();
+  const todayKey = formatDateKey(now);
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const yesterdayKey = formatDateKey(yesterday);
+  const twoDaysAgo = new Date(now);
+  twoDaysAgo.setDate(now.getDate() - 2);
+  const twoDaysAgoKey = formatDateKey(twoDaysAgo);
+
+  const isoNow = now.toISOString();
+
+  const todayMeals: MealEntry[] = [
+    {
+      id: generateId("meal"),
+      date: todayKey,
+      mealType: "breakfast",
+      name: "Tostada integral con tomate triturado, AOVE y 2 huevos poché",
+      grams: 230,
+      calories: 435,
+      protein: 22.4,
+      carbs: 38.0,
+      fat: 20.5,
+      fiber: 6.2,
+      source: "manual",
+      createdAt: isoNow,
+    },
+    {
+      id: generateId("meal"),
+      date: todayKey,
+      mealType: "lunch",
+      name: "Bol de salmón a la plancha, quinoa, aguacate y edamame",
+      grams: 410,
+      calories: 645,
+      protein: 42.8,
+      carbs: 49.5,
+      fat: 29.4,
+      fiber: 9.4,
+      source: "ai",
+      createdAt: isoNow,
+    },
+    {
+      id: generateId("meal"),
+      date: todayKey,
+      mealType: "snack",
+      name: "Yogur griego natural con arándanos y 20g de nueces",
+      grams: 215,
+      calories: 278,
+      protein: 15.2,
+      carbs: 16.4,
+      fat: 16.8,
+      fiber: 3.1,
+      source: "search",
+      createdAt: isoNow,
+    },
+  ];
+
+  const yesterdayMeals: MealEntry[] = [
+    {
+      id: generateId("meal"),
+      date: yesterdayKey,
+      mealType: "breakfast",
+      name: "Porridge de avena con plátano y proteína whey",
+      grams: 320,
+      calories: 490,
+      protein: 34.5,
+      carbs: 62.0,
+      fat: 10.2,
+      fiber: 7.8,
+      source: "recipe",
+      createdAt: yesterday.toISOString(),
+    },
+    {
+      id: generateId("meal"),
+      date: yesterdayKey,
+      mealType: "lunch",
+      name: "Pechuga de pollo a la plancha con arroz basmati y brócoli",
+      grams: 430,
+      calories: 615,
+      protein: 52.0,
+      carbs: 68.0,
+      fat: 12.5,
+      fiber: 6.5,
+      source: "search",
+      createdAt: yesterday.toISOString(),
+    },
+    {
+      id: generateId("meal"),
+      date: yesterdayKey,
+      mealType: "dinner",
+      name: "Merluza al horno con patata panadera y ensalada verde",
+      grams: 390,
+      calories: 520,
+      protein: 41.0,
+      carbs: 46.0,
+      fat: 17.0,
+      fiber: 5.4,
+      source: "manual",
+      createdAt: yesterday.toISOString(),
+    },
+  ];
+
+  const twoDaysAgoMeals: MealEntry[] = [
+    {
+      id: generateId("meal"),
+      date: twoDaysAgoKey,
+      mealType: "lunch",
+      name: "Lentejas estofadas con verduras y arroz integral",
+      grams: 380,
+      calories: 540,
+      protein: 26.4,
+      carbs: 78.2,
+      fat: 11.0,
+      fiber: 14.5,
+      source: "search",
+      createdAt: twoDaysAgo.toISOString(),
+    },
+    {
+      id: generateId("meal"),
+      date: twoDaysAgoKey,
+      mealType: "dinner",
+      name: "Tortilla francesa de 3 huevos con espárragos y pan centeno",
+      grams: 280,
+      calories: 465,
+      protein: 28.5,
+      carbs: 29.0,
+      fat: 25.0,
+      fiber: 4.8,
+      source: "manual",
+      createdAt: twoDaysAgo.toISOString(),
+    },
+  ];
+
+  const dailyLogs: Record<string, DailyLog> = {
+    [todayKey]: {
+      date: todayKey,
+      meals: todayMeals,
+      water: {
+        date: todayKey,
+        consumedMl: 1500,
+        targetMl: waterTargetMl,
+        entries: [
+          { id: generateId("w"), amountMl: 500, timestamp: isoNow },
+          { id: generateId("w"), amountMl: 500, timestamp: isoNow },
+          { id: generateId("w"), amountMl: 500, timestamp: isoNow },
+        ],
+      },
+      weightKg: 74.8,
+      updatedAt: isoNow,
+    },
+    [yesterdayKey]: {
+      date: yesterdayKey,
+      meals: yesterdayMeals,
+      water: {
+        date: yesterdayKey,
+        consumedMl: waterTargetMl,
+        targetMl: waterTargetMl,
+        entries: [
+          {
+            id: generateId("w"),
+            amountMl: waterTargetMl,
+            timestamp: yesterday.toISOString(),
+          },
+        ],
+      },
+      weightKg: 75.0,
+      updatedAt: yesterday.toISOString(),
+    },
+    [twoDaysAgoKey]: {
+      date: twoDaysAgoKey,
+      meals: twoDaysAgoMeals,
+      water: {
+        date: twoDaysAgoKey,
+        consumedMl: 2000,
+        targetMl: waterTargetMl,
+        entries: [
+          {
+            id: generateId("w"),
+            amountMl: 2000,
+            timestamp: twoDaysAgo.toISOString(),
+          },
+        ],
+      },
+      weightKg: 75.1,
+      updatedAt: twoDaysAgo.toISOString(),
+    },
+  };
+
+  const savedRecipes: SavedRecipe[] = [
+    {
+      id: generateId("rec"),
+      name: "Porridge proteico de avena y plátano",
+      mealType: "breakfast",
+      servings: 1,
+      ingredients: [
+        {
+          name: "Copos de avena",
+          grams: 60,
+          calories: 228,
+          protein: 8.1,
+          carbs: 39.6,
+          fat: 4.2,
+        },
+        {
+          name: "Proteína Whey",
+          grams: 30,
+          calories: 118,
+          protein: 24.0,
+          carbs: 2.1,
+          fat: 1.5,
+        },
+        {
+          name: "Plátano maduro",
+          grams: 100,
+          calories: 89,
+          protein: 1.1,
+          carbs: 22.8,
+          fat: 0.3,
+        },
+      ],
+      totalCalories: 435,
+      totalProtein: 33.2,
+      totalCarbs: 64.5,
+      totalFat: 6.0,
+      isFavorite: true,
+      createdAt: isoNow,
+      updatedAt: isoNow,
+    },
+    {
+      id: generateId("rec"),
+      name: "Bol mediterráneo de salmón y quinoa",
+      mealType: "lunch",
+      servings: 1,
+      ingredients: [
+        {
+          name: "Salmón fresco",
+          grams: 160,
+          calories: 333,
+          protein: 32.0,
+          carbs: 0,
+          fat: 21.4,
+        },
+        {
+          name: "Quinoa cocida",
+          grams: 150,
+          calories: 180,
+          protein: 6.6,
+          carbs: 32.0,
+          fat: 2.9,
+        },
+        {
+          name: "Aguacate",
+          grams: 60,
+          calories: 96,
+          protein: 1.2,
+          carbs: 5.1,
+          fat: 8.8,
+        },
+      ],
+      totalCalories: 609,
+      totalProtein: 39.8,
+      totalCarbs: 37.1,
+      totalFat: 33.1,
+      isFavorite: true,
+      createdAt: isoNow,
+      updatedAt: isoNow,
+    },
+  ];
+
+  return {
+    dailyLogs,
+    savedRecipes,
+    favoriteFoodIds: ["pechuga-pollo", "huevo-gallina", "aguacate", "avena-copos"],
+  };
+}
+
+function computeStreakStats(dailyLogs: Record<string, DailyLog>): StreakStats {
+  const loggedDates = Object.values(dailyLogs)
+    .filter((log) => log.meals.length > 0 || log.water.consumedMl > 0)
+    .map((log) => log.date)
+    .sort();
+
+  if (loggedDates.length === 0) {
+    return {
+      currentStreak: 0,
+      longestStreak: 0,
+      totalDaysLogged: 0,
+      activeToday: false,
+    };
+  }
+
+  const dateSet = new Set(loggedDates);
+  const todayKey = formatDateKey(new Date());
+  const activeToday = dateSet.has(todayKey);
+
+  // Calcular racha actual contando hacia atrás desde hoy o ayer
+  let currentStreak = 0;
+  const cursor = new Date();
+  if (!activeToday) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  while (dateSet.has(formatDateKey(cursor))) {
+    currentStreak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+
+  // Calcular racha más larga histórica
+  let longestStreak = 0;
+  let running = 0;
+  let prevTime: number | null = null;
+  for (const dateStr of loggedDates) {
+    const time = new Date(`${dateStr}T12:00:00Z`).getTime();
+    if (prevTime !== null && Math.round((time - prevTime) / 86400000) === 1) {
+      running += 1;
+    } else {
+      running = 1;
+    }
+    if (running > longestStreak) longestStreak = running;
+    prevTime = time;
+  }
+
+  return {
+    currentStreak,
+    longestStreak,
+    totalDaysLogged: loggedDates.length,
+    activeToday,
+    lastLoggedDate: loggedDates[loggedDates.length - 1],
+  };
+}
+
+// ============================================================================
+// Contrato del Contexto React
+// ============================================================================
+
+export interface NutritionStoreContextValue {
+  hydrated: boolean;
+  isCloudConnected: boolean;
+  cloudUserEmail: string | null;
+  selectedDate: string;
+  setSelectedDate: (date: string) => void;
+
+  profile: UserProfile;
+  goals: MetabolicGoals;
+  subscription: SubscriptionPlan;
+  aiUsage: AiMonthlyUsage;
+  dailyLogs: Record<string, DailyLog>;
+  progressPhotos: ProgressPhoto[];
+  savedRecipes: SavedRecipe[];
+  customFoods: FoodItem[];
+  favoriteFoodIds: string[];
+  streak: StreakStats;
+
+  canUseAi: boolean;
+  remainingAiAnalyses: number;
+
+  updateProfile: (
+    patch: Partial<UserProfile>,
+    recalculateGoals?: boolean
+  ) => void;
+  updateGoals: (goals: Partial<MetabolicGoals>) => void;
+  updateSubscription: (patch: Partial<SubscriptionPlan>) => void;
+  incrementAiUsage: () => void;
+
+  getDailyLog: (date?: string) => DailyLog;
+  addMealEntry: (
+    entry: Omit<MealEntry, "id" | "createdAt">,
+    date?: string
+  ) => MealEntry;
+  updateMealEntry: (
+    date: string,
+    entryId: string,
+    patch: Partial<MealEntry>
+  ) => void;
+  deleteMealEntry: (date: string, entryId: string) => void;
+  setDailyWeight: (weightKg: number, date?: string) => void;
+
+  addWater: (amountMl: number, date?: string) => void;
+  resetWater: (date?: string) => void;
+
+  addProgressPhoto: (
+    photo: Omit<ProgressPhoto, "id" | "createdAt">
+  ) => ProgressPhoto;
+  deleteProgressPhoto: (id: string) => void;
+
+  saveRecipe: (
+    recipe: Omit<SavedRecipe, "id" | "createdAt" | "updatedAt">
+  ) => SavedRecipe;
+  deleteRecipe: (id: string) => void;
+  logRecipeToDay: (
+    recipeId: string,
+    mealType?: MealType,
+    date?: string
+  ) => void;
+
+  addCustomFood: (food: Omit<FoodItem, "id" | "isCustom">) => FoodItem;
+  toggleFavoriteFood: (foodId: string) => void;
+
+  loadSampleData: () => void;
+  exportBackupJson: () => string;
+  importBackupJson: (jsonString: string) => { ok: boolean; error?: string };
+  clearAllData: () => Promise<void>;
+}
+
+const NutritionContext = createContext<NutritionStoreContextValue | null>(null);
+
+export function NutritionProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [hydrated, setHydrated] = useState(false);
+  const [cloudUserEmail, setCloudUserEmail] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string>(() =>
+    formatDateKey(new Date())
+  );
+
+  const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
+  const [goals, setGoals] = useState<MetabolicGoals>(DEFAULT_GOALS);
+  const [subscription, setSubscription] =
+    useState<SubscriptionPlan>(DEFAULT_FREE_PLAN);
+  const [aiUsage, setAiUsage] = useState<AiMonthlyUsage>(() => ({
+    monthKey: getCurrentMonthKey(),
+    count: 0,
+  }));
+
+  const [dailyLogs, setDailyLogs] = useState<Record<string, DailyLog>>({});
+  const [progressPhotos, setProgressPhotos] = useState<ProgressPhoto[]>([]);
+  const [savedRecipes, setSavedRecipes] = useState<SavedRecipe[]>([]);
+  const [customFoods, setCustomFoods] = useState<FoodItem[]>([]);
+  const [favoriteFoodIds, setFavoriteFoodIds] = useState<string[]>([]);
+
+  // 1. Hidratación inicial desde localStorage (metadatos rápidos) e IndexedDB (datos grandes)
+  useEffect(() => {
+    let active = true;
+
+    async function hydrate() {
+      try {
+        const rawMeta = window.localStorage.getItem(STORAGE_KEY_META);
+        if (rawMeta) {
+          const parsed = JSON.parse(rawMeta) as Partial<PersistedMeta>;
+          if (parsed.profile && active) setProfile(parsed.profile);
+          if (parsed.goals && active) setGoals(parsed.goals);
+          if (parsed.subscription && active) {
+            setSubscription({ ...DEFAULT_FREE_PLAN, ...parsed.subscription });
+          }
+          if (parsed.aiUsage && active) {
+            const currentMonth = getCurrentMonthKey();
+            setAiUsage(
+              parsed.aiUsage.monthKey === currentMonth
+                ? parsed.aiUsage
+                : { monthKey: currentMonth, count: 0 }
+            );
+          }
+          if (Array.isArray(parsed.favoriteFoodIds) && active) {
+            setFavoriteFoodIds(parsed.favoriteFoodIds);
+          }
+        }
+
+        const [storedLogs, storedPhotos, storedRecipes, storedCustomFoods] =
+          await Promise.all([
+            idbGet<Record<string, DailyLog>>("dailyLogs"),
+            idbGet<ProgressPhoto[]>("progressPhotos"),
+            idbGet<SavedRecipe[]>("savedRecipes"),
+            idbGet<FoodItem[]>("customFoods"),
+          ]);
+
+        if (!active) return;
+        if (storedLogs) setDailyLogs(storedLogs);
+        if (storedPhotos) setProgressPhotos(storedPhotos);
+        if (storedRecipes) setSavedRecipes(storedRecipes);
+        if (storedCustomFoods) setCustomFoods(storedCustomFoods);
+      } catch {
+        // Fallback silencioso a estado limpio
+      } finally {
+        if (active) setHydrated(true);
+      }
+    }
+
+    hydrate();
+
+    // Comprobar sesión opcional de Supabase sin bloquear el arranque local
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      supabase.auth
+        .getSession()
+        .then(({ data }) => {
+          if (active && data.session?.user?.email) {
+            setCloudUserEmail(data.session.user.email);
+          }
+        })
+        .catch(() => {});
+
+      const {
+        data: { subscription: authSub },
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (active) {
+          setCloudUserEmail(session?.user?.email ?? null);
+        }
+      });
+
+      return () => {
+        active = false;
+        authSub.unsubscribe();
+      };
+    }
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // 2. Persistencia automática ligera en localStorage
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      const meta: PersistedMeta = {
+        profile,
+        goals,
+        subscription,
+        aiUsage,
+        favoriteFoodIds,
+      };
+      window.localStorage.setItem(STORAGE_KEY_META, JSON.stringify(meta));
+    } catch {
+      // Ignorar si almacenamiento privado está lleno
+    }
+  }, [hydrated, profile, goals, subscription, aiUsage, favoriteFoodIds]);
+
+  // 3. Persistencia automática en IndexedDB (sin límite de 5MB)
+  useEffect(() => {
+    if (!hydrated) return;
+    void idbSet("dailyLogs", dailyLogs);
+  }, [hydrated, dailyLogs]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    void idbSet("progressPhotos", progressPhotos);
+  }, [hydrated, progressPhotos]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    void idbSet("savedRecipes", savedRecipes);
+  }, [hydrated, savedRecipes]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    void idbSet("customFoods", customFoods);
+  }, [hydrated, customFoods]);
+
+  // Acciones del perfil y metas
+  const updateProfile = useCallback(
+    (patch: Partial<UserProfile>, recalculateGoals = true) => {
+      setProfile((prev) => {
+        const next: UserProfile = {
+          ...prev,
+          ...patch,
+          updatedAt: new Date().toISOString(),
+        };
+        if (recalculateGoals) {
+          setGoals(calculateMetabolicGoals(next));
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  const updateGoals = useCallback((patch: Partial<MetabolicGoals>) => {
+    setGoals((prev) => ({ ...prev, ...patch, isCustom: true }));
+  }, []);
+
+  const updateSubscription = useCallback((patch: Partial<SubscriptionPlan>) => {
+    setSubscription((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const incrementAiUsage = useCallback(() => {
+    const currentMonth = getCurrentMonthKey();
+    setAiUsage((prev) =>
+      prev.monthKey === currentMonth
+        ? { monthKey: currentMonth, count: prev.count + 1 }
+        : { monthKey: currentMonth, count: 1 }
+    );
+  }, []);
+
+  // Diario y comidas
+  const getDailyLog = useCallback(
+    (date: string = selectedDate): DailyLog => {
+      return dailyLogs[date] ?? createEmptyDailyLog(date, goals.waterMl);
+    },
+    [dailyLogs, selectedDate, goals.waterMl]
+  );
+
+  const addMealEntry = useCallback(
+    (entry: Omit<MealEntry, "id" | "createdAt">, date?: string): MealEntry => {
+      const targetDate = date || entry.date || selectedDate;
+      const created: MealEntry = {
+        ...entry,
+        date: targetDate,
+        id: generateId("meal"),
+        createdAt: new Date().toISOString(),
+      };
+      setDailyLogs((prev) => {
+        const existing =
+          prev[targetDate] ?? createEmptyDailyLog(targetDate, goals.waterMl);
+        return {
+          ...prev,
+          [targetDate]: {
+            ...existing,
+            meals: [...existing.meals, created],
+            updatedAt: new Date().toISOString(),
+          },
+        };
+      });
+      return created;
+    },
+    [selectedDate, goals.waterMl]
+  );
+
+  const updateMealEntry = useCallback(
+    (date: string, entryId: string, patch: Partial<MealEntry>) => {
+      setDailyLogs((prev) => {
+        const existing = prev[date];
+        if (!existing) return prev;
+        return {
+          ...prev,
+          [date]: {
+            ...existing,
+            meals: existing.meals.map((m) =>
+              m.id === entryId ? { ...m, ...patch } : m
+            ),
+            updatedAt: new Date().toISOString(),
+          },
+        };
+      });
+    },
+    []
+  );
+
+  const deleteMealEntry = useCallback((date: string, entryId: string) => {
+    setDailyLogs((prev) => {
+      const existing = prev[date];
+      if (!existing) return prev;
+      return {
+        ...prev,
+        [date]: {
+          ...existing,
+          meals: existing.meals.filter((m) => m.id !== entryId),
+          updatedAt: new Date().toISOString(),
+        },
+      };
+    });
+  }, []);
+
+  const setDailyWeight = useCallback(
+    (weightKg: number, date: string = selectedDate) => {
+      setDailyLogs((prev) => {
+        const existing =
+          prev[date] ?? createEmptyDailyLog(date, goals.waterMl);
+        return {
+          ...prev,
+          [date]: {
+            ...existing,
+            weightKg,
+            updatedAt: new Date().toISOString(),
+          },
+        };
+      });
+      setProfile((prev) => ({
+        ...prev,
+        weightKg,
+        updatedAt: new Date().toISOString(),
+      }));
+    },
+    [selectedDate, goals.waterMl]
+  );
+
+  // Hidratación
+  const addWater = useCallback(
+    (amountMl: number, date: string = selectedDate) => {
+      const nowIso = new Date().toISOString();
+      setDailyLogs((prev) => {
+        const existing =
+          prev[date] ?? createEmptyDailyLog(date, goals.waterMl);
+        const nextConsumed = Math.max(0, existing.water.consumedMl + amountMl);
+        return {
+          ...prev,
+          [date]: {
+            ...existing,
+            water: {
+              ...existing.water,
+              targetMl: goals.waterMl,
+              consumedMl: nextConsumed,
+              entries: [
+                ...existing.water.entries,
+                { id: generateId("w"), amountMl, timestamp: nowIso },
+              ],
+            },
+            updatedAt: nowIso,
+          },
+        };
+      });
+    },
+    [selectedDate, goals.waterMl]
+  );
+
+  const resetWater = useCallback(
+    (date: string = selectedDate) => {
+      setDailyLogs((prev) => {
+        const existing =
+          prev[date] ?? createEmptyDailyLog(date, goals.waterMl);
+        return {
+          ...prev,
+          [date]: {
+            ...existing,
+            water: {
+              date,
+              consumedMl: 0,
+              targetMl: goals.waterMl,
+              entries: [],
+            },
+            updatedAt: new Date().toISOString(),
+          },
+        };
+      });
+    },
+    [selectedDate, goals.waterMl]
+  );
+
+  // Fotos de progreso
+  const addProgressPhoto = useCallback(
+    (photo: Omit<ProgressPhoto, "id" | "createdAt">): ProgressPhoto => {
+      const created: ProgressPhoto = {
+        ...photo,
+        id: generateId("photo"),
+        createdAt: new Date().toISOString(),
+      };
+      setProgressPhotos((prev) => [created, ...prev]);
+      return created;
+    },
+    []
+  );
+
+  const deleteProgressPhoto = useCallback((id: string) => {
+    setProgressPhotos((prev) => prev.filter((p) => p.id !== id));
+  }, []);
+
+  // Recetas frecuentes
+  const saveRecipe = useCallback(
+    (
+      recipe: Omit<SavedRecipe, "id" | "createdAt" | "updatedAt">
+    ): SavedRecipe => {
+      const nowIso = new Date().toISOString();
+      const created: SavedRecipe = {
+        ...recipe,
+        id: generateId("rec"),
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      setSavedRecipes((prev) => [created, ...prev]);
+      return created;
+    },
+    []
+  );
+
+  const deleteRecipe = useCallback((id: string) => {
+    setSavedRecipes((prev) => prev.filter((r) => r.id !== id));
+  }, []);
+
+  const logRecipeToDay = useCallback(
+    (recipeId: string, mealType?: MealType, date: string = selectedDate) => {
+      const recipe = savedRecipes.find((r) => r.id === recipeId);
+      if (!recipe) return;
+      const totalGrams = recipe.ingredients.reduce(
+        (sum, ing) => sum + ing.grams,
+        0
+      );
+      addMealEntry(
+        {
+          date,
+          mealType: mealType ?? recipe.mealType,
+          name: recipe.name,
+          grams: totalGrams || 250,
+          calories: Math.round(recipe.totalCalories / Math.max(1, recipe.servings)),
+          protein:
+            Math.round(
+              (recipe.totalProtein / Math.max(1, recipe.servings)) * 10
+            ) / 10,
+          carbs:
+            Math.round(
+              (recipe.totalCarbs / Math.max(1, recipe.servings)) * 10
+            ) / 10,
+          fat:
+            Math.round((recipe.totalFat / Math.max(1, recipe.servings)) * 10) /
+            10,
+          imageUrl: recipe.imageUrl,
+          source: "recipe",
+        },
+        date
+      );
+    },
+    [savedRecipes, selectedDate, addMealEntry]
+  );
+
+  // Alimentos personalizados y favoritos
+  const addCustomFood = useCallback(
+    (food: Omit<FoodItem, "id" | "isCustom">): FoodItem => {
+      const created: FoodItem = {
+        ...food,
+        id: generateId("food"),
+        isCustom: true,
+        source: "user",
+      };
+      setCustomFoods((prev) => [created, ...prev]);
+      return created;
+    },
+    []
+  );
+
+  const toggleFavoriteFood = useCallback((foodId: string) => {
+    setFavoriteFoodIds((prev) =>
+      prev.includes(foodId)
+        ? prev.filter((id) => id !== foodId)
+        : [...prev, foodId]
+    );
+  }, []);
+
+  // Datos de ejemplo, backup JSON y borrado total
+  const loadSampleData = useCallback(() => {
+    const sample = buildSampleDataset(goals.waterMl);
+    setDailyLogs((prev) => ({ ...prev, ...sample.dailyLogs }));
+    setSavedRecipes((prev) =>
+      prev.length > 0 ? prev : sample.savedRecipes
+    );
+    setFavoriteFoodIds((prev) =>
+      Array.from(new Set([...prev, ...sample.favoriteFoodIds]))
+    );
+    setProfile((prev) => ({
+      ...prev,
+      onboardingCompleted: true,
+      updatedAt: new Date().toISOString(),
+    }));
+  }, [goals.waterMl]);
+
+  const exportBackupJson = useCallback((): string => {
+    const payload: NutrievolutionBackup = {
+      version: 3,
+      exportedAt: new Date().toISOString(),
+      profile,
+      goals,
+      dailyLogs,
+      progressPhotos,
+      savedRecipes,
+      customFoods,
+      favoriteFoodIds,
+    };
+    return JSON.stringify(payload, null, 2);
+  }, [
+    profile,
+    goals,
+    dailyLogs,
+    progressPhotos,
+    savedRecipes,
+    customFoods,
+    favoriteFoodIds,
+  ]);
+
+  const importBackupJson = useCallback(
+    (jsonString: string): { ok: boolean; error?: string } => {
+      try {
+        const parsed = JSON.parse(jsonString) as Partial<NutrievolutionBackup>;
+        if (!parsed || typeof parsed !== "object" || !parsed.profile) {
+          return {
+            ok: false,
+            error: "El archivo no tiene el formato válido de Nutrievolution.",
+          };
+        }
+        setProfile(parsed.profile);
+        if (parsed.goals) setGoals(parsed.goals);
+        if (parsed.dailyLogs) setDailyLogs(parsed.dailyLogs);
+        if (Array.isArray(parsed.progressPhotos)) {
+          setProgressPhotos(parsed.progressPhotos);
+        }
+        if (Array.isArray(parsed.savedRecipes)) {
+          setSavedRecipes(parsed.savedRecipes);
+        }
+        if (Array.isArray(parsed.customFoods)) {
+          setCustomFoods(parsed.customFoods);
+        }
+        if (Array.isArray(parsed.favoriteFoodIds)) {
+          setFavoriteFoodIds(parsed.favoriteFoodIds);
+        }
+        return { ok: true };
+      } catch {
+        return {
+          ok: false,
+          error: "No se pudo leer el archivo JSON de copia de seguridad.",
+        };
+      }
+    },
+    []
+  );
+
+  const clearAllData = useCallback(async () => {
+    await idbClearAll();
+    try {
+      window.localStorage.removeItem(STORAGE_KEY_META);
+    } catch {
+      // ignorar
+    }
+    setProfile({ ...DEFAULT_PROFILE, updatedAt: new Date().toISOString() });
+    setGoals(calculateMetabolicGoals(DEFAULT_PROFILE));
+    setSubscription(DEFAULT_FREE_PLAN);
+    setAiUsage({ monthKey: getCurrentMonthKey(), count: 0 });
+    setDailyLogs({});
+    setProgressPhotos([]);
+    setSavedRecipes([]);
+    setCustomFoods([]);
+    setFavoriteFoodIds([]);
+  }, []);
+
+  const streak = useMemo(() => computeStreakStats(dailyLogs), [dailyLogs]);
+
+  const currentMonthCount =
+    aiUsage.monthKey === getCurrentMonthKey() ? aiUsage.count : 0;
+  const canUseAi = canUseAiAnalysis(subscription, currentMonthCount);
+  const remainingAiAnalyses = getRemainingAiAnalyses(
+    subscription,
+    currentMonthCount
+  );
+
+  const value: NutritionStoreContextValue = useMemo(
+    () => ({
+      hydrated,
+      isCloudConnected: isSupabaseConfigured() && Boolean(cloudUserEmail),
+      cloudUserEmail,
+      selectedDate,
+      setSelectedDate,
+      profile,
+      goals,
+      subscription,
+      aiUsage,
+      dailyLogs,
+      progressPhotos,
+      savedRecipes,
+      customFoods,
+      favoriteFoodIds,
+      streak,
+      canUseAi,
+      remainingAiAnalyses,
+      updateProfile,
+      updateGoals,
+      updateSubscription,
+      incrementAiUsage,
+      getDailyLog,
+      addMealEntry,
+      updateMealEntry,
+      deleteMealEntry,
+      setDailyWeight,
+      addWater,
+      resetWater,
+      addProgressPhoto,
+      deleteProgressPhoto,
+      saveRecipe,
+      deleteRecipe,
+      logRecipeToDay,
+      addCustomFood,
+      toggleFavoriteFood,
+      loadSampleData,
+      exportBackupJson,
+      importBackupJson,
+      clearAllData,
+    }),
+    [
+      hydrated,
+      cloudUserEmail,
+      selectedDate,
+      profile,
+      goals,
+      subscription,
+      aiUsage,
+      dailyLogs,
+      progressPhotos,
+      savedRecipes,
+      customFoods,
+      favoriteFoodIds,
+      streak,
+      canUseAi,
+      remainingAiAnalyses,
+      updateProfile,
+      updateGoals,
+      updateSubscription,
+      incrementAiUsage,
+      getDailyLog,
+      addMealEntry,
+      updateMealEntry,
+      deleteMealEntry,
+      setDailyWeight,
+      addWater,
+      resetWater,
+      addProgressPhoto,
+      deleteProgressPhoto,
+      saveRecipe,
+      deleteRecipe,
+      logRecipeToDay,
+      addCustomFood,
+      toggleFavoriteFood,
+      loadSampleData,
+      exportBackupJson,
+      importBackupJson,
+      clearAllData,
+    ]
+  );
+
+  return React.createElement(NutritionContext.Provider, { value }, children);
+}
+
+export function useNutritionStore(): NutritionStoreContextValue {
+  const ctx = useContext(NutritionContext);
+  if (!ctx) {
+    throw new Error(
+      "useNutritionStore debe usarse dentro de <NutritionProvider>."
+    );
+  }
+  return ctx;
+}
