@@ -388,17 +388,17 @@ export default function IaPremiumPage() {
 
           <div className="relative px-6 py-7 sm:px-8 sm:py-9 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
             <div className="max-w-xl">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[#E6F4EC] text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[#E6F4EC] text-xs sm:text-sm font-semibold">
                 <Sparkles className="w-3.5 h-3.5 text-[#FDE68A]" aria-hidden="true" />
-                Estudio IA Multimodal
+                Escáner IA al instante
               </span>
               <h1 className="font-display text-3xl sm:text-4xl font-semibold text-white tracking-tight mt-3 leading-[1.12]">
-                Fotografía tu plato, descubre su{" "}
-                <span className="italic text-[#FDE68A]">nutrición</span>
+                Haz foto a tu plato y descubre sus{" "}
+                <span className="italic text-[#FDE68A]">macros</span>
               </h1>
-              <p className="text-sm sm:text-base text-[#E2F2E9]/90 mt-2.5 leading-relaxed">
-                Identifica ingredientes, estima gramos reales o lee etiquetas
-                nutricionales en segundos para registrar tu diario sin esfuerzo.
+              <p className="text-sm sm:text-base text-[#E2F2E9]/95 mt-2.5 leading-relaxed">
+                Fácil, rápido y sin líos: sube una foto, escribe lo que has
+                comido o escanea una etiqueta y añádelo a tu día en un toque.
               </p>
             </div>
 

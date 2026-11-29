@@ -37,26 +37,24 @@ export async function POST(req: NextRequest) {
   }
 
   const { interval, customerEmail, userId } = parsed.data;
+  const monthlyPriceId = process.env.NEXT_PUBLIC_STRIPE_PRICE_MONTHLY?.trim();
+  const yearlyPriceId = process.env.NEXT_PUBLIC_STRIPE_PRICE_YEARLY?.trim();
   const priceId =
-    interval === "yearly"
-      ? process.env.NEXT_PUBLIC_STRIPE_PRICE_YEARLY?.trim()
-      : process.env.NEXT_PUBLIC_STRIPE_PRICE_MONTHLY?.trim();
+    interval === "yearly" && yearlyPriceId ? yearlyPriceId : monthlyPriceId;
 
   if (!priceId) {
     return NextResponse.json(
       {
         configured: false,
-        error: `Falta configurar el ID de precio de Stripe para el plan ${
-          interval === "yearly" ? "anual" : "mensual"
-        } (${
-          interval === "yearly"
-            ? "NEXT_PUBLIC_STRIPE_PRICE_YEARLY"
-            : "NEXT_PUBLIC_STRIPE_PRICE_MONTHLY"
-        }).`,
+        error:
+          "Falta configurar el ID de precio de Stripe (NEXT_PUBLIC_STRIPE_PRICE_MONTHLY) en las variables de entorno.",
       },
       { status: 503 }
     );
   }
+
+  const launchCouponId = process.env.STRIPE_LAUNCH_COUPON_ID?.trim() || "";
+  const applyLaunchCoupon = Boolean(launchCouponId) && interval === "monthly";
 
   const appUrl = (
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||
@@ -66,14 +64,18 @@ export async function POST(req: NextRequest) {
 
   try {
     const stripe = new Stripe(secretKey);
-    const session = await stripe.checkout.sessions.create({
+
+    // Regla Stripe API: nunca combinar `discounts` con `allow_promotion_codes`
+    const sessionParams: Stripe.Checkout.SessionCreateParams = {
       mode: "subscription",
       line_items: [{ price: priceId, quantity: 1 }],
-      allow_promotion_codes: true,
+      ...(applyLaunchCoupon
+        ? { discounts: [{ coupon: launchCouponId }] }
+        : { allow_promotion_codes: true }),
       subscription_data: {
-        trial_period_days: 7,
         metadata: {
           planInterval: interval,
+          launchOffer: applyLaunchCoupon ? "0.99_3m_then_2.99" : "standard",
           ...(userId ? { userId } : {}),
         },
       },
@@ -81,9 +83,15 @@ export async function POST(req: NextRequest) {
       ...(userId ? { client_reference_id: userId } : {}),
       success_url: `${appUrl}/cuenta?checkout=success`,
       cancel_url: `${appUrl}/cuenta?checkout=canceled`,
-    });
+    };
 
-    return NextResponse.json({ url: session.url, sessionId: session.id });
+    const session = await stripe.checkout.sessions.create(sessionParams);
+
+    return NextResponse.json({
+      url: session.url,
+      sessionId: session.id,
+      launchOfferApplied: applyLaunchCoupon,
+    });
   } catch (err) {
     const msg =
       err instanceof Error

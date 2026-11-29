@@ -143,18 +143,30 @@ export default function HidratacionPage() {
                   </p>
                 </div>
 
-                {/* Botones táctiles grandes */}
-                <div className="grid grid-cols-2 gap-3">
+                {/* Botones táctiles grandes (+250 ml, +330 ml por defecto, +500 ml) */}
+                <div className="grid grid-cols-3 gap-2.5">
                   <button
                     type="button"
                     onClick={() => {
                       addWater(250, selectedDate);
                       showFeedback("+250 ml (1 vaso) añadido.");
                     }}
-                    className="inline-flex min-h-[54px] items-center justify-center gap-2 rounded-2xl bg-[var(--primary-soft)] px-4 text-base font-bold text-[var(--on-primary-soft)] transition-all hover:bg-[var(--primary)] hover:text-white active:scale-[0.98]"
+                    className="inline-flex min-h-[54px] items-center justify-center gap-1.5 rounded-2xl bg-[var(--primary-soft)] px-3 text-base font-bold text-[var(--on-primary-soft)] transition-all hover:bg-[var(--primary)] hover:text-white active:scale-[0.98]"
                   >
-                    <Plus className="h-5 w-5" />
-                    <span>+250 ml</span>
+                    <Plus className="h-4 w-4 shrink-0" />
+                    <span>250 ml</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      addWater(330, selectedDate);
+                      showFeedback("+330 ml añadidos a tu hidratación.");
+                    }}
+                    className="inline-flex min-h-[54px] items-center justify-center gap-1.5 rounded-2xl bg-[#0F766E] px-3 text-base font-bold text-white shadow-md ring-2 ring-[#0F766E]/25 transition-all hover:bg-[#0D625B] active:scale-[0.98]"
+                  >
+                    <Plus className="h-4 w-4 shrink-0" />
+                    <span>330 ml</span>
                   </button>
 
                   <button
@@ -163,12 +175,14 @@ export default function HidratacionPage() {
                       addWater(500, selectedDate);
                       showFeedback("+500 ml (1 botella) añadido.");
                     }}
-                    className="inline-flex min-h-[54px] items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 text-base font-bold text-white shadow-md transition-all hover:bg-[var(--primary-container)] active:scale-[0.98]"
+                    className="inline-flex min-h-[54px] items-center justify-center gap-1.5 rounded-2xl bg-[var(--primary)] px-3 text-base font-bold text-white shadow-sm transition-all hover:bg-[var(--primary-container)] active:scale-[0.98]"
                   >
-                    <Plus className="h-5 w-5" />
-                    <span>+500 ml</span>
+                    <Plus className="h-4 w-4 shrink-0" />
+                    <span>500 ml</span>
                   </button>
+                </div>
 
+                <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={() => {

@@ -83,12 +83,16 @@ export default function TerminosPage() {
                 </li>
                 <li>
                   <strong className="text-on-surface">
-                    Nutrievolution PRO:
+                    Nutrievolution PRO (Oferta de lanzamiento):
                   </strong>{" "}
-                  Disponible en modalidad mensual (<strong>4,99 €/mes</strong>,
-                  impuestos incluidos) o anual (<strong>39,99 €/año</strong>,
-                  impuestos incluidos). Incluye análisis de platos y etiquetas
-                  con IA ilimitados y Coach Nutricional Semanal.
+                  <strong>0,99 €/mes durante los 3 primeros meses</strong>{" "}
+                  (impuestos incluidos), con{" "}
+                  <strong>cancelación gratuita en cualquier momento</strong> y
+                  sin permanencia. A partir del 4.º mes, si decides continuar,
+                  la suscripción pasa a <strong>2,99 €/mes</strong> (impuestos
+                  incluidos). Incluye análisis de platos y etiquetas con IA
+                  ilimitados, Coach Nutricional Semanal y composición Stories
+                  9:16.
                 </li>
                 <li>
                   <strong className="text-on-surface">

@@ -4,7 +4,7 @@ export const OFF_USER_AGENT =
   "Nutrievolution/2.0 (josejavier.fernandezroman@gmail.com)";
 
 export const OFF_FIELDS =
-  "code,product_name,product_name_es,generic_name,generic_name_es,brands,nutriments,serving_size,serving_quantity,categories_tags";
+  "code,product_name,product_name_es,generic_name,generic_name_es,brands,nutriments,serving_size,serving_quantity,categories_tags,image_front_small_url,image_small_url,image_thumb_url,image_url";
 
 export interface RawOffProduct {
   code?: string;
@@ -16,10 +16,14 @@ export interface RawOffProduct {
   serving_size?: string;
   serving_quantity?: number | string;
   categories_tags?: string[];
+  image_front_small_url?: string;
+  image_small_url?: string;
+  image_thumb_url?: string;
+  image_url?: string;
   nutriments?: Record<string, unknown>;
 }
 
-export function sanitizeText(value: unknown, maxLen = 120): string {
+export function sanitizeText(value: unknown, maxLen = 140): string {
   if (typeof value !== "string") return "";
   return value
     .replace(/<[^>]*>/g, "")
@@ -27,6 +31,15 @@ export function sanitizeText(value: unknown, maxLen = 120): string {
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, maxLen);
+}
+
+function sanitizeImageUrl(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (/^https?:\/\/[^\s"'<>]+$/i.test(trimmed)) {
+    return trimmed;
+  }
+  return undefined;
 }
 
 function toNum(v: unknown): number | null {
@@ -106,9 +119,10 @@ export function normalizeOffProduct(pr: RawOffProduct): FoodItem | null {
       pr.product_name ||
       pr.generic_name_es ||
       pr.generic_name ||
-      ""
+      "",
+    140
   );
-  const brand = sanitizeText((pr.brands || "").split(",")[0] || "", 60);
+  const brand = sanitizeText(pr.brands || "", 120);
   const name = rawName || brand;
   if (!name) return null;
 
@@ -163,12 +177,18 @@ export function normalizeOffProduct(pr: RawOffProduct): FoodItem | null {
   const barcode = sanitizeText(pr.code || "", 32).replace(/\D/g, "");
   const servingLabel =
     sanitizeText(pr.serving_size || "", 50) || `1 ración (${servingGrams}g)`;
+  const imageUrl =
+    sanitizeImageUrl(pr.image_front_small_url) ||
+    sanitizeImageUrl(pr.image_small_url) ||
+    sanitizeImageUrl(pr.image_thumb_url) ||
+    sanitizeImageUrl(pr.image_url);
 
   return {
     id: barcode ? `off-${barcode}` : `off-${name.toLowerCase().slice(0, 24)}`,
     name,
     brand: brand || undefined,
     barcode: barcode || undefined,
+    imageUrl,
     category: inferCategory(pr.categories_tags),
     caloriesPer100g: safeKcal,
     proteinPer100g: safeP,

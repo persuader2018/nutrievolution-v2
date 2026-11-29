@@ -70,6 +70,7 @@ export interface FoodItem {
   name: string;
   brand?: string;
   barcode?: string;
+  imageUrl?: string;
   category: FoodCategory;
   /** Valores nutricionales por cada 100 gramos */
   caloriesPer100g: number;

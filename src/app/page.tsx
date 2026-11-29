@@ -137,10 +137,10 @@ export default function HomePage() {
             </h1>
 
             <p className="animate-fade-up-delay-2 max-w-[560px] text-[16px] leading-relaxed text-emerald-50/90 sm:text-[18px]">
-              Registra tus comidas en segundos con más de 285 alimentos
-              españoles, escáner de código de barras y análisis inteligente por
-              foto o texto. Una experiencia editorial serena para cuidar tu salud
-              a diario.
+              Come mejor, muévete a tu ritmo y ve resultados reales. Registra
+              tus comidas en segundos con más de 285 alimentos españoles,
+              escáner de código de barras y análisis al instante por foto o
+              texto.
             </p>
 
             <div className="animate-fade-up-delay-3 flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
@@ -312,11 +312,11 @@ export default function HomePage() {
           <div className="relative mx-auto max-w-[1200px] px-5 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
               <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--primary)]">
-                Diseño sin fricción
+                Rápido, fácil y sin líos
               </p>
               <h2 className="mt-2 font-display text-[30px] font-semibold leading-tight tracking-tight text-[var(--on-surface)] sm:text-[38px]">
-                Precisión clínica con calma{" "}
-                <span className="italic text-[var(--primary)]">editorial</span>
+                Haz foto a tu plato,{" "}
+                <span className="italic text-[var(--primary)]">y listo</span>
               </h2>
             </div>
 
@@ -451,38 +451,36 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              {/* Plan PRO */}
+              {/* Plan PRO — Oferta de lanzamiento */}
               <div className="flex flex-col justify-between rounded-[24px] border border-amber-300/40 bg-white p-7 text-[var(--on-surface)] shadow-xl">
                 <div>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--primary)]">
                       Nutrievolution PRO
                     </p>
                     <span className="rounded-full bg-[var(--accent-container)] px-3 py-1 text-[11px] font-bold text-[var(--on-accent-container)]">
-                      Ahorra 33% anual
+                      Oferta de lanzamiento
                     </span>
                   </div>
 
-                  <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <div className="flex items-baseline gap-1">
-                      <span className="font-display text-[40px] font-bold text-[var(--on-surface)] tabular-nums">
-                        4,99 €
-                      </span>
-                      <span className="text-[14px] text-[var(--on-surface-variant)]">
-                        / mes
-                      </span>
-                    </div>
-                    <span className="text-[13px] font-semibold text-[var(--accent)] tabular-nums">
-                      o 39,99 € / año
+                  <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span className="font-display text-[40px] font-bold text-[var(--on-surface)] tabular-nums">
+                      0,99 €
+                    </span>
+                    <span className="text-[14px] font-semibold text-[var(--on-surface-variant)]">
+                      / mes los 3 primeros meses
                     </span>
                   </div>
+                  <p className="mt-1 text-[13px] font-semibold text-[var(--primary)]">
+                    Después 2,99 €/mes · Cancelación gratuita en cualquier momento
+                  </p>
 
                   <ul className="mt-6 space-y-3 text-[14px] text-[var(--on-surface)]">
                     {[
                       "Análisis IA ilimitados (foto de plato, lenguaje natural y etiquetas)",
-                      "Coach Nutricional Semanal IA con plan práctico de mejoras",
-                      "Stories 9:16 con frase motivadora IA y resumen visual",
-                      "Sincronización opcional en la nube y cancelación en 1 clic",
+                      "Coach Nutricional Semanal IA con consejos prácticos a tu ritmo",
+                      "Stories 9:16 con frase motivadora IA y resumen visual del día",
+                      "Sincronización opcional en la nube y cancelación gratis cuando quieras",
                     ].map((item) => (
                       <li key={item} className="flex items-start gap-2.5">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
@@ -496,7 +494,7 @@ export default function HomePage() {
                   href="/cuenta"
                   className="mt-8 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[var(--primary)] px-5 text-[14px] font-semibold text-white transition-all hover:bg-[var(--primary-container)]"
                 >
-                  <span>Activar Nutrievolution PRO</span>
+                  <span>Aprovechar oferta de 0,99 €/mes</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

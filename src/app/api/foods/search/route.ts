@@ -10,21 +10,84 @@ import {
 
 export const maxDuration = 30;
 
-async function fetchOpenFoodFactsSearch(
-  query: string
-): Promise<{ items: FoodItem[]; error?: string }> {
-  const encoded = encodeURIComponent(query);
+const SPANISH_STOP_WORDS = new Set([
+  "de",
+  "del",
+  "la",
+  "las",
+  "el",
+  "los",
+  "con",
+  "sin",
+  "en",
+  "al",
+  "a",
+  "y",
+  "e",
+  "o",
+  "para",
+  "por",
+  "un",
+  "una",
+  "unos",
+  "unas",
+]);
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function buildQueryVariants(original: string): string[] {
+  const variants: string[] = [original.trim()];
+  const noAccents = original
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\w\s-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (noAccents && noAccents.toLowerCase() !== original.trim().toLowerCase()) {
+    variants.push(noAccents);
+  }
+
+  const meaningfulWords = noAccents
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !SPANISH_STOP_WORDS.has(w.toLowerCase()));
+
+  if (meaningfulWords.length >= 2) {
+    const simplified = meaningfulWords.join(" ");
+    if (!variants.some((v) => v.toLowerCase() === simplified.toLowerCase())) {
+      variants.push(simplified);
+    }
+    const topTwo = meaningfulWords.slice(0, 2).join(" ");
+    if (!variants.some((v) => v.toLowerCase() === topTwo.toLowerCase())) {
+      variants.push(topTwo);
+    }
+  } else if (meaningfulWords.length === 1) {
+    const single = meaningfulWords[0];
+    if (!variants.some((v) => v.toLowerCase() === single.toLowerCase())) {
+      variants.push(single);
+    }
+  }
+
+  return variants.slice(0, 3);
+}
+
+async function queryEndpointsOnce(
+  term: string
+): Promise<{ items: FoodItem[]; lastError?: string }> {
+  const encoded = encodeURIComponent(term);
   const endpoints = [
     `https://es.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24&fields=${OFF_FIELDS}`,
+    `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24&fields=${OFF_FIELDS}`,
     `https://world.openfoodfacts.org/api/v2/search?search_terms=${encoded}&countries_tags_en=spain&page_size=24&fields=${OFF_FIELDS}`,
-    `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=20&fields=${OFF_FIELDS}`,
   ];
 
-  let lastError = "Open Food Facts no devolvió resultados online.";
+  let lastError: string | undefined;
 
   for (const url of endpoints) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 7000);
+    const timer = setTimeout(() => controller.abort(), 5500);
     try {
       const res = await fetch(url, {
         headers: {
@@ -70,7 +133,32 @@ async function fetchOpenFoodFactsSearch(
     }
   }
 
-  return { items: [], error: lastError };
+  return { items: [], lastError };
+}
+
+async function fetchOpenFoodFactsPersistent(
+  query: string
+): Promise<{ items: FoodItem[]; error?: string; usedQuery?: string }> {
+  const variants = buildQueryVariants(query);
+  let lastError: string | undefined;
+
+  // Hasta 3 intentos silenciosos con backoff corto, iterando también variantes simplificadas
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const term = variants[Math.min(attempt, variants.length - 1)] || query;
+    const { items, lastError: err } = await queryEndpointsOnce(term);
+    if (items.length > 0) {
+      return { items, usedQuery: term };
+    }
+    if (err) lastError = err;
+    if (attempt < 2) {
+      await sleep(250 * (attempt + 1));
+    }
+  }
+
+  return {
+    items: [],
+    error: lastError || "Open Food Facts no devolvió resultados online.",
+  };
 }
 
 export async function GET(req: NextRequest) {
@@ -96,12 +184,16 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    const { items: offResults, error: onlineError } =
-      await fetchOpenFoodFactsSearch(q);
+    const {
+      items: offResults,
+      error: onlineError,
+      usedQuery,
+    } = await fetchOpenFoodFactsPersistent(q);
     const combined = [...offResults, ...localResults];
 
     return NextResponse.json({
       query: q,
+      usedQuery: usedQuery || q,
       online: true,
       results: combined,
       localCount: localResults.length,

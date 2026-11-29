@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -28,12 +28,9 @@ import {
   FREE_MONTHLY_AI_LIMIT,
   getActiveBillingProvider,
   openStripeBillingPortal,
-  PRO_MONTHLY_PRICE_EUR,
-  PRO_YEARLY_PRICE_EUR,
   startPlayBillingPurchase,
   startStripeCheckout,
 } from "@/lib/billing";
-import type { BillingInterval } from "@/types/nutrition";
 
 export default function CuentaPage() {
   const {
@@ -66,10 +63,10 @@ export default function CuentaPage() {
   } | null>(null);
 
   // Billing state
-  const [interval, setInterval] = useState<BillingInterval>("yearly");
-  const [billingProvider, setBillingProvider] = useState<
-    "stripe" | "google_play"
-  >("stripe");
+  const billingProvider: "stripe" | "google_play" =
+    hydrated && getActiveBillingProvider() === "google_play"
+      ? "google_play"
+      : "stripe";
   const [billingLoading, setBillingLoading] = useState(false);
   const [billingMessage, setBillingMessage] = useState<{
     type: "ok" | "error";
@@ -82,11 +79,6 @@ export default function CuentaPage() {
     type: "ok" | "error";
     text: string;
   } | null>(null);
-
-  useEffect(() => {
-    const provider = getActiveBillingProvider();
-    setBillingProvider(provider === "google_play" ? "google_play" : "stripe");
-  }, []);
 
   const isPro =
     subscription.tier === "pro" &&
@@ -182,13 +174,13 @@ export default function CuentaPage() {
     setBillingMessage(null);
     try {
       if (billingProvider === "google_play") {
-        const res = await startPlayBillingPurchase(interval);
+        const res = await startPlayBillingPurchase("monthly");
         if (res.ok) {
           updateSubscription({
             tier: "pro",
             status: "active",
             provider: "google_play",
-            interval,
+            interval: "monthly",
           });
           setBillingMessage({
             type: "ok",
@@ -212,7 +204,7 @@ export default function CuentaPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            interval,
+            interval: "monthly",
             customerEmail: cloudUserEmail || profile.email,
           }),
         });
@@ -233,7 +225,7 @@ export default function CuentaPage() {
 
       if (!checkoutUrl && !checkoutError) {
         const fallback = await startStripeCheckout(
-          interval,
+          "monthly",
           cloudUserEmail || profile.email
         );
         checkoutUrl = fallback.url;
@@ -611,77 +603,67 @@ export default function CuentaPage() {
           </div>
 
           {!isPro && (
-            <div className="mt-5 rounded-2xl border border-primary/20 bg-primary-soft/45 p-4 sm:p-5">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-1.5">
-                  <p className="font-display text-base font-bold text-on-primary-soft">
-                    Nutrievolution PRO
+            <div className="mt-5 rounded-2xl border border-primary/25 bg-gradient-to-br from-[#002D1E] via-[#00442D] to-[#00573A] p-5 sm:p-6 text-white shadow-botanical">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-2.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F59E0B]/25 border border-[#F59E0B]/40 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#FDE68A]">
+                    Oferta de lanzamiento · Ahorra un 67%
+                  </span>
+                  <p className="font-display text-2xl font-semibold text-white">
+                    Nutrievolution{" "}
+                    <span className="italic text-[#FDE68A]">PRO</span>
                   </p>
-                  <ul className="space-y-1 text-xs text-on-surface-variant">
+                  <ul className="space-y-1.5 text-sm text-[#ECF7F1]">
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary" />
-                      Análisis de platos por foto y lenguaje natural ilimitados
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#6EE7B7]" />
+                      Análisis de platos por foto y texto natural sin límites
                     </li>
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary" />
-                      Lectura automática de etiquetas nutricionales con IA
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#6EE7B7]" />
+                      Lector automático de etiquetas nutricionales con IA
                     </li>
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary" />
-                      Coach Nutricional Semanal personalizado y Stories 9:16
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#6EE7B7]" />
+                      Coach Semanal IA y tarjetas Stories 9:16 listas para
+                      compartir
                     </li>
                   </ul>
                 </div>
 
-                <div className="flex flex-col gap-2.5 sm:min-w-[240px]">
-                  <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-surface-lowest p-1 ring-1 ring-outline-variant/60">
-                    <button
-                      type="button"
-                      onClick={() => setInterval("monthly")}
-                      className={`rounded-lg px-3 py-2 text-center text-xs font-semibold transition ${
-                        interval === "monthly"
-                          ? "bg-primary text-on-primary"
-                          : "text-on-surface-variant hover:text-on-surface"
-                      }`}
-                    >
-                      <span className="block tabular-nums">
-                        {PRO_MONTHLY_PRICE_EUR.toFixed(2).replace(".", ",")} €
+                <div className="flex flex-col gap-3 sm:min-w-[260px] rounded-2xl bg-white/10 border border-white/15 p-4">
+                  <div>
+                    <div className="flex items-baseline gap-2">
+                      <span className="font-display text-4xl font-bold text-[#FDE68A] tabular-nums">
+                        0,99 €
                       </span>
-                      <span className="text-[10px] opacity-85">al mes</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setInterval("yearly")}
-                      className={`rounded-lg px-3 py-2 text-center text-xs font-semibold transition ${
-                        interval === "yearly"
-                          ? "bg-primary text-on-primary"
-                          : "text-on-surface-variant hover:text-on-surface"
-                      }`}
-                    >
-                      <span className="block tabular-nums">
-                        {PRO_YEARLY_PRICE_EUR.toFixed(2).replace(".", ",")} €
+                      <span className="text-sm font-semibold text-white">
+                        / mes
                       </span>
-                      <span className="text-[10px] opacity-85">
-                        al año (-33%)
+                      <span className="text-xs font-mono text-[#C8E7D4] line-through tabular-nums">
+                        2,99 €
                       </span>
-                    </button>
+                    </div>
+                    <p className="mt-1 text-xs sm:text-sm text-[#E2F2E9]">
+                      Durante los <strong>3 primeros meses</strong>. Después{" "}
+                      <strong>2,99 €/mes</strong>.
+                    </p>
                   </div>
 
                   <button
                     type="button"
                     onClick={handleStartUpgrade}
                     disabled={billingLoading}
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition hover:bg-primary-container disabled:opacity-50"
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] px-4 py-3 text-sm sm:text-base font-bold text-[#002D1E] shadow-md transition hover:brightness-105 disabled:opacity-50 cursor-pointer"
                   >
                     <CreditCard className="h-4 w-4" aria-hidden="true" />
                     {billingLoading
                       ? "Conectando..."
                       : billingProvider === "google_play"
-                        ? "Suscribirme con Google Play"
-                        : "Activar Nutrievolution PRO"}
+                        ? "Probar PRO con Google Play"
+                        : "Probar PRO por 0,99 €/mes"}
                   </button>
-                  <p className="text-center text-[11px] text-outline">
-                    Cancela cuando quieras sin permanencia.
+                  <p className="text-center text-xs font-medium text-[#E2F2E9]">
+                    Cancelación gratuita en cualquier momento, sin permanencia.
                   </p>
                 </div>
               </div>

@@ -9,11 +9,8 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import type { BillingInterval } from "@/types/nutrition";
 import {
   FREE_MONTHLY_AI_LIMIT,
-  PRO_MONTHLY_PRICE_EUR,
-  PRO_YEARLY_PRICE_EUR,
   getActiveBillingProvider,
   openStripeBillingPortal,
   startPlayBillingPurchase,
@@ -31,7 +28,6 @@ export default function ProPlanCard() {
     updateSubscription,
   } = useNutritionStore();
 
-  const [interval, setInterval] = useState<BillingInterval>("yearly");
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "error" | "success" | "info";
@@ -54,17 +50,17 @@ export default function ProPlanCard() {
     try {
       const provider = getActiveBillingProvider();
       if (provider === "google_play") {
-        const res = await startPlayBillingPurchase(interval);
+        const res = await startPlayBillingPurchase("monthly");
         if (res.ok) {
           updateSubscription({
             tier: "pro",
             status: "active",
             provider: "google_play",
-            interval,
+            interval: "monthly",
           });
           setFeedback({
             type: "success",
-            text: "Suscripción Nutrievolution PRO activada con Google Play.",
+            text: "¡Listo! Ya tienes Nutrievolution PRO activo con Google Play.",
           });
         } else {
           setFeedback({
@@ -75,7 +71,7 @@ export default function ProPlanCard() {
           });
         }
       } else {
-        const res = await startStripeCheckout(interval, profile.email);
+        const res = await startStripeCheckout("monthly", profile.email);
         if (res.url) {
           window.location.href = res.url;
           return;
@@ -117,7 +113,6 @@ export default function ProPlanCard() {
       aria-labelledby="pro-plan-heading"
       className="relative overflow-hidden rounded-3xl p-6 bg-gradient-to-br from-[#002D1E] via-[#00442D] to-[#00573A] text-white shadow-botanical-elevated border border-white/10 flex flex-col gap-5 animate-fade-up-delay-2"
     >
-      {/* Adorno botánico sutil y brillo cálido ámbar */}
       <BotanicalCornerOrnament className="pointer-events-none absolute -top-4 -right-4 w-36 h-36 text-[#D9F2E4]/15" />
       <div
         aria-hidden="true"
@@ -127,9 +122,9 @@ export default function ProPlanCard() {
       {/* Cabecera del plan */}
       <div className="relative flex items-start justify-between gap-3">
         <div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F59E0B]/20 border border-[#F59E0B]/35 text-[#FDE68A] text-[11px] font-semibold uppercase tracking-wider">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F59E0B]/25 border border-[#F59E0B]/40 text-[#FDE68A] text-xs font-bold uppercase tracking-wider">
             <Crown className="w-3.5 h-3.5" aria-hidden="true" />
-            {isPro ? "Plan activo" : "Nutrición sin límites"}
+            {isPro ? "Plan activo" : "Oferta de lanzamiento · -67%"}
           </span>
           <h2
             id="pro-plan-heading"
@@ -139,33 +134,42 @@ export default function ProPlanCard() {
           </h2>
         </div>
 
-        <div className="text-right shrink-0">
-          {isPro ? (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold">
-              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-              PRO activo
-            </span>
-          ) : (
-            <>
-              <span className="font-display text-2xl font-bold text-white block tabular-nums">
-                {interval === "yearly"
-                  ? `${PRO_YEARLY_PRICE_EUR.toFixed(2).replace(".", ",")} €`
-                  : `${PRO_MONTHLY_PRICE_EUR.toFixed(2).replace(".", ",")} €`}
-              </span>
-              <span className="text-xs font-medium text-[#C8E7D4]">
-                {interval === "yearly"
-                  ? "al año · 3,33 €/mes"
-                  : "al mes · sin permanencia"}
-              </span>
-            </>
-          )}
-        </div>
+        {isPro && (
+          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold shrink-0">
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            PRO activo
+          </span>
+        )}
       </div>
+
+      {/* Bloque destacado de oferta de lanzamiento */}
+      {!isPro && (
+        <div className="relative rounded-2xl bg-white/12 border border-[#FDE68A]/35 p-4 flex flex-col gap-1.5">
+          <div className="flex items-baseline gap-2 flex-wrap">
+            <span className="font-display text-4xl font-bold text-[#FDE68A] tabular-nums">
+              0,99 €
+            </span>
+            <span className="text-sm font-semibold text-white">
+              / mes los 3 primeros meses
+            </span>
+            <span className="text-xs font-mono text-[#C8E7D4] line-through tabular-nums">
+              2,99 €/mes
+            </span>
+          </div>
+          <p className="text-sm text-[#E2F2E9] leading-snug">
+            Después <strong className="text-white">2,99 €/mes</strong>.{" "}
+            <strong className="text-[#FDE68A]">
+              Cancelación gratuita en cualquier momento
+            </strong>{" "}
+            en 1 clic, sin permanencia.
+          </p>
+        </div>
+      )}
 
       {/* Contador de cuota mensual en cristal oscuro */}
       <div className="relative glass-dark rounded-2xl p-4 flex flex-col gap-2">
-        <div className="flex items-center justify-between text-xs font-semibold">
-          <span className="text-[#D5EAE0]">Cuota de análisis IA este mes</span>
+        <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
+          <span className="text-[#D5EAE0]">Tus análisis IA este mes</span>
           <span className="font-mono tabular-nums text-[#FDE68A]">
             {isPro ? "Ilimitados" : `${usedCount} / ${monthlyLimit} usados`}
           </span>
@@ -186,59 +190,14 @@ export default function ProPlanCard() {
             }}
           />
         </div>
-        <p className="text-xs text-[#C8E7D4]/90">
+        <p className="text-xs sm:text-sm text-[#C8E7D4]/95">
           {isPro
-            ? "Disfrutas de análisis ilimitados de platos, etiquetas y Coach Semanal IA."
+            ? "Tienes análisis ilimitados de platos, etiquetas y Coach Semanal IA."
             : remainingAiAnalyses > 0
-              ? `Te quedan ${remainingAiAnalyses} análisis gratuitos este mes.`
-              : "Has completado tus 5 análisis gratuitos este mes. Activa PRO para analizar sin límites."}
+              ? `Te quedan ${remainingAiAnalyses} análisis gratis este mes.`
+              : "Ya has gastado tus 5 análisis gratis de este mes. Pasa a PRO por 0,99 €/mes."}
         </p>
       </div>
-
-      {/* Selector Mensual / Anual */}
-      {!isPro && (
-        <div
-          className="relative grid grid-cols-2 gap-1.5 bg-white/10 p-1.5 rounded-full border border-white/15"
-          role="radiogroup"
-          aria-label="Frecuencia de suscripción"
-        >
-          <button
-            type="button"
-            role="radio"
-            aria-checked={interval === "monthly"}
-            onClick={() => setInterval("monthly")}
-            className={`min-h-[40px] px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 cursor-pointer ${
-              interval === "monthly"
-                ? "bg-white text-[#003221] shadow-sm"
-                : "text-white/80 hover:text-white"
-            }`}
-          >
-            Mensual · 4,99 €
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={interval === "yearly"}
-            onClick={() => setInterval("yearly")}
-            className={`min-h-[40px] px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer ${
-              interval === "yearly"
-                ? "bg-white text-[#003221] shadow-sm"
-                : "text-white/80 hover:text-white"
-            }`}
-          >
-            <span>Anual · 39,99 €</span>
-            <span
-              className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                interval === "yearly"
-                  ? "bg-[#FEF3C7] text-[#78350F]"
-                  : "bg-[#F59E0B]/25 text-[#FDE68A]"
-              }`}
-            >
-              -33%
-            </span>
-          </button>
-        </div>
-      )}
 
       {/* Beneficios */}
       <ul className="relative flex flex-col gap-2.5 text-sm text-[#ECF7F1]">
@@ -248,8 +207,7 @@ export default function ProPlanCard() {
             aria-hidden="true"
           />
           <span>
-            Análisis ilimitados por foto, texto natural y etiquetas
-            nutricionales.
+            Haz foto a tus platos o escríbelos con tus palabras sin límites.
           </span>
         </li>
         <li className="flex items-start gap-2.5">
@@ -258,8 +216,7 @@ export default function ProPlanCard() {
             aria-hidden="true"
           />
           <span>
-            Coach Nutricional Semanal IA con plan de acción adaptado a tus
-            macros.
+            Coach Semanal IA que analiza tu semana y te da 3 pasos claros.
           </span>
         </li>
         <li className="flex items-start gap-2.5">
@@ -268,7 +225,7 @@ export default function ProPlanCard() {
             aria-hidden="true"
           />
           <span>
-            Desglose automático por ingrediente y ajuste proporcional al gramo.
+            Lector automático de etiquetas nutricionales y ajuste al gramo.
           </span>
         </li>
         <li className="flex items-start gap-2.5">
@@ -277,8 +234,7 @@ export default function ProPlanCard() {
             aria-hidden="true"
           />
           <span>
-            Privacidad total sin anuncios y cancelación en 1 clic cuando
-            quieras.
+            100% privado, sin anuncios y cancelación gratuita cuando quieras.
           </span>
         </li>
       </ul>
@@ -286,7 +242,7 @@ export default function ProPlanCard() {
       {feedback && (
         <div
           role="status"
-          className={`relative rounded-xl px-3.5 py-2.5 text-xs font-medium border ${
+          className={`relative rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium border ${
             feedback.type === "error"
               ? "bg-[#FFDAD6] text-[#93000A] border-[#BA1A1A]/20"
               : feedback.type === "success"
@@ -303,7 +259,7 @@ export default function ProPlanCard() {
           type="button"
           onClick={handleManageBilling}
           disabled={loading}
-          className="relative w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-sm transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+          className="relative w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-sm sm:text-base transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
         >
           {loading ? (
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -313,28 +269,30 @@ export default function ProPlanCard() {
           <span>Gestionar suscripción</span>
         </button>
       ) : (
-        <button
-          type="button"
-          onClick={handleUpgrade}
-          disabled={loading}
-          className="relative w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm shadow-lg hover:brightness-105 transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
-        >
-          {loading ? (
-            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Sparkles className="w-4 h-4" aria-hidden="true" />
-          )}
-          <span>
-            {interval === "yearly"
-              ? "Activar PRO Anual · 39,99 €/año"
-              : "Activar PRO Mensual · 4,99 €/mes"}
-          </span>
-        </button>
+        <div className="relative flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={handleUpgrade}
+            disabled={loading}
+            className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm sm:text-base shadow-lg hover:brightness-105 transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+          >
+            {loading ? (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
+            )}
+            <span>Probar PRO por 0,99 €/mes</span>
+          </button>
+          <p className="text-center text-xs text-[#E2F2E9]/90 font-medium">
+            3 primeros meses a 0,99 €/mes · Luego 2,99 €/mes · Cancela gratis
+            cuando quieras
+          </p>
+        </div>
       )}
 
-      <div className="relative flex items-center justify-center gap-1.5 text-[11px] text-[#C8E7D4]/85">
+      <div className="relative flex items-center justify-center gap-1.5 text-xs text-[#C8E7D4]/85">
         <ShieldCheck className="w-3.5 h-3.5 text-[#6EE7B7]" aria-hidden="true" />
-        <span>Pago seguro vía Stripe en web o Google Play en Android</span>
+        <span>Pago seguro con Stripe en web o Google Play en Android</span>
       </div>
     </section>
   );

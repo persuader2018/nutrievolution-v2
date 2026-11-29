@@ -5,11 +5,16 @@ import type {
 } from "@/types/nutrition";
 
 export const FREE_MONTHLY_AI_LIMIT = 5;
-export const PRO_MONTHLY_PRICE_EUR = 4.99;
-export const PRO_YEARLY_PRICE_EUR = 39.99;
+export const PRO_LAUNCH_PRICE_EUR = 0.99;
+export const PRO_LAUNCH_MONTHS = 3;
+export const PRO_MONTHLY_PRICE_EUR = 2.99;
+export const PRO_YEARLY_PRICE_EUR = 29.99;
 
 export const PLAY_SKU_MONTHLY = "nutrievolution_pro_monthly";
 export const PLAY_SKU_YEARLY = "nutrievolution_pro_yearly";
+
+export const PRO_LAUNCH_OFFER_SUMMARY =
+  "0,99 €/mes los 3 primeros meses (cancelación gratuita en cualquier momento), después 2,99 €/mes.";
 
 export const DEFAULT_FREE_PLAN: SubscriptionPlan = {
   tier: "free",

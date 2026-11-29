@@ -2,6 +2,25 @@ import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { getSupabaseAdminClient } from "@/lib/supabase";
 
+function mapStripeStatus(
+  status: Stripe.Subscription.Status
+): "active" | "trialing" | "past_due" | "canceled" | "inactive" {
+  switch (status) {
+    case "active":
+      return "active";
+    case "trialing":
+      return "trialing";
+    case "past_due":
+    case "unpaid":
+      return "past_due";
+    case "canceled":
+    case "incomplete_expired":
+      return "canceled";
+    default:
+      return "inactive";
+  }
+}
+
 export async function POST(req: NextRequest) {
   const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
@@ -39,7 +58,6 @@ export async function POST(req: NextRequest) {
 
   const admin = getSupabaseAdminClient();
   if (!admin) {
-    // Stripe recibe 200 OK si la firma era válida aunque Supabase no esté conectado aún
     return NextResponse.json({
       received: true,
       synced: false,
@@ -70,6 +88,7 @@ export async function POST(req: NextRequest) {
               provider: "stripe",
               provider_customer_id: customerId,
               provider_subscription_id: subscriptionId,
+              cancel_at_period_end: false,
             },
             { onConflict: "user_id" }
           );
@@ -77,36 +96,66 @@ export async function POST(req: NextRequest) {
         break;
       }
 
+      case "customer.subscription.created":
       case "customer.subscription.updated":
       case "customer.subscription.deleted": {
         const sub = event.data.object as Stripe.Subscription;
         const mappedStatus =
-          sub.status === "active"
-            ? "active"
-            : sub.status === "trialing"
-            ? "trialing"
-            : sub.status === "past_due"
-            ? "past_due"
-            : "canceled";
+          event.type === "customer.subscription.deleted"
+            ? "canceled"
+            : mapStripeStatus(sub.status);
 
         const isYearly = sub.items.data.some(
           (item) => item.price?.recurring?.interval === "year"
         );
-        const plan =
-          mappedStatus === "canceled"
-            ? "free"
-            : isYearly
+        const isPro = mappedStatus === "active" || mappedStatus === "trialing";
+        const plan = !isPro
+          ? "free"
+          : isYearly
             ? "pro_yearly"
             : "pro_monthly";
 
-        await admin
-          .from("subscriptions")
-          .update({
-            plan,
-            status: mappedStatus,
-            cancel_at_period_end: Boolean(sub.cancel_at_period_end),
-          })
-          .eq("provider_subscription_id", sub.id);
+        const userId = sub.metadata?.userId;
+        const customerId =
+          typeof sub.customer === "string" ? sub.customer : sub.customer?.id ?? null;
+
+        if (userId) {
+          await admin.from("subscriptions").upsert(
+            {
+              user_id: userId,
+              plan,
+              status: mappedStatus,
+              provider: "stripe",
+              provider_customer_id: customerId,
+              provider_subscription_id: sub.id,
+              cancel_at_period_end: Boolean(sub.cancel_at_period_end),
+            },
+            { onConflict: "user_id" }
+          );
+        } else {
+          await admin
+            .from("subscriptions")
+            .update({
+              plan,
+              status: mappedStatus,
+              cancel_at_period_end: Boolean(sub.cancel_at_period_end),
+            })
+            .eq("provider_subscription_id", sub.id);
+        }
+        break;
+      }
+
+      case "invoice.payment_failed": {
+        const invoice = event.data.object as Stripe.Invoice;
+        const subRef = invoice.parent?.subscription_details?.subscription;
+        const subscriptionId =
+          typeof subRef === "string" ? subRef : subRef?.id;
+        if (subscriptionId) {
+          await admin
+            .from("subscriptions")
+            .update({ status: "past_due" })
+            .eq("provider_subscription_id", subscriptionId);
+        }
         break;
       }
 
