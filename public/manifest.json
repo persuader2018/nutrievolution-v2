@@ -1,14 +1,17 @@
 {
+  "id": "/",
   "name": "Nutrievolution",
   "short_name": "Nutrievolution",
   "description": "Diario nutricional con IA, seguimiento de macros, hidratación y evolución física privada.",
   "lang": "es-ES",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "theme_color": "#005036",
   "background_color": "#F7FAF5",
+  "prefer_related_applications": false,
   "categories": ["health", "fitness", "lifestyle", "food"],
   "icons": [
     {

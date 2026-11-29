@@ -8,6 +8,8 @@ import {
   GEMINI_PRIMARY_MODEL,
 } from "@/lib/gemini";
 
+export const maxDuration = 60;
+
 const weeklyCoachSchema = z.object({
   daysLogged: z.number().min(0).max(31),
   avgCalories: z.number().min(0),

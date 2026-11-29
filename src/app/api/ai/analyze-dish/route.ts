@@ -11,6 +11,8 @@ import {
 } from "@/lib/gemini";
 import type { AiAnalysisResult, AiDetectedItem } from "@/types/nutrition";
 
+export const maxDuration = 60;
+
 const analyzeDishRequestSchema = z
   .object({
     mode: z
@@ -185,14 +187,20 @@ export async function POST(req: NextRequest) {
     });
   }
 
+  const primaryModel =
+    mode === "natural_language" ? GEMINI_FAST_MODEL : GEMINI_PRIMARY_MODEL;
+  const fallbackModel =
+    mode === "natural_language" ? GEMINI_PRIMARY_MODEL : GEMINI_FAST_MODEL;
+  const timeoutMs = mode === "natural_language" ? 18000 : 22000;
+
   try {
     const { data, modelUsed } = await callGeminiJson<RawAiDishPayload>({
       parts,
-      model: GEMINI_PRIMARY_MODEL,
-      fallbackModel: GEMINI_FAST_MODEL,
+      model: primaryModel,
+      fallbackModel,
       responseSchema: GEMINI_DISH_SCHEMA,
       temperature: 0.2,
-      timeoutMs: 28000,
+      timeoutMs,
     });
 
     const sanitizedItems: AiDetectedItem[] = (data.items || [])
@@ -269,12 +277,17 @@ export async function POST(req: NextRequest) {
       ),
     };
 
+    const dishName =
+      data.dishName?.trim() || text?.trim() || "Plato analizado con IA";
+
     const result: AiAnalysisResult & {
+      name: string;
       estimatedGrams: number;
       per100g: typeof per100g;
       mode: typeof mode;
     } = {
-      dishName: data.dishName?.trim() || text?.trim() || "Plato analizado con IA",
+      name: dishName,
+      dishName,
       summary:
         data.summary?.trim() ||
         "Estimación nutricional calculada por Nutrievolution IA.",

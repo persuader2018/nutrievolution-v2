@@ -71,8 +71,8 @@ export default function HomePage() {
               <span className="font-display text-[20px] font-semibold tracking-tight text-white">
                 Nutrievolution
               </span>
-              <span className="hidden text-[11px] font-medium text-emerald-100/80 sm:block">
-                Botanical Precision
+              <span className="hidden text-[12px] font-medium text-emerald-100/85 sm:block">
+                Diario nutricional inteligente
               </span>
             </div>
           </Link>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ChevronLeft,
@@ -21,15 +21,19 @@ import {
   Flame,
   Scale,
   ScanBarcode,
+  TrendingUp,
+  CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import GoalsEditorModal from "@/components/diario/GoalsEditorModal";
 import StoriesShareModal from "@/components/diario/StoriesShareModal";
 import PhotoZoomModal from "@/components/diario/PhotoZoomModal";
+import { extractAiItemsFromResponse } from "@/components/diario/naturalLanguageHelper";
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
 import { formatDateKey, useNutritionStore } from "@/lib/store";
 import { sumMealEntries } from "@/lib/metabolic";
-import type { AiAnalysisResult, MealEntry, MealType } from "@/types/nutrition";
+import type { MealEntry, MealType } from "@/types/nutrition";
 
 const MEAL_CARDS: Array<{
   type: MealType;
@@ -67,6 +71,13 @@ const MEAL_CARDS: Array<{
     image: "/images/meal-snack.png",
   },
 ];
+
+const MEAL_LABELS: Record<MealType, string> = {
+  breakfast: "Desayuno",
+  lunch: "Almuerzo",
+  dinner: "Cena",
+  snack: "Tentempié",
+};
 
 function shiftDateKey(dateKey: string, deltaDays: number): string {
   const [y, m, d] = dateKey.split("-").map(Number);
@@ -120,6 +131,10 @@ export default function DiarioPage() {
   const [nlMealType, setNlMealType] = useState<MealType>("lunch");
   const [nlText, setNlText] = useState("");
   const [nlLoading, setNlLoading] = useState(false);
+  const [nlFeedback, setNlFeedback] = useState<{
+    tone: "success" | "error";
+    text: string;
+  } | null>(null);
 
   const [goalsModalOpen, setGoalsModalOpen] = useState(false);
   const [storiesOpen, setStoriesOpen] = useState(false);
@@ -129,11 +144,13 @@ export default function DiarioPage() {
   } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  const nlInputRef = useRef<HTMLInputElement | null>(null);
+
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => {
       setToast((curr) => (curr === msg ? null : curr));
-    }, 3400);
+    }, 3600);
   };
 
   const todayKey = formatDateKey(new Date());
@@ -182,19 +199,28 @@ export default function DiarioPage() {
     showToast(`Copiadas ${prevLog.meals.length} comidas del día anterior.`);
   };
 
-  // Barra rápida IA en lenguaje natural
+  // Barra rápida IA en lenguaje natural (validación + parseo robusto + confirmación verde)
   const handleNaturalLanguageSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = nlText.trim();
-    if (text.length < 3) return;
+    if (text.length < 2) {
+      setNlFeedback({
+        tone: "error",
+        text: "Escribe primero qué has comido (ej. «2 tostadas con tomate y café con leche»).",
+      });
+      nlInputRef.current?.focus();
+      return;
+    }
     if (!canUseAi) {
-      showToast(
-        "Has alcanzado el límite de 5 análisis gratuitos este mes. Activa PRO en Cuenta."
-      );
+      setNlFeedback({
+        tone: "error",
+        text: "Has alcanzado el límite de 5 análisis gratuitos este mes. Activa PRO en Cuenta.",
+      });
       return;
     }
 
     setNlLoading(true);
+    setNlFeedback(null);
     try {
       const res = await fetch("/api/ai/analyze-dish", {
         method: "POST",
@@ -205,60 +231,55 @@ export default function DiarioPage() {
           mealType: nlMealType,
         }),
       });
-      const data = (await res.json()) as {
-        result?: AiAnalysisResult;
-        analysis?: AiAnalysisResult;
-        error?: string;
-      };
-      const analysis = data.result ?? data.analysis;
-      if (!res.ok || !analysis) {
-        showToast(data.error || "No pudimos analizar esa comida ahora.");
+      const raw = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setNlFeedback({
+          tone: "error",
+          text:
+            raw.error ||
+            "No pudimos analizar esa comida ahora. Inténtalo de nuevo.",
+        });
         return;
       }
 
-      if (Array.isArray(analysis.items) && analysis.items.length > 0) {
-        for (const item of analysis.items) {
-          addMealEntry(
-            {
-              date: selectedDate,
-              mealType: nlMealType,
-              name: item.name,
-              grams: Math.round(item.estimatedGrams || 100),
-              calories: Math.round(item.calories || 0),
-              protein: Math.round((item.protein || 0) * 10) / 10,
-              carbs: Math.round((item.carbs || 0) * 10) / 10,
-              fat: Math.round((item.fat || 0) * 10) / 10,
-              fiber: item.fiber,
-              source: "ai",
-            },
-            selectedDate
-          );
-        }
-        showToast(
-          `IA añadió ${analysis.items.length} ${analysis.items.length === 1 ? "alimento" : "alimentos"} al diario.`
-        );
-      } else {
+      const { items, totalCalories } = extractAiItemsFromResponse(raw, text);
+      if (items.length === 0) {
+        setNlFeedback({
+          tone: "error",
+          text: "No pudimos identificar alimentos concretos. Prueba indicando cantidades.",
+        });
+        return;
+      }
+
+      for (const item of items) {
         addMealEntry(
           {
             date: selectedDate,
             mealType: nlMealType,
-            name: analysis.dishName || text,
-            grams: 250,
-            calories: Math.round(analysis.totalCalories || 0),
-            protein: Math.round((analysis.totalProtein || 0) * 10) / 10,
-            carbs: Math.round((analysis.totalCarbs || 0) * 10) / 10,
-            fat: Math.round((analysis.totalFat || 0) * 10) / 10,
+            name: item.name,
+            grams: item.grams,
+            calories: item.calories,
+            protein: item.protein,
+            carbs: item.carbs,
+            fat: item.fat,
+            fiber: item.fiber,
             source: "ai",
           },
           selectedDate
         );
-        showToast(`IA añadió «${analysis.dishName}» al diario.`);
       }
 
       incrementAiUsage();
       setNlText("");
+      setNlFeedback({
+        tone: "success",
+        text: `¡Añadido a ${MEAL_LABELS[nlMealType]}! ${items.length} ${items.length === 1 ? "alimento" : "alimentos"} (+${totalCalories} kcal).`,
+      });
     } catch {
-      showToast("Error de conexión al analizar con IA.");
+      setNlFeedback({
+        tone: "error",
+        text: "Error de conexión al analizar con IA. Inténtalo de nuevo.",
+      });
     } finally {
       setNlLoading(false);
     }
@@ -303,7 +324,7 @@ export default function DiarioPage() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-24 right-4 z-50 max-w-sm rounded-2xl bg-[var(--inverse-surface)] px-4 py-3 text-[13px] font-semibold text-[var(--inverse-on-surface)] shadow-xl lg:bottom-6"
+          className="fixed bottom-24 right-4 z-50 max-w-sm rounded-2xl bg-[var(--inverse-surface)] px-4 py-3 text-sm font-semibold text-[var(--inverse-on-surface)] shadow-xl lg:bottom-6"
         >
           {toast}
         </div>
@@ -322,13 +343,14 @@ export default function DiarioPage() {
 
           <div className="relative z-10 flex flex-col justify-between gap-5 p-6 sm:p-8 lg:flex-row lg:items-end">
             <div className="space-y-2">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-emerald-200">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-200 sm:text-sm">
                 {formatReadableDate(selectedDate)}
               </p>
-              <h2 className="font-display text-[30px] font-semibold leading-tight tracking-tight sm:text-[38px]">
-                Tu diario <span className="italic text-[#C8E7D4]">nutricional</span>
+              <h2 className="font-display text-[32px] font-semibold leading-tight tracking-tight sm:text-[40px]">
+                Tu diario{" "}
+                <span className="italic text-[#C8E7D4]">nutricional</span>
               </h2>
-              <p className="text-[14px] text-emerald-100/90">
+              <p className="text-sm text-emerald-100/95 sm:text-base">
                 {dayLog.meals.length === 0
                   ? "Empieza añadiendo tu primera comida o carga un día de ejemplo."
                   : `${dayLog.meals.length} ${dayLog.meals.length === 1 ? "alimento registrado" : "alimentos registrados"} hoy · ${totals.calories} kcal acumuladas.`}
@@ -346,10 +368,10 @@ export default function DiarioPage() {
                   aria-label="Día anterior"
                   className="flex h-10 w-10 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-5 w-5" />
                 </button>
 
-                <label className="relative flex min-h-[40px] cursor-pointer items-center gap-2 px-3 text-[13px] font-semibold text-white">
+                <label className="relative flex min-h-[40px] cursor-pointer items-center gap-2 px-3 text-sm font-semibold text-white">
                   <Calendar className="h-4 w-4 text-emerald-200" />
                   <span className="whitespace-nowrap">
                     {selectedDate === todayKey
@@ -373,7 +395,7 @@ export default function DiarioPage() {
                   aria-label="Día siguiente"
                   className="flex h-10 w-10 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight className="h-5 w-5" />
                 </button>
               </div>
 
@@ -381,7 +403,7 @@ export default function DiarioPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedDate(todayKey)}
-                  className="glass-dark min-h-[44px] rounded-full px-4 text-[13px] font-semibold text-emerald-100 hover:bg-white/20"
+                  className="glass-dark min-h-[44px] rounded-full px-4 text-sm font-semibold text-emerald-100 hover:bg-white/20"
                 >
                   Hoy
                 </button>
@@ -393,7 +415,7 @@ export default function DiarioPage() {
                   loadSampleData();
                   showToast("Día de ejemplo cargado con comidas y recetas.");
                 }}
-                className="glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-white hover:bg-white/20"
+                className="glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-white hover:bg-white/20"
               >
                 <Database className="h-4 w-4 text-emerald-200" />
                 <span>Ejemplo</span>
@@ -402,7 +424,7 @@ export default function DiarioPage() {
               <button
                 type="button"
                 onClick={() => setStoriesOpen(true)}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-semibold text-[#003825] shadow-md transition-transform hover:-translate-y-0.5 hover:bg-[#E6F4EC]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white px-4 text-sm font-bold text-[#003825] shadow-md transition-transform hover:-translate-y-0.5 hover:bg-[#E6F4EC]"
               >
                 <Share2 className="h-4 w-4" />
                 <span>Stories 9:16</span>
@@ -415,18 +437,19 @@ export default function DiarioPage() {
         <section className="animate-fade-up-delay-1 relative overflow-hidden rounded-[28px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-6 shadow-lg sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--primary)]">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
                 Balance energético
               </p>
-              <h3 className="font-display text-[24px] font-semibold text-[var(--on-surface)] sm:text-[28px]">
-                Resumen de <span className="italic text-[var(--primary)]">hoy</span>
+              <h3 className="font-display text-[26px] font-semibold text-[var(--on-surface)] sm:text-[30px]">
+                Resumen de{" "}
+                <span className="italic text-[var(--primary)]">hoy</span>
               </h3>
             </div>
 
             <button
               type="button"
               onClick={() => setGoalsModalOpen(true)}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-4 text-[13px] font-semibold text-[var(--primary)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--primary-soft)]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-[#005036]/25 bg-[var(--surface-container-low)] px-4 text-sm font-semibold text-[var(--primary)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--primary-soft)]"
             >
               <SlidersHorizontal className="h-4 w-4" />
               <span>Ajustar metas</span>
@@ -469,18 +492,18 @@ export default function DiarioPage() {
                   <p className="font-display text-[32px] font-bold leading-none text-[var(--on-surface)] tabular-nums">
                     {totals.calories}
                   </p>
-                  <p className="mt-1 text-[12px] font-semibold text-[var(--on-surface-variant)]">
+                  <p className="mt-1 text-xs font-semibold text-[var(--on-surface-variant)]">
                     de {goals.calories} kcal
                   </p>
                 </div>
               </div>
 
               <div className="space-y-2 text-center sm:text-left">
-                <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">
+                <p className="text-xs font-bold uppercase tracking-wider text-[var(--on-surface-variant)]">
                   Estado calórico
                 </p>
                 <p
-                  className={`inline-flex rounded-full px-3.5 py-1.5 font-mono text-[13px] font-semibold tabular-nums ${
+                  className={`inline-flex rounded-full px-3.5 py-1.5 font-mono text-sm font-semibold tabular-nums ${
                     kcalDiff < 0
                       ? "bg-[var(--tertiary-container)] text-[var(--on-tertiary-container)]"
                       : "bg-[var(--primary-soft)] text-[var(--on-primary-soft)]"
@@ -490,7 +513,7 @@ export default function DiarioPage() {
                     ? `Te quedan ${kcalDiff} kcal`
                     : `Exceso de +${Math.abs(kcalDiff)} kcal`}
                 </p>
-                <p className="text-[12px] text-[var(--on-surface-variant)]">
+                <p className="text-sm text-[var(--on-surface-variant)]">
                   {Math.round(kcalPct * 100)}% del objetivo completado
                 </p>
               </div>
@@ -533,25 +556,25 @@ export default function DiarioPage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className="text-[12px] font-bold uppercase tracking-wide"
+                        className="text-xs font-bold uppercase tracking-wide"
                         style={{ color: m.color }}
                       >
                         {m.label}
                       </span>
                       <span
-                        className="font-mono text-[12px] font-bold tabular-nums"
+                        className="font-mono text-sm font-bold tabular-nums"
                         style={{ color: m.color }}
                       >
                         {pct}%
                       </span>
                     </div>
-                    <p className="mt-2 font-display text-[26px] font-bold leading-none text-[var(--on-surface)] tabular-nums">
+                    <p className="mt-2 font-display text-[28px] font-bold leading-none text-[var(--on-surface)] tabular-nums">
                       {m.current}g
                     </p>
-                    <p className="mt-1 font-mono text-[11px] text-[var(--on-surface-variant)] tabular-nums">
+                    <p className="mt-1 font-mono text-xs font-medium text-[var(--on-surface-variant)] tabular-nums">
                       Meta: {m.target}g
                     </p>
-                    <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/80">
+                    <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/80">
                       <div
                         className="h-full rounded-full transition-all duration-500 ease-out"
                         style={{ width: `${pct}%`, backgroundColor: m.color }}
@@ -563,57 +586,86 @@ export default function DiarioPage() {
             </div>
           </div>
 
-          {/* Barra rápida de IA en lenguaje natural integrada en estilo cristal */}
-          <form
-            onSubmit={(e) => void handleNaturalLanguageSubmit(e)}
-            className="glass-light mt-6 flex flex-col gap-2.5 rounded-2xl p-3 sm:flex-row sm:items-center"
-          >
-            <div className="flex items-center gap-2 sm:w-44">
-              <Sparkles className="h-4 w-4 shrink-0 text-[var(--primary)]" />
-              <select
-                value={nlMealType}
-                onChange={(e) => setNlMealType(e.target.value as MealType)}
-                aria-label="Toma para añadir con IA"
-                className="min-h-[42px] w-full rounded-xl border border-[var(--outline-variant)] bg-white px-2.5 text-[13px] font-semibold text-[var(--on-surface)] focus:border-[var(--primary)] focus:outline-none"
-              >
-                <option value="breakfast">Desayuno</option>
-                <option value="lunch">Almuerzo</option>
-                <option value="dinner">Cena</option>
-                <option value="snack">Tentempié</option>
-              </select>
-            </div>
-
-            <input
-              type="text"
-              value={nlText}
-              onChange={(e) => setNlText(e.target.value)}
-              placeholder="Añade rápido con IA: «2 tostadas con tomate, AOVE y café con leche»"
-              className="min-h-[44px] flex-1 rounded-xl border border-[var(--outline-variant)] bg-white px-3.5 text-[14px] text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:border-[var(--primary)] focus:outline-none"
-            />
-
-            <button
-              type="submit"
-              disabled={nlLoading || nlText.trim().length < 3}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--primary-container)] disabled:opacity-55"
+          {/* Barra rápida de IA en lenguaje natural con campos muy bien marcados */}
+          <div className="mt-6 rounded-2xl border-2 border-[#005036]/20 bg-[#E6F4EC]/45 p-3.5 sm:p-4">
+            <form
+              onSubmit={(e) => void handleNaturalLanguageSubmit(e)}
+              className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
             >
-              {nlLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Send className="h-4 w-4" />
-              )}
-              <span>Añadir con IA</span>
-            </button>
-          </form>
+              <div className="flex items-center gap-2 sm:w-44">
+                <Sparkles className="h-5 w-5 shrink-0 text-[#005036]" />
+                <select
+                  value={nlMealType}
+                  onChange={(e) => setNlMealType(e.target.value as MealType)}
+                  aria-label="Toma para añadir con IA"
+                  className="min-h-[48px] w-full rounded-xl border-2 border-[#005036]/30 bg-white px-3 text-base font-semibold text-[var(--on-surface)] focus:border-[#005036] focus:outline-none focus:ring-4 focus:ring-[#005036]/10"
+                >
+                  <option value="breakfast">Desayuno</option>
+                  <option value="lunch">Almuerzo</option>
+                  <option value="dinner">Cena</option>
+                  <option value="snack">Tentempié</option>
+                </select>
+              </div>
+
+              <input
+                ref={nlInputRef}
+                type="text"
+                value={nlText}
+                onChange={(e) => {
+                  setNlText(e.target.value);
+                  if (nlFeedback?.tone === "error") setNlFeedback(null);
+                }}
+                placeholder="Añade con IA: «2 tostadas con tomate, AOVE y café»"
+                className="min-h-[48px] flex-1 rounded-xl border-2 border-[#005036]/30 bg-white px-4 text-base text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:border-[#005036] focus:outline-none focus:ring-4 focus:ring-[#005036]/10"
+              />
+
+              <button
+                type="submit"
+                disabled={nlLoading}
+                className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#005036] px-5 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#186A4B] disabled:opacity-60"
+              >
+                {nlLoading ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <span>Analizando...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-4 w-4" />
+                    <span>Añadir con IA</span>
+                  </>
+                )}
+              </button>
+            </form>
+
+            {nlFeedback && (
+              <div
+                role="status"
+                className={`mt-3 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold ${
+                  nlFeedback.tone === "success"
+                    ? "border-[#005036]/30 bg-[#E6F4EC] text-[#003825]"
+                    : "border-[#BA1A1A]/30 bg-[#FFDAD6] text-[#93000A]"
+                }`}
+              >
+                {nlFeedback.tone === "success" ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#005036]" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 shrink-0 text-[#BA1A1A]" />
+                )}
+                <span>{nlFeedback.text}</span>
+              </div>
+            )}
+          </div>
         </section>
 
         {/* BLOQUE 2 (INMEDIATAMENTE A CONTINUACIÓN) — DIARIO DE COMIDAS DE HOY */}
         <section className="animate-fade-up-delay-2 space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--primary)]">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
                 Tus 4 tomas del día
               </p>
-              <h3 className="font-display text-[26px] font-semibold leading-tight text-[var(--on-surface)] sm:text-[32px]">
+              <h3 className="font-display text-[28px] font-semibold leading-tight text-[var(--on-surface)] sm:text-[32px]">
                 Diario de{" "}
                 <span className="italic text-[var(--primary)]">comidas</span> de
                 hoy
@@ -623,14 +675,13 @@ export default function DiarioPage() {
             <button
               type="button"
               onClick={handleCopyPreviousDay}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 text-[13px] font-semibold text-[var(--on-surface)] shadow-sm transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 text-sm font-semibold text-[var(--on-surface)] shadow-xs transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
             >
               <Copy className="h-4 w-4" />
               <span>Copiar día anterior</span>
             </button>
           </div>
 
-          {/* Grid 2 columnas en escritorio, 1 en móvil */}
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             {MEAL_CARDS.map((card) => {
               const entries = dayLog.meals.filter(
@@ -643,7 +694,7 @@ export default function DiarioPage() {
                   className="card-elevated flex flex-col overflow-hidden rounded-[26px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]"
                 >
                   {/* Foto editorial de cabecera */}
-                  <div className="group relative h-40 overflow-hidden bg-[#00291B]">
+                  <div className="group relative h-44 overflow-hidden bg-[#00291B]">
                     <img
                       src={card.image}
                       alt={card.label}
@@ -651,8 +702,7 @@ export default function DiarioPage() {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#002216]/85 via-[#002216]/35 to-transparent" />
 
-                    {/* Insignia de kcal y proteínas */}
-                    <div className="glass-dark absolute right-3.5 top-3.5 flex items-center gap-2 rounded-full px-3 py-1 font-mono text-[11px] font-semibold tabular-nums">
+                    <div className="glass-dark absolute right-3.5 top-3.5 flex items-center gap-2 rounded-full px-3.5 py-1 font-mono text-xs font-semibold tabular-nums">
                       <span>{sub.calories} kcal</span>
                       <span className="text-emerald-200">·</span>
                       <span className="text-emerald-200">{sub.protein}g P</span>
@@ -660,17 +710,17 @@ export default function DiarioPage() {
 
                     <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between gap-2 text-white">
                       <div>
-                        <h4 className="font-display text-[23px] font-semibold leading-tight">
+                        <h4 className="font-display text-[24px] font-semibold leading-tight">
                           {card.label}
                         </h4>
-                        <p className="text-[12px] text-emerald-100/90">
+                        <p className="text-xs text-emerald-100/90 sm:text-sm">
                           {card.subtitle}
                         </p>
                       </div>
 
                       <Link
                         href={`/diario/alimentos?meal=${card.queryParam}`}
-                        className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-semibold text-[#003825] shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#E6F4EC]"
+                        className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-bold text-[#003825] shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#E6F4EC]"
                       >
                         <Plus className="h-4 w-4" />
                         <span>Añadir</span>
@@ -678,18 +728,18 @@ export default function DiarioPage() {
                     </div>
                   </div>
 
-                  {/* Listado de alimentos tomados en esta comida */}
+                  {/* Listado de alimentos tomados */}
                   <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
                     {entries.length === 0 ? (
                       <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-low)]/60 px-4 py-6 text-center">
-                        <p className="text-[13px] font-medium text-[var(--on-surface-variant)]">
+                        <p className="text-sm font-medium text-[var(--on-surface-variant)]">
                           Sin alimentos registrados en {card.label.toLowerCase()}.
                         </p>
                         <Link
                           href={`/diario/alimentos?meal=${card.queryParam}`}
-                          className="mt-2.5 inline-flex min-h-[38px] items-center gap-1 text-[13px] font-semibold text-[var(--primary)] hover:underline"
+                          className="mt-2.5 inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-[var(--primary)] hover:underline"
                         >
-                          <Plus className="h-3.5 w-3.5" />
+                          <Plus className="h-4 w-4" />
                           <span>Añadir primer alimento</span>
                         </Link>
                       </div>
@@ -699,7 +749,7 @@ export default function DiarioPage() {
                           {entries.map((entry) => (
                             <li
                               key={entry.id}
-                              className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--outline-variant)]/70 bg-[var(--surface-container-low)]/55 p-3 transition-colors hover:bg-[var(--surface-container-low)]"
+                              className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--outline-variant)]/70 bg-[var(--surface-container-low)]/55 p-3.5 transition-colors hover:bg-[var(--surface-container-low)]"
                             >
                               {entry.imageUrl && entry.imageUrl.trim() && (
                                 <button
@@ -721,10 +771,10 @@ export default function DiarioPage() {
                               )}
 
                               <div className="min-w-0 flex-1">
-                                <p className="truncate text-[14px] font-semibold text-[var(--on-surface)]">
+                                <p className="truncate text-base font-semibold text-[var(--on-surface)]">
                                   {entry.name}
                                 </p>
-                                <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[11px] tabular-nums">
+                                <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-xs tabular-nums sm:text-sm">
                                   <span className="font-semibold text-[var(--on-surface)]">
                                     {entry.grams}g · {entry.calories} kcal
                                   </span>
@@ -755,7 +805,7 @@ export default function DiarioPage() {
                         </ul>
 
                         <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--outline-variant)]/70 pt-3">
-                          <span className="font-mono text-[11px] font-medium text-[var(--on-surface-variant)] tabular-nums">
+                          <span className="font-mono text-xs font-medium text-[var(--on-surface-variant)] tabular-nums sm:text-sm">
                             C {sub.carbs}g · G {sub.fat}g
                           </span>
                           <button
@@ -767,9 +817,9 @@ export default function DiarioPage() {
                                 entries
                               )
                             }
-                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-white px-3 text-[12px] font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)]"
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-white px-3.5 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)] sm:text-sm"
                           >
-                            <BookmarkPlus className="h-3.5 w-3.5" />
+                            <BookmarkPlus className="h-4 w-4" />
                             <span>Guardar receta</span>
                           </button>
                         </div>
@@ -782,91 +832,121 @@ export default function DiarioPage() {
           </div>
         </section>
 
-        {/* BLOQUE 3 — ACCESOS RÁPIDOS VISUALES A SUBPÁGINAS */}
+        {/* BLOQUE 3 — ACCESOS RÁPIDOS VISUALES (4 TARJETAS CLARAS) */}
         <section className="animate-fade-up-delay-3 space-y-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--primary)]">
-              Herramientas dedicadas
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
+              Accesos directos
             </p>
-            <h3 className="font-display text-[24px] font-semibold text-[var(--on-surface)] sm:text-[28px]">
-              Explora sin{" "}
-              <span className="italic text-[var(--primary)]">saturación</span>
+            <h3 className="font-display text-[26px] font-semibold text-[var(--on-surface)] sm:text-[30px]">
+              Continúa tu{" "}
+              <span className="italic text-[var(--primary)]">seguimiento</span>
             </h3>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            {/* Tarjeta 1: Base de Alimentos, Escáner y Recetas */}
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            {/* 1. Añadir Alimentos */}
             <Link
               href="/diario/alimentos"
-              className="card-elevated group relative flex min-h-[210px] flex-col justify-between overflow-hidden rounded-[26px] bg-[#00291B] p-6 text-white"
+              className="card-elevated group relative flex min-h-[195px] flex-col justify-between overflow-hidden rounded-[26px] bg-[#00291B] p-6 text-white"
             >
               <img
                 src="/images/dish-chicken-med.png"
-                alt="Base de alimentos españoles y escáner"
+                alt="Añadir alimentos españoles y escáner"
                 className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#002216]/92 via-[#002216]/55 to-[#002216]/25" />
 
-              <div className="relative z-10 flex items-center justify-between">
-                <span className="glass-dark inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-emerald-100">
+              <div className="relative z-10">
+                <span className="glass-dark inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-emerald-100">
                   <ScanBarcode className="h-3.5 w-3.5" />
-                  285+ alimentos · EAN
+                  285+ alimentos · Online · EAN
                 </span>
               </div>
 
-              <div className="relative z-10 mt-8">
-                <h4 className="font-display text-[22px] font-semibold leading-tight">
-                  Base de Alimentos, Escáner y Recetas
+              <div className="relative z-10 mt-6">
+                <h4 className="font-display text-[23px] font-semibold leading-tight">
+                  Añadir Alimentos
                 </h4>
-                <p className="mt-1.5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald-200 transition-transform group-hover:translate-x-1">
-                  <span>Abrir buscador completo</span>
+                <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-200 transition-transform group-hover:translate-x-1">
+                  <span>Base española, Open Food Facts y recetas</span>
                   <ArrowRight className="h-4 w-4" />
                 </p>
               </div>
             </Link>
 
-            {/* Tarjeta 2: Cuerpo, Hidratación y Racha (en vivo) */}
+            {/* 2. Añadir Hidratación */}
             <Link
-              href="/diario/cuerpo"
-              className="card-elevated group relative flex min-h-[210px] flex-col justify-between overflow-hidden rounded-[26px] bg-[#00332C] p-6 text-white"
+              href="/hidratacion"
+              className="card-elevated group relative flex min-h-[195px] flex-col justify-between overflow-hidden rounded-[26px] bg-[#00332C] p-6 text-white"
             >
               <img
                 src="/images/bg-hydration.png"
-                alt="Hidratación, peso y racha diaria"
+                alt="Añadir hidratación diaria"
                 className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#002620]/92 via-[#002620]/55 to-[#002620]/25" />
 
-              <div className="relative z-10 flex flex-wrap gap-1.5">
-                <span className="glass-dark inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums">
-                  <Scale className="h-3 w-3 text-emerald-200" />
-                  {currentWeight} kg
+              <div className="relative z-10 flex flex-wrap gap-2">
+                <span className="glass-dark inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-semibold tabular-nums">
+                  <Droplets className="h-3.5 w-3.5 text-sky-200" />
+                  {currentWaterLiters} L hoy
                 </span>
-                <span className="glass-dark inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums">
-                  <Droplets className="h-3 w-3 text-sky-200" />
-                  {currentWaterLiters} L
-                </span>
-                <span className="glass-dark inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums">
-                  <Flame className="h-3 w-3 text-amber-300" />
-                  {streak.currentStreak}d
+                <span className="glass-dark inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-semibold tabular-nums">
+                  <Flame className="h-3.5 w-3.5 text-amber-300" />
+                  Racha {streak.currentStreak}d
                 </span>
               </div>
 
-              <div className="relative z-10 mt-8">
-                <h4 className="font-display text-[22px] font-semibold leading-tight">
-                  Cuerpo, Hidratación y Racha
+              <div className="relative z-10 mt-6">
+                <h4 className="font-display text-[23px] font-semibold leading-tight">
+                  Añadir Hidratación
                 </h4>
-                <p className="mt-1.5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald-200 transition-transform group-hover:translate-x-1">
-                  <span>Registrar agua, peso y foto</span>
+                <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-200 transition-transform group-hover:translate-x-1">
+                  <span>Botella interactiva y racha diaria</span>
                   <ArrowRight className="h-4 w-4" />
                 </p>
               </div>
             </Link>
 
-            {/* Tarjeta 3: Analizar Plato con IA */}
+            {/* 3. Registro corporal y Evolución */}
+            <Link
+              href="/evolucion"
+              className="card-elevated group relative flex min-h-[195px] flex-col justify-between overflow-hidden rounded-[26px] bg-[#002E1F] p-6 text-white"
+            >
+              <img
+                src="/images/bg-botanical-hero.png"
+                alt="Registro corporal y evolución"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#002216]/92 via-[#002216]/55 to-[#002216]/25" />
+
+              <div className="relative z-10 flex flex-wrap gap-2">
+                <span className="glass-dark inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-semibold tabular-nums">
+                  <Scale className="h-3.5 w-3.5 text-emerald-200" />
+                  {currentWeight} kg
+                </span>
+                <span className="glass-dark inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-emerald-100">
+                  <TrendingUp className="h-3.5 w-3.5" />
+                  Gráficas · Fotos · Stories
+                </span>
+              </div>
+
+              <div className="relative z-10 mt-6">
+                <h4 className="font-display text-[23px] font-semibold leading-tight">
+                  Registro corporal y Evolución
+                </h4>
+                <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-200 transition-transform group-hover:translate-x-1">
+                  <span>Peso, foto corporal, gráficas y Coach IA</span>
+                  <ArrowRight className="h-4 w-4" />
+                </p>
+              </div>
+            </Link>
+
+            {/* 4. Analizar Plato con IA */}
             <Link
               href="/ia-premium"
-              className="card-elevated group relative flex min-h-[210px] flex-col justify-between overflow-hidden rounded-[26px] bg-[#00291B] p-6 text-white"
+              className="card-elevated group relative flex min-h-[195px] flex-col justify-between overflow-hidden rounded-[26px] bg-[#00291B] p-6 text-white"
             >
               <img
                 src="/images/dish-salmon-bowl.png"
@@ -876,18 +956,18 @@ export default function DiarioPage() {
               <div className="absolute inset-0 bg-gradient-to-t from-[#002216]/92 via-[#002216]/55 to-[#002216]/25" />
 
               <div className="relative z-10">
-                <span className="glass-dark inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-amber-200">
+                <span className="glass-dark inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-amber-200">
                   <Sparkles className="h-3.5 w-3.5" />
                   Foto · Texto · Etiqueta
                 </span>
               </div>
 
-              <div className="relative z-10 mt-8">
-                <h4 className="font-display text-[22px] font-semibold leading-tight">
+              <div className="relative z-10 mt-6">
+                <h4 className="font-display text-[23px] font-semibold leading-tight">
                   Analizar Plato con IA
                 </h4>
-                <p className="mt-1.5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-amber-200 transition-transform group-hover:translate-x-1">
-                  <span>Abrir estudio IA</span>
+                <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-200 transition-transform group-hover:translate-x-1">
+                  <span>Fotografía tu plato y calcula macros</span>
                   <ArrowRight className="h-4 w-4" />
                 </p>
               </div>

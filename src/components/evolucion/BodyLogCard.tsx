@@ -1,0 +1,400 @@
+"use client";
+
+import React, { useMemo, useRef, useState } from "react";
+import {
+  Activity,
+  Calendar,
+  Camera,
+  Check,
+  Image as ImageIcon,
+  Scale,
+  Share2,
+  Trash2,
+  ZoomIn,
+} from "lucide-react";
+import { useNutritionStore, formatDateKey } from "@/lib/store";
+import { compressImageFile } from "@/components/ia/imageUtils";
+import { BodyEvolutionIllustration } from "@/components/illustrations/BotanicalArt";
+import StoriesShareModal from "@/components/diario/StoriesShareModal";
+import PhotoZoomModal from "@/components/diario/PhotoZoomModal";
+import { formatSpanishDateFull } from "./evolutionUtils";
+import type { MacroTotals } from "@/types/nutrition";
+
+function parseDecimal(raw: string): number | null {
+  const cleaned = raw.replace(",", ".").trim();
+  if (!cleaned) return null;
+  const val = Number(cleaned);
+  return Number.isFinite(val) && val > 0 ? Math.round(val * 10) / 10 : null;
+}
+
+export default function BodyLogCard() {
+  const {
+    selectedDate,
+    dailyLogs,
+    progressPhotos,
+    goals,
+    setDailyWeight,
+    addProgressPhoto,
+    deleteProgressPhoto,
+  } = useNutritionStore();
+
+  const [logDate, setLogDate] = useState<string>(
+    () => selectedDate || formatDateKey(new Date())
+  );
+
+  const dayLog = dailyLogs[logDate];
+  const dayPhotos = useMemo(
+    () =>
+      progressPhotos.filter(
+        (p) => p.date === logDate && Boolean(p.imageDataUrl && p.imageDataUrl.trim())
+      ),
+    [progressPhotos, logDate]
+  );
+  const latestPhoto = dayPhotos[0] ?? null;
+
+  const [weightInput, setWeightInput] = useState<string>(() => {
+    const w = dayLog?.weightKg ?? latestPhoto?.weightKg;
+    return typeof w === "number" ? String(w) : "";
+  });
+  const [bodyFatInput, setBodyFatInput] = useState<string>(() => {
+    const f = latestPhoto?.bodyFatPercent;
+    return typeof f === "number" ? String(f) : "";
+  });
+  const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [storiesOpen, setStoriesOpen] = useState(false);
+  const [zoomUrl, setZoomUrl] = useState<string | null>(null);
+
+  const cameraRef = useRef<HTMLInputElement | null>(null);
+  const galleryRef = useRef<HTMLInputElement | null>(null);
+
+  function handleDateChange(nextDate: string) {
+    if (!nextDate) return;
+    setLogDate(nextDate);
+    setSavedFeedback(null);
+    setPhotoError(null);
+    const nextLog = dailyLogs[nextDate];
+    const nextPhoto = progressPhotos.find(
+      (p) => p.date === nextDate && Boolean(p.imageDataUrl && p.imageDataUrl.trim())
+    );
+    const w = nextLog?.weightKg ?? nextPhoto?.weightKg;
+    const f = nextPhoto?.bodyFatPercent;
+    setWeightInput(typeof w === "number" ? String(w) : "");
+    setBodyFatInput(typeof f === "number" ? String(f) : "");
+  }
+
+  function handleSaveMetrics() {
+    const parsedWeight = parseDecimal(weightInput);
+    const parsedFat = parseDecimal(bodyFatInput);
+
+    if (parsedWeight !== null) {
+      setDailyWeight(parsedWeight, logDate);
+    }
+
+    // Si ya hay foto ese día y el usuario actualiza peso o % grasa, actualizamos los metadatos de la foto
+    if (latestPhoto && (parsedWeight !== null || parsedFat !== null)) {
+      const existingDataUrl = latestPhoto.imageDataUrl;
+      const existingLabel = latestPhoto.label;
+      deleteProgressPhoto(latestPhoto.id);
+      addProgressPhoto({
+        date: logDate,
+        imageDataUrl: existingDataUrl,
+        weightKg: parsedWeight ?? latestPhoto.weightKg,
+        bodyFatPercent: parsedFat ?? latestPhoto.bodyFatPercent,
+        label: existingLabel,
+      });
+    }
+
+    setSavedFeedback("Datos corporales guardados");
+    setTimeout(() => setSavedFeedback(null), 2600);
+  }
+
+  async function handlePhotoSelected(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setPhotoError(null);
+    try {
+      const compressed = await compressImageFile(file, 900, 0.86);
+      const parsedWeight = parseDecimal(weightInput);
+      const parsedFat = parseDecimal(bodyFatInput);
+
+      if (parsedWeight !== null) {
+        setDailyWeight(parsedWeight, logDate);
+      }
+
+      addProgressPhoto({
+        date: logDate,
+        imageDataUrl: compressed.dataUrl,
+        weightKg: parsedWeight ?? dayLog?.weightKg,
+        bodyFatPercent: parsedFat ?? undefined,
+        label: "frontal",
+      });
+
+      setSavedFeedback("Foto de progreso guardada");
+      setTimeout(() => setSavedFeedback(null), 2600);
+    } catch (err) {
+      setPhotoError(
+        err instanceof Error
+          ? err.message
+          : "No se pudo procesar la fotografía."
+      );
+    }
+  }
+
+  const dayTotals: MacroTotals = useMemo(() => {
+    const meals = dayLog?.meals ?? [];
+    return meals.reduce(
+      (acc, m) => ({
+        calories: Math.round(acc.calories + m.calories),
+        protein: Math.round((acc.protein + m.protein) * 10) / 10,
+        carbs: Math.round((acc.carbs + m.carbs) * 10) / 10,
+        fat: Math.round((acc.fat + m.fat) * 10) / 10,
+      }),
+      { calories: 0, protein: 0, carbs: 0, fat: 0 }
+    );
+  }, [dayLog]);
+
+  const effectiveWeight =
+    parseDecimal(weightInput) ?? dayLog?.weightKg ?? latestPhoto?.weightKg;
+  const effectiveBodyFat =
+    parseDecimal(bodyFatInput) ?? latestPhoto?.bodyFatPercent;
+
+  return (
+    <>
+      <section
+        aria-labelledby="body-log-heading"
+        className="card-elevated bg-surface-lowest rounded-3xl p-5 sm:p-7 border border-outline-variant/70 shadow-botanical flex flex-col gap-6 animate-fade-up"
+      >
+        {/* Cabecera + Selector de fecha */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-primary">
+              Seguimiento físico privado
+            </span>
+            <h2
+              id="body-log-heading"
+              className="font-display text-2xl sm:text-3xl font-semibold text-on-surface mt-0.5"
+            >
+              Registro corporal de{" "}
+              <span className="italic text-primary">hoy</span>
+            </h2>
+          </div>
+
+          <label className="flex items-center gap-2 self-start sm:self-auto">
+            <Calendar className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+            <span className="sr-only">Fecha del registro corporal</span>
+            <input
+              type="date"
+              value={logDate}
+              onChange={(e) => handleDateChange(e.target.value)}
+              className="min-h-[46px] rounded-xl border-2 border-[#005036]/30 bg-white px-3.5 py-2 text-base font-semibold text-on-surface focus:border-[#005036] focus:ring-4 focus:ring-[#005036]/10 focus:outline-none"
+            />
+          </label>
+        </div>
+
+        {/* Grid 2 columnas: Campos Peso/% Grasa + Foto de progreso */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Columna izquierda: Inputs bien marcados */}
+          <div className="lg:col-span-6 flex flex-col gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold text-on-surface inline-flex items-center gap-1.5">
+                  <Scale className="w-4 h-4 text-primary" aria-hidden="true" />
+                  Peso corporal (kg)
+                </span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="Ej: 74,5"
+                  value={weightInput}
+                  onChange={(e) => setWeightInput(e.target.value)}
+                  onBlur={handleSaveMetrics}
+                  className="min-h-[50px] w-full rounded-xl border-2 border-[#005036]/30 bg-white px-4 py-2.5 text-base font-mono font-semibold text-on-surface placeholder:text-outline focus:border-[#005036] focus:ring-4 focus:ring-[#005036]/10 focus:outline-none transition-all"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold text-on-surface inline-flex items-center gap-1.5">
+                  <Activity className="w-4 h-4 text-tertiary" aria-hidden="true" />
+                  % Grasa corporal
+                </span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="Ej: 15,2"
+                  value={bodyFatInput}
+                  onChange={(e) => setBodyFatInput(e.target.value)}
+                  onBlur={handleSaveMetrics}
+                  className="min-h-[50px] w-full rounded-xl border-2 border-[#005036]/30 bg-white px-4 py-2.5 text-base font-mono font-semibold text-on-surface placeholder:text-outline focus:border-[#005036] focus:ring-4 focus:ring-[#005036]/10 focus:outline-none transition-all"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleSaveMetrics}
+                className="min-h-[46px] px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm sm:text-base font-semibold shadow-sm hover:bg-primary-container transition-all duration-150 active:scale-[0.98] inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Check className="w-4 h-4" aria-hidden="true" />
+                <span>Guardar medidas</span>
+              </button>
+
+              {savedFeedback && (
+                <span
+                  role="status"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary-soft text-on-primary-soft text-sm font-semibold"
+                >
+                  <Check className="w-4 h-4 text-primary" aria-hidden="true" />
+                  {savedFeedback}
+                </span>
+              )}
+            </div>
+
+            {/* Resumen del análisis del día seleccionado */}
+            <div className="rounded-2xl bg-surface-low p-4 border border-outline-variant/60 flex flex-col gap-2">
+              <span className="text-sm font-semibold text-on-surface">
+                Resumen del día ({formatSpanishDateFull(logDate)})
+              </span>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-mono tabular-nums">
+                <span className="font-bold text-primary">
+                  {dayTotals.calories} / {goals.calories} kcal
+                </span>
+                <span className="text-macro-protein font-semibold">
+                  P {dayTotals.protein}g
+                </span>
+                <span className="text-macro-carbs font-semibold">
+                  C {dayTotals.carbs}g
+                </span>
+                <span className="text-macro-fat font-semibold">
+                  G {dayTotals.fat}g
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Columna derecha: Foto corporal de progreso */}
+          <div className="lg:col-span-6 flex flex-col gap-3.5">
+            <input
+              ref={cameraRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handlePhotoSelected}
+              className="hidden"
+              aria-label="Hacer foto corporal con la cámara"
+            />
+            <input
+              ref={galleryRef}
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoSelected}
+              className="hidden"
+              aria-label="Subir foto corporal desde galería"
+            />
+
+            {latestPhoto && latestPhoto.imageDataUrl.trim() ? (
+              <div className="relative rounded-2xl overflow-hidden border border-outline-variant bg-surface-low">
+                <button
+                  type="button"
+                  onClick={() => setZoomUrl(latestPhoto.imageDataUrl)}
+                  aria-label="Ampliar foto corporal"
+                  className="group block w-full h-56 sm:h-64 relative cursor-pointer"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={latestPhoto.imageDataUrl}
+                    alt={`Foto de progreso corporal del ${logDate}`}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <span className="absolute bottom-3 left-3 glass-dark px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-1.5">
+                    <ZoomIn className="w-4 h-4" aria-hidden="true" />
+                    <span>Tocar para ampliar</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deleteProgressPhoto(latestPhoto.id)}
+                  aria-label="Borrar foto de progreso"
+                  className="glass-light absolute top-3 right-3 min-h-[40px] px-3.5 py-1.5 rounded-full text-error text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-error-container cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  <span>Borrar</span>
+                </button>
+              </div>
+            ) : (
+              <div className="rounded-2xl border-2 border-dashed border-[#005036]/25 bg-surface-low/70 p-5 flex items-center gap-4 min-h-[150px]">
+                <BodyEvolutionIllustration className="w-20 h-20 shrink-0 text-primary" />
+                <div>
+                  <p className="font-display text-lg font-semibold text-on-surface">
+                    Foto corporal de progreso
+                  </p>
+                  <p className="text-sm text-on-surface-variant mt-0.5">
+                    Se guarda de forma 100% privada en tu dispositivo para
+                    comparar tu evolución y compartir en Stories.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => cameraRef.current?.click()}
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-low text-on-surface border-2 border-[#005036]/25 text-sm sm:text-base font-semibold hover:bg-surface-container transition-all cursor-pointer"
+              >
+                <Camera className="w-4 h-4 text-primary" aria-hidden="true" />
+                <span>Hacer foto</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => galleryRef.current?.click()}
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-low text-on-surface border-2 border-[#005036]/25 text-sm sm:text-base font-semibold hover:bg-surface-container transition-all cursor-pointer"
+              >
+                <ImageIcon className="w-4 h-4 text-primary" aria-hidden="true" />
+                <span>Galería</span>
+              </button>
+            </div>
+
+            {photoError && (
+              <p role="alert" className="text-sm font-medium text-error">
+                {photoError}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Botón protagonista: Compartir foto con análisis del día (Stories 9:16) */}
+        <div className="pt-2 border-t border-outline-variant/60">
+          <button
+            type="button"
+            onClick={() => setStoriesOpen(true)}
+            className="w-full min-h-[54px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#005036] via-[#0F6B4B] to-[#005036] text-white font-bold text-base shadow-md hover:brightness-105 transition-all duration-150 active:scale-[0.99] inline-flex items-center justify-center gap-2.5 cursor-pointer"
+          >
+            <Share2 className="w-5 h-5 text-[#FDE68A]" aria-hidden="true" />
+            <span>Compartir foto con análisis del día (Stories 9:16)</span>
+          </button>
+        </div>
+      </section>
+
+      <StoriesShareModal
+        open={storiesOpen}
+        onClose={() => setStoriesOpen(false)}
+        dateLabel={formatSpanishDateFull(logDate)}
+        totals={dayTotals}
+        goals={goals}
+        weightKg={effectiveWeight}
+        bodyFatPercent={effectiveBodyFat}
+        bodyPhotoUrl={latestPhoto?.imageDataUrl}
+      />
+
+      <PhotoZoomModal
+        imageUrl={zoomUrl}
+        title={`Progreso corporal · ${formatSpanishDateFull(logDate)}`}
+        onClose={() => setZoomUrl(null)}
+      />
+    </>
+  );
+}

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
 import {
   ArrowRight,
   Camera,
@@ -89,13 +88,13 @@ export default function BeforeAfterComparator() {
             Guarda al menos 2 fotos desde el Diario para comparar cambios de
             peso y % de grasa.
           </p>
-          <Link
-            href="/diario/cuerpo"
-            className="mt-1 min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-primary-container transition-all duration-150"
+          <a
+            href="#body-log-heading"
+            className="mt-1 min-h-[46px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm sm:text-base font-semibold hover:bg-primary-container transition-all duration-150"
           >
-            <span>Añadir foto en Cuerpo y Progreso</span>
+            <span>Subir foto en Registro corporal</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </Link>
+          </a>
         </div>
       </section>
     );

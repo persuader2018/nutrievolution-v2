@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import InteractiveSvgChart from "@/components/evolucion/InteractiveSvgChart";
+import BodyLogCard from "@/components/evolucion/BodyLogCard";
 import WeeklyCoachCard from "@/components/evolucion/WeeklyCoachCard";
 import BeforeAfterComparator from "@/components/evolucion/BeforeAfterComparator";
 import DailyHistorySection from "@/components/evolucion/DailyHistorySection";
@@ -103,16 +104,16 @@ export default function EvolucionPage() {
           <div className="relative px-6 py-7 sm:px-8 sm:py-8 flex flex-col gap-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[#E6F4EC] text-xs font-semibold">
-                  Panel de tendencias y progreso
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[#E6F4EC] text-xs sm:text-sm font-semibold">
+                  Seguimiento corporal y tendencias
                 </span>
                 <h1 className="font-display text-3xl sm:text-4xl font-semibold text-white tracking-tight mt-2.5 leading-tight">
-                  Tu evolución,{" "}
-                  <span className="italic text-[#FDE68A]">día a día</span>
+                  Registro corporal y{" "}
+                  <span className="italic text-[#FDE68A]">evolución</span>
                 </h1>
-                <p className="text-sm sm:text-base text-[#E2F2E9]/90 mt-1.5 max-w-xl">
-                  Visualiza tus curvas de energía, macros, composición corporal
-                  y el diagnóstico semanal de tu Coach IA.
+                <p className="text-base text-[#E2F2E9]/95 mt-1.5 max-w-xl">
+                  Registra tu peso, % grasa y foto de progreso, compártela con
+                  tu análisis del día y sigue todas tus gráficas.
                 </p>
               </div>
             </div>
@@ -256,6 +257,9 @@ export default function EvolucionPage() {
           </div>
         </section>
 
+        {/* Registro corporal de hoy + Compartir foto con análisis del día */}
+        <BodyLogCard />
+
         {/* Tarjetas de resumen global con Fraunces, FlameStreakIllustration y entrada escalonada */}
         <section
           aria-label="Resumen global del periodo"
@@ -263,16 +267,16 @@ export default function EvolucionPage() {
         >
           <div className="card-elevated animate-fade-up bg-surface-lowest rounded-3xl p-5 border border-outline-variant/60 shadow-botanical flex items-center justify-between gap-3">
             <div className="flex flex-col gap-1">
-              <span className="text-xs font-semibold text-on-surface-variant">
+              <span className="text-sm font-semibold text-on-surface-variant">
                 Constancia y racha
               </span>
               <span className="font-display text-3xl font-semibold text-on-surface tabular-nums">
                 {analytics.loggedDaysCount}{" "}
-                <span className="text-sm font-normal text-on-surface-variant">
+                <span className="text-base font-normal text-on-surface-variant">
                   {analytics.loggedDaysCount === 1 ? "día" : "días"}
                 </span>
               </span>
-              <span className="text-xs text-on-surface-variant">
+              <span className="text-sm text-on-surface-variant">
                 Mejor racha: {streak.longestStreak} d
               </span>
             </div>
@@ -283,21 +287,21 @@ export default function EvolucionPage() {
           </div>
 
           <div className="card-elevated animate-fade-up-delay-1 bg-surface-lowest rounded-3xl p-5 border border-outline-variant/60 shadow-botanical flex flex-col justify-between gap-1">
-            <span className="text-xs font-semibold text-on-surface-variant inline-flex items-center gap-1.5">
+            <span className="text-sm font-semibold text-on-surface-variant inline-flex items-center gap-1.5">
               <Flame className="w-4 h-4 text-primary" aria-hidden="true" />
               Media calorías
             </span>
             <span className="font-display text-3xl font-semibold text-primary tabular-nums">
               {analytics.avgCalories}
-              <span className="text-sm font-normal ml-1">kcal</span>
+              <span className="text-base font-normal ml-1">kcal</span>
             </span>
-            <span className="text-xs text-on-surface-variant tabular-nums">
+            <span className="text-sm text-on-surface-variant tabular-nums">
               Meta: {goals.calories} kcal/día
             </span>
           </div>
 
           <div className="card-elevated animate-fade-up-delay-2 bg-surface-lowest rounded-3xl p-5 border border-outline-variant/60 shadow-botanical flex flex-col justify-between gap-1">
-            <span className="text-xs font-semibold text-on-surface-variant inline-flex items-center gap-1.5">
+            <span className="text-sm font-semibold text-on-surface-variant inline-flex items-center gap-1.5">
               <TrendingUp
                 className="w-4 h-4 text-macro-protein"
                 aria-hidden="true"
@@ -309,13 +313,13 @@ export default function EvolucionPage() {
               · <span className="text-macro-carbs">{analytics.avgCarbs}C</span>{" "}
               · <span className="text-macro-fat">{analytics.avgFat}G</span>
             </span>
-            <span className="text-xs text-on-surface-variant">
+            <span className="text-sm text-on-surface-variant">
               Gramos medios diarios
             </span>
           </div>
 
           <div className="card-elevated animate-fade-up-delay-3 bg-surface-lowest rounded-3xl p-5 border border-outline-variant/60 shadow-botanical flex flex-col justify-between gap-1">
-            <span className="text-xs font-semibold text-on-surface-variant inline-flex items-center gap-1.5">
+            <span className="text-sm font-semibold text-on-surface-variant inline-flex items-center gap-1.5">
               <Scale className="w-4 h-4 text-primary" aria-hidden="true" />
               Peso promedio
             </span>
@@ -324,10 +328,10 @@ export default function EvolucionPage() {
                 ? `${analytics.avgWeightKg}`
                 : "--"}
               {analytics.avgWeightKg !== null && (
-                <span className="text-sm font-normal ml-1">kg</span>
+                <span className="text-base font-normal ml-1">kg</span>
               )}
             </span>
-            <span className="text-xs text-on-surface-variant tabular-nums">
+            <span className="text-sm text-on-surface-variant tabular-nums">
               {analytics.weightDeltaKg !== null
                 ? `${analytics.weightDeltaKg > 0 ? "+" : ""}${analytics.weightDeltaKg} kg en periodo`
                 : "Sin variación registrada"}

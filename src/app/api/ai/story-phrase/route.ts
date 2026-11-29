@@ -8,6 +8,8 @@ import {
   GEMINI_PRIMARY_MODEL,
 } from "@/lib/gemini";
 
+export const maxDuration = 60;
+
 const storyPhraseSchema = z.object({
   calories: z.number().min(0).default(0),
   targetCalories: z.number().min(1).default(2100),

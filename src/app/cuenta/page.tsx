@@ -407,7 +407,7 @@ export default function CuentaPage() {
                 <p className="mt-1 text-sm text-on-surface-variant">
                   {isCloudConnected
                     ? `Sesión iniciada como ${cloudUserEmail}. Tus datos se guardan en este dispositivo y pueden sincronizarse con tu cuenta.`
-                    : "Todos tus registros de comidas, peso, agua y fotos corporales se guardan exclusivamente en este navegador (IndexedDB). No necesitas registrarte para usar Nutrievolution."}
+                    : "Todos tus registros de comidas, peso, agua y fotos corporales se guardan exclusivamente en este dispositivo. No necesitas registrarte para usar Nutrievolution."}
                 </p>
               </div>
             </div>
@@ -530,15 +530,15 @@ export default function CuentaPage() {
 
           {/* Aviso si Supabase no está configurado */}
           {!supabaseReady && (
-            <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-surface-low p-3.5 text-xs text-on-surface-variant">
+            <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-surface-low p-3.5 text-sm text-on-surface-variant">
               <CloudOff
                 className="mt-0.5 h-4 w-4 shrink-0 text-secondary"
                 aria-hidden="true"
               />
               <p>
-                La sincronización en la nube (Supabase) es opcional y no está
-                activada todavía en este despliegue. Todas las funciones del
-                diario, gráficas e IA funcionan en modo local privado.
+                La sincronización en la nube es opcional y no está activada
+                todavía en este despliegue. Todas las funciones del diario,
+                gráficas e IA funcionan en modo local privado.
               </p>
             </div>
           )}
@@ -705,7 +705,7 @@ export default function CuentaPage() {
         {/* Copia de seguridad y Exportación */}
         <section className="rounded-3xl bg-surface-lowest p-5 shadow-[var(--shadow-card)] ring-1 ring-outline-variant/60 sm:p-6">
           <h2 className="font-display text-lg font-bold text-on-surface">
-            Copia de seguridad y portabilidad (RGPD)
+            Copia de seguridad y portabilidad
           </h2>
           <p className="mt-1 text-sm text-on-surface-variant">
             Exporta todo tu historial en un archivo JSON estándar o restaura una

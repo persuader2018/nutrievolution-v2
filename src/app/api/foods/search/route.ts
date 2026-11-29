@@ -8,13 +8,19 @@ import {
   type RawOffProduct,
 } from "../_off";
 
-async function fetchOpenFoodFactsSearch(query: string): Promise<FoodItem[]> {
+export const maxDuration = 30;
+
+async function fetchOpenFoodFactsSearch(
+  query: string
+): Promise<{ items: FoodItem[]; error?: string }> {
   const encoded = encodeURIComponent(query);
   const endpoints = [
     `https://es.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24&fields=${OFF_FIELDS}`,
     `https://world.openfoodfacts.org/api/v2/search?search_terms=${encoded}&countries_tags_en=spain&page_size=24&fields=${OFF_FIELDS}`,
     `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=20&fields=${OFF_FIELDS}`,
   ];
+
+  let lastError = "Open Food Facts no devolvió resultados online.";
 
   for (const url of endpoints) {
     const controller = new AbortController();
@@ -26,12 +32,17 @@ async function fetchOpenFoodFactsSearch(query: string): Promise<FoodItem[]> {
           Accept: "application/json",
         },
         signal: controller.signal,
-        next: { revalidate: 3600 },
+        cache: "no-store",
       });
-      if (!res.ok) continue;
+      if (!res.ok) {
+        lastError = `Open Food Facts respondió HTTP ${res.status}.`;
+        continue;
+      }
 
       const data = (await res.json()) as { products?: RawOffProduct[] };
-      if (!Array.isArray(data.products) || data.products.length === 0) continue;
+      if (!Array.isArray(data.products) || data.products.length === 0) {
+        continue;
+      }
 
       const seen = new Set<string>();
       const normalized: FoodItem[] = [];
@@ -46,48 +57,66 @@ async function fetchOpenFoodFactsSearch(query: string): Promise<FoodItem[]> {
         normalized.push(item);
       }
 
-      if (normalized.length > 0) return normalized;
-    } catch {
-      // Siguiente endpoint de respaldo
+      if (normalized.length > 0) {
+        return { items: normalized };
+      }
+    } catch (err) {
+      lastError =
+        err instanceof Error && err.name === "AbortError"
+          ? "Tiempo de espera agotado al consultar Open Food Facts."
+          : "No se pudo conectar con Open Food Facts desde el servidor.";
     } finally {
       clearTimeout(timer);
     }
   }
 
-  return [];
+  return { items: [], error: lastError };
 }
 
 export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
-  const q = (searchParams.get("q") || "").trim().slice(0, 100);
-  const category = (searchParams.get("category") || "all") as
-    | FoodCategory
-    | "all";
-  const online =
-    searchParams.get("online") === "1" || searchParams.get("online") === "true";
+  try {
+    const { searchParams } = new URL(req.url);
+    const q = (searchParams.get("q") || "").trim().slice(0, 100);
+    const category = (searchParams.get("category") || "all") as
+      | FoodCategory
+      | "all";
+    const online =
+      searchParams.get("online") === "1" ||
+      searchParams.get("online") === "true";
 
-  const localResults = searchLocalSpanishFoods(q, category, 40);
+    const localResults = searchLocalSpanishFoods(q, category, 40);
 
-  if (!online || q.length < 2) {
+    if (!online || q.length < 2) {
+      return NextResponse.json({
+        query: q,
+        online: false,
+        results: localResults,
+        localCount: localResults.length,
+        onlineCount: 0,
+      });
+    }
+
+    const { items: offResults, error: onlineError } =
+      await fetchOpenFoodFactsSearch(q);
+    const combined = [...offResults, ...localResults];
+
     return NextResponse.json({
       query: q,
-      online: false,
-      results: localResults,
+      online: true,
+      results: combined,
       localCount: localResults.length,
+      onlineCount: offResults.length,
+      ...(offResults.length === 0 && onlineError ? { onlineError } : {}),
+    });
+  } catch {
+    return NextResponse.json({
+      query: "",
+      online: false,
+      results: searchLocalSpanishFoods("", "all", 40),
+      localCount: 40,
       onlineCount: 0,
+      onlineError:
+        "No se pudo completar la búsqueda online en este momento. Mostrando la base española local.",
     });
   }
-
-  const offResults = await fetchOpenFoodFactsSearch(q);
-  // Prioridad: resultados online primero si el usuario pidió búsqueda online explícita,
-  // seguidos de las coincidencias locales verificadas.
-  const combined = [...offResults, ...localResults];
-
-  return NextResponse.json({
-    query: q,
-    online: true,
-    results: combined,
-    localCount: localResults.length,
-    onlineCount: offResults.length,
-  });
 }

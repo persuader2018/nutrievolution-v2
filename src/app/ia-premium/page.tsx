@@ -656,8 +656,8 @@ export default function IaPremiumPage() {
             )}
 
             {/* Área de descripción / texto */}
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-on-surface-variant">
+            <label className="flex flex-col gap-2">
+              <span className="text-sm font-semibold text-on-surface">
                 {mode === "natural_language"
                   ? "Describe tu comida en lenguaje natural"
                   : mode === "nutrition_label"
@@ -675,7 +675,7 @@ export default function IaPremiumPage() {
                       ? "Ej: Yogur proteico natural de Mercadona"
                       : "Ej: Salmón a la plancha con 120 g de quinoa, medio aguacate y tomates cherry"
                 }
-                className="w-full rounded-xl bg-surface-low border border-outline-variant px-4 py-3 text-sm text-on-surface placeholder:text-outline focus:bg-surface-lowest focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-colors"
+                className="w-full rounded-xl bg-white border-2 border-[#005036]/30 px-4 py-3 text-base text-on-surface placeholder:text-outline focus:border-[#005036] focus:ring-4 focus:ring-[#005036]/10 focus:outline-none transition-all"
               />
             </label>
 

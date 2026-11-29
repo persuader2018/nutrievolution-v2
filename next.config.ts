@@ -12,6 +12,25 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      {
+        source: "/index.html",
+        destination: "/",
+        permanent: false,
+      },
+      {
+        source: "/privacy.html",
+        destination: "/legal/privacidad",
+        permanent: true,
+      },
+      {
+        source: "/diario/cuerpo",
+        destination: "/hidratacion",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {

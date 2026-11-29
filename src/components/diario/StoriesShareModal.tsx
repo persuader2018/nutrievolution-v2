@@ -78,7 +78,7 @@ export default function StoriesShareModal({
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      // Fondo Botanical Precision
+      // Fondo esmeralda claro Nutrievolution
       const grad = ctx.createLinearGradient(0, 0, 0, 1920);
       grad.addColorStop(0, "#F7FAF5");
       grad.addColorStop(1, "#E6F4EC");
