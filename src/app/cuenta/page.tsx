@@ -25,6 +25,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase";
 import {
+  ENABLE_GOOGLE_PLAY_BILLING,
   FREE_MONTHLY_AI_LIMIT,
   getActiveBillingProvider,
   openStripeBillingPortal,
@@ -173,7 +174,7 @@ export default function CuentaPage() {
     setBillingLoading(true);
     setBillingMessage(null);
     try {
-      if (billingProvider === "google_play") {
+      if (ENABLE_GOOGLE_PLAY_BILLING && billingProvider === "google_play") {
         const res = await startPlayBillingPurchase("monthly");
         if (res.ok) {
           updateSubscription({

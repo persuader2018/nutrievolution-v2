@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import {
+  ENABLE_GOOGLE_PLAY_BILLING,
   FREE_MONTHLY_AI_LIMIT,
   getActiveBillingProvider,
   openStripeBillingPortal,
@@ -49,7 +50,7 @@ export default function ProPlanCard() {
     setLoading(true);
     try {
       const provider = getActiveBillingProvider();
-      if (provider === "google_play") {
+      if (ENABLE_GOOGLE_PLAY_BILLING && provider === "google_play") {
         const res = await startPlayBillingPurchase("monthly");
         if (res.ok) {
           updateSubscription({

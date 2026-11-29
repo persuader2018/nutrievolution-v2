@@ -13,6 +13,13 @@ export const PRO_YEARLY_PRICE_EUR = 29.99;
 export const PLAY_SKU_MONTHLY = "nutrievolution_pro_monthly";
 export const PLAY_SKU_YEARLY = "nutrievolution_pro_yearly";
 
+/**
+ * Desactivado por defecto: se usa Stripe Checkout en web y móvil hasta
+ * activar los productos de Google Play Billing en producción.
+ */
+export const ENABLE_GOOGLE_PLAY_BILLING =
+  process.env.NEXT_PUBLIC_ENABLE_PLAY_BILLING === "true";
+
 export const PRO_LAUNCH_OFFER_SUMMARY =
   "0,99 €/mes los 3 primeros meses (cancelación gratuita en cualquier momento), después 2,99 €/mes.";
 
@@ -80,7 +87,11 @@ export function hasDigitalGoodsApi(): boolean {
  * Determina el proveedor de facturación apropiado para el entorno actual.
  */
 export function getActiveBillingProvider(): BillingProvider {
-  if (isTwaEnvironment() && hasDigitalGoodsApi()) {
+  if (
+    ENABLE_GOOGLE_PLAY_BILLING &&
+    isTwaEnvironment() &&
+    hasDigitalGoodsApi()
+  ) {
     return "google_play";
   }
   return "stripe";
