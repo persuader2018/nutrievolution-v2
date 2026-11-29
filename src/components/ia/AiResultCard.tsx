@@ -51,53 +51,98 @@ function round1(val: number): number {
   return Math.round(val * 10) / 10;
 }
 
+function MacroDistributionBar({
+  protein,
+  carbs,
+  fat,
+}: {
+  protein: number;
+  carbs: number;
+  fat: number;
+}) {
+  const pKcal = Math.max(0, protein * 4);
+  const cKcal = Math.max(0, carbs * 4);
+  const fKcal = Math.max(0, fat * 9);
+  const total = pKcal + cKcal + fKcal;
+
+  if (total <= 0) return null;
+
+  const pPct = Math.round((pKcal / total) * 100);
+  const cPct = Math.round((cKcal / total) * 100);
+  const fPct = Math.max(0, 100 - pPct - cPct);
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between text-[11px] font-semibold">
+        <span className="text-macro-protein tabular-nums">Prot {pPct}%</span>
+        <span className="text-macro-carbs tabular-nums">Carbs {cPct}%</span>
+        <span className="text-macro-fat tabular-nums">Grasas {fPct}%</span>
+      </div>
+      <div className="h-2.5 w-full rounded-full bg-surface-container overflow-hidden flex gap-0.5">
+        <div
+          className="h-full bg-macro-protein transition-all duration-300"
+          style={{ width: `${pPct}%` }}
+        />
+        <div
+          className="h-full bg-macro-carbs transition-all duration-300"
+          style={{ width: `${cPct}%` }}
+        />
+        <div
+          className="h-full bg-macro-fat transition-all duration-300"
+          style={{ width: `${fPct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function AiResultCard(props: AiResultCardProps) {
   if (!props.result) {
     return (
-      <section className="bg-surface-lowest rounded-3xl p-6 border border-outline-variant/60 shadow-botanical flex flex-col gap-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
+      <section className="card-elevated bg-surface-lowest rounded-3xl p-6 border border-outline-variant/60 shadow-botanical flex flex-col gap-4 animate-fade-up-delay-1">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
             <Sparkles className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wide text-primary block">
+            <span className="text-xs font-semibold uppercase tracking-wider text-primary block">
               Resultado del análisis
             </span>
-            <h2 className="font-display text-lg font-bold text-on-surface">
-              Listo para calcular macros
+            <h2 className="font-display text-xl font-semibold text-on-surface">
+              Listo para calcular <span className="italic text-primary">macros</span>
             </h2>
           </div>
         </div>
         <p className="text-sm text-on-surface-variant leading-relaxed">
           {props.mode === "dish" &&
-            "Sube una foto de tu plato, escribe sus ingredientes o prueba uno de los ejemplos rápidos. Podrás ajustar los gramos en tiempo real antes de añadirlo al diario."}
+            "Sube una foto de tu plato, escribe sus ingredientes o prueba uno de los ejemplos fotográficos. Podrás ajustar los gramos en tiempo real antes de añadirlo al diario."}
           {props.mode === "natural_language" &&
             "Describe lo que has comido con tus propias palabras y la IA separará cada alimento con su ración y macros listos para registrar en un toque."}
           {props.mode === "nutrition_label" &&
             "Fotografía la tabla nutricional de cualquier envase para extraer automáticamente los valores por 100 g y guardarlos en tus alimentos."}
         </p>
-        <div className="grid grid-cols-3 gap-2 pt-1">
-          <div className="bg-surface-low rounded-xl p-3 text-center">
+        <div className="grid grid-cols-3 gap-2.5 pt-1">
+          <div className="bg-surface-low rounded-2xl p-3 text-center border border-outline-variant/40">
             <span className="text-xs font-semibold text-macro-protein block">
               Proteínas
             </span>
-            <span className="font-mono text-sm text-on-surface-variant tabular-nums">
+            <span className="font-display text-lg font-semibold text-on-surface-variant tabular-nums">
               -- g
             </span>
           </div>
-          <div className="bg-surface-low rounded-xl p-3 text-center">
+          <div className="bg-surface-low rounded-2xl p-3 text-center border border-outline-variant/40">
             <span className="text-xs font-semibold text-macro-carbs block">
               Carbos
             </span>
-            <span className="font-mono text-sm text-on-surface-variant tabular-nums">
+            <span className="font-display text-lg font-semibold text-on-surface-variant tabular-nums">
               -- g
             </span>
           </div>
-          <div className="bg-surface-low rounded-xl p-3 text-center">
+          <div className="bg-surface-low rounded-2xl p-3 text-center border border-outline-variant/40">
             <span className="text-xs font-semibold text-macro-fat block">
               Grasas
             </span>
-            <span className="font-mono text-sm text-on-surface-variant tabular-nums">
+            <span className="font-display text-lg font-semibold text-on-surface-variant tabular-nums">
               -- g
             </span>
           </div>
@@ -208,9 +253,6 @@ function AiResultCardPopulated({
 
   // Cálculos proporcionales en tiempo real para modo plato
   const dishScaled = useMemo(() => {
-    if (!result) {
-      return { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, ratio: 1 };
-    }
     const ratio = baseGrams > 0 ? Math.max(0.05, currentGrams / baseGrams) : 1;
     return {
       ratio,
@@ -278,7 +320,6 @@ function AiResultCardPopulated({
   }
 
   function handleAddDishToDiary() {
-    if (!result) return;
     addMealEntry(
       {
         date: selectedDate,
@@ -300,7 +341,6 @@ function AiResultCardPopulated({
   }
 
   function handleSaveDishFavorite() {
-    if (!result) return;
     const ingredients =
       result.items && result.items.length > 0
         ? result.items.map((item) => ({
@@ -399,13 +439,13 @@ function AiResultCardPopulated({
   return (
     <section
       aria-live="polite"
-      className="bg-surface-lowest rounded-3xl p-6 border border-primary/25 shadow-botanical flex flex-col gap-5 animate-fade-up"
+      className="bg-surface-lowest rounded-3xl p-6 border border-primary/25 shadow-botanical-elevated flex flex-col gap-5 animate-fade-up"
     >
       {/* Cabecera común */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-semibold uppercase tracking-wide text-primary">
+            <span className="text-xs font-semibold uppercase tracking-wider text-primary">
               {mode === "nutrition_label"
                 ? "Etiqueta extraída (por 100 g)"
                 : mode === "natural_language"
@@ -413,7 +453,7 @@ function AiResultCardPopulated({
                   : "Resultado estimado"}
             </span>
             {result.confidence && (
-              <span className="px-2 py-0.5 rounded-full bg-surface-low text-on-surface-variant text-[11px] font-medium">
+              <span className="px-2.5 py-0.5 rounded-full bg-surface-low text-on-surface-variant text-[11px] font-medium">
                 Confianza {result.confidence}
               </span>
             )}
@@ -425,7 +465,7 @@ function AiResultCardPopulated({
               aria-label="Nombre del plato"
               value={dishName}
               onChange={(e) => setDishName(e.target.value)}
-              className="mt-1 w-full font-display text-lg font-bold text-on-surface bg-transparent border-b border-transparent hover:border-outline-variant focus:border-primary focus:outline-none pb-0.5"
+              className="mt-1 w-full font-display text-xl font-semibold text-on-surface bg-transparent border-b border-transparent hover:border-outline-variant focus:border-primary focus:outline-none pb-0.5"
             />
           ) : mode === "nutrition_label" ? (
             <input
@@ -433,10 +473,10 @@ function AiResultCardPopulated({
               aria-label="Nombre del producto"
               value={labelName}
               onChange={(e) => setLabelName(e.target.value)}
-              className="mt-1 w-full font-display text-lg font-bold text-on-surface bg-transparent border-b border-transparent hover:border-outline-variant focus:border-primary focus:outline-none pb-0.5"
+              className="mt-1 w-full font-display text-xl font-semibold text-on-surface bg-transparent border-b border-transparent hover:border-outline-variant focus:border-primary focus:outline-none pb-0.5"
             />
           ) : (
-            <h2 className="mt-1 font-display text-lg font-bold text-on-surface">
+            <h2 className="mt-1 font-display text-xl font-semibold text-on-surface">
               {result.dishName || "Comida interpretada"}
             </h2>
           )}
@@ -457,7 +497,7 @@ function AiResultCardPopulated({
       {mode === "dish" && (
         <>
           {/* Ajuste de peso en gramos en tiempo real */}
-          <div className="bg-surface-low rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-surface-low rounded-2xl p-4 border border-outline-variant/40 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Scale className="w-4 h-4 text-primary" aria-hidden="true" />
               <span className="text-xs font-semibold text-on-surface">
@@ -469,7 +509,7 @@ function AiResultCardPopulated({
                 type="button"
                 aria-label="Restar 25 gramos"
                 onClick={() => setCurrentGrams((g) => Math.max(25, g - 25))}
-                className="w-9 h-9 rounded-lg bg-surface-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-surface-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container cursor-pointer"
               >
                 <Minus className="w-4 h-4" />
               </button>
@@ -484,7 +524,7 @@ function AiResultCardPopulated({
                   onChange={(e) =>
                     setCurrentGrams(Math.max(10, Number(e.target.value) || 10))
                   }
-                  className="w-24 text-center font-mono text-sm font-semibold tabular-nums rounded-lg bg-surface-lowest border border-outline-variant py-2 pr-6 pl-2 text-on-surface focus:border-primary focus:outline-none"
+                  className="w-24 text-center font-mono text-sm font-semibold tabular-nums rounded-xl bg-surface-lowest border border-outline-variant py-2 pr-6 pl-2 text-on-surface focus:border-primary focus:outline-none"
                 />
                 <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-on-surface-variant pointer-events-none">
                   g
@@ -494,53 +534,64 @@ function AiResultCardPopulated({
                 type="button"
                 aria-label="Sumar 25 gramos"
                 onClick={() => setCurrentGrams((g) => Math.min(3000, g + 25))}
-                className="w-9 h-9 rounded-lg bg-surface-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-surface-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* 4 Tarjetas de Macros (Terracota #914847 en grasas) */}
+          {/* 4 Tarjetas de Macros en Fraunces (Terracota #914847 en grasas) */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-surface-low rounded-2xl p-4">
+            <div className="bg-surface-low rounded-2xl p-4 border border-outline-variant/40">
               <span className="text-xs font-medium text-on-surface-variant block">
                 Proteínas
               </span>
-              <span className="font-display text-2xl font-bold text-macro-protein tabular-nums">
-                {dishScaled.protein} g
+              <span className="font-display text-3xl font-semibold text-macro-protein tabular-nums">
+                {dishScaled.protein}
+                <span className="text-base font-normal ml-0.5">g</span>
               </span>
             </div>
-            <div className="bg-surface-low rounded-2xl p-4">
+            <div className="bg-surface-low rounded-2xl p-4 border border-outline-variant/40">
               <span className="text-xs font-medium text-on-surface-variant block">
                 Carbohidratos
               </span>
-              <span className="font-display text-2xl font-bold text-macro-carbs tabular-nums">
-                {dishScaled.carbs} g
+              <span className="font-display text-3xl font-semibold text-macro-carbs tabular-nums">
+                {dishScaled.carbs}
+                <span className="text-base font-normal ml-0.5">g</span>
               </span>
             </div>
-            <div className="bg-surface-low rounded-2xl p-4">
+            <div className="bg-surface-low rounded-2xl p-4 border border-outline-variant/40">
               <span className="text-xs font-medium text-on-surface-variant block">
                 Grasas
               </span>
-              <span className="font-display text-2xl font-bold text-macro-fat tabular-nums">
-                {dishScaled.fat} g
+              <span className="font-display text-3xl font-semibold text-macro-fat tabular-nums">
+                {dishScaled.fat}
+                <span className="text-base font-normal ml-0.5">g</span>
               </span>
             </div>
-            <div className="bg-primary-soft rounded-2xl p-4">
+            <div className="bg-primary-soft rounded-2xl p-4 border border-primary/20">
               <span className="text-xs font-medium text-on-primary-soft block">
                 Calorías totales
               </span>
-              <span className="font-display text-2xl font-bold text-primary tabular-nums">
-                {dishScaled.calories} kcal
+              <span className="font-display text-3xl font-semibold text-primary tabular-nums">
+                {dishScaled.calories}
+                <span className="text-sm font-normal ml-1">kcal</span>
               </span>
             </div>
           </div>
 
+          {/* Barra visual de proporción de macros */}
+          <MacroDistributionBar
+            protein={dishScaled.protein}
+            carbs={dishScaled.carbs}
+            fat={dishScaled.fat}
+          />
+
           {/* Desglose por ingrediente */}
           {result.items && result.items.length > 0 && (
             <div className="flex flex-col gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
                 Desglose por ingrediente ({result.items.length})
               </h3>
               <ul className="flex flex-col gap-1.5">
@@ -556,7 +607,7 @@ function AiResultCardPopulated({
                   return (
                     <li
                       key={`${item.name}-${idx}`}
-                      className="flex items-center justify-between gap-2 bg-surface-low/80 rounded-xl px-3.5 py-2.5 text-xs"
+                      className="flex items-center justify-between gap-2 bg-surface-low/80 rounded-xl px-3.5 py-2.5 text-xs border border-outline-variant/40"
                     >
                       <div className="min-w-0">
                         <span className="font-semibold text-on-surface block truncate">
@@ -578,7 +629,7 @@ function AiResultCardPopulated({
 
           {/* Consejos de salud */}
           {result.healthTips && result.healthTips.length > 0 && (
-            <div className="bg-primary-soft/50 rounded-2xl p-3.5 border border-primary/15 text-xs text-on-primary-soft flex flex-col gap-1">
+            <div className="bg-primary-soft/60 rounded-2xl p-3.5 border border-primary/15 text-xs text-on-primary-soft flex flex-col gap-1">
               <span className="font-semibold">Nota nutricional</span>
               <p>{result.healthTips[0]}</p>
             </div>
@@ -670,7 +721,13 @@ function AiResultCardPopulated({
             ))}
           </div>
 
-          <div className="bg-primary-soft/70 rounded-2xl p-4 flex items-center justify-between gap-2">
+          <MacroDistributionBar
+            protein={nlTotals.protein}
+            carbs={nlTotals.carbs}
+            fat={nlTotals.fat}
+          />
+
+          <div className="bg-primary-soft/75 rounded-2xl p-4 flex items-center justify-between gap-2 border border-primary/15">
             <div>
               <span className="text-xs font-semibold text-on-primary-soft block">
                 Total seleccionado ({nlTotals.count}{" "}
@@ -680,7 +737,7 @@ function AiResultCardPopulated({
                 P {nlTotals.protein}g · C {nlTotals.carbs}g · G {nlTotals.fat}g
               </span>
             </div>
-            <span className="font-display text-xl font-bold text-primary tabular-nums">
+            <span className="font-display text-2xl font-semibold text-primary tabular-nums">
               {nlTotals.calories} kcal
             </span>
           </div>
@@ -709,7 +766,7 @@ function AiResultCardPopulated({
       {mode === "nutrition_label" && (
         <>
           <div className="grid grid-cols-2 gap-3">
-            <label className="bg-surface-low rounded-2xl p-3 flex flex-col gap-1">
+            <label className="bg-surface-low rounded-2xl p-3.5 border border-outline-variant/40 flex flex-col gap-1">
               <span className="text-xs font-medium text-on-surface-variant">
                 Calorías / 100 g
               </span>
@@ -717,11 +774,13 @@ function AiResultCardPopulated({
                 type="number"
                 min={0}
                 value={kcal100}
-                onChange={(e) => setKcal100(Math.max(0, Number(e.target.value) || 0))}
-                className="font-mono text-lg font-bold text-primary tabular-nums bg-transparent focus:outline-none"
+                onChange={(e) =>
+                  setKcal100(Math.max(0, Number(e.target.value) || 0))
+                }
+                className="font-display text-2xl font-semibold text-primary tabular-nums bg-transparent focus:outline-none"
               />
             </label>
-            <label className="bg-surface-low rounded-2xl p-3 flex flex-col gap-1">
+            <label className="bg-surface-low rounded-2xl p-3.5 border border-outline-variant/40 flex flex-col gap-1">
               <span className="text-xs font-medium text-on-surface-variant">
                 Proteínas / 100 g
               </span>
@@ -730,11 +789,13 @@ function AiResultCardPopulated({
                 step="0.1"
                 min={0}
                 value={prot100}
-                onChange={(e) => setProt100(Math.max(0, Number(e.target.value) || 0))}
-                className="font-mono text-lg font-bold text-macro-protein tabular-nums bg-transparent focus:outline-none"
+                onChange={(e) =>
+                  setProt100(Math.max(0, Number(e.target.value) || 0))
+                }
+                className="font-display text-2xl font-semibold text-macro-protein tabular-nums bg-transparent focus:outline-none"
               />
             </label>
-            <label className="bg-surface-low rounded-2xl p-3 flex flex-col gap-1">
+            <label className="bg-surface-low rounded-2xl p-3.5 border border-outline-variant/40 flex flex-col gap-1">
               <span className="text-xs font-medium text-on-surface-variant">
                 Carbohidratos / 100 g
               </span>
@@ -743,11 +804,13 @@ function AiResultCardPopulated({
                 step="0.1"
                 min={0}
                 value={carbs100}
-                onChange={(e) => setCarbs100(Math.max(0, Number(e.target.value) || 0))}
-                className="font-mono text-lg font-bold text-macro-carbs tabular-nums bg-transparent focus:outline-none"
+                onChange={(e) =>
+                  setCarbs100(Math.max(0, Number(e.target.value) || 0))
+                }
+                className="font-display text-2xl font-semibold text-macro-carbs tabular-nums bg-transparent focus:outline-none"
               />
             </label>
-            <label className="bg-surface-low rounded-2xl p-3 flex flex-col gap-1">
+            <label className="bg-surface-low rounded-2xl p-3.5 border border-outline-variant/40 flex flex-col gap-1">
               <span className="text-xs font-medium text-on-surface-variant">
                 Grasas / 100 g
               </span>
@@ -756,13 +819,21 @@ function AiResultCardPopulated({
                 step="0.1"
                 min={0}
                 value={fat100}
-                onChange={(e) => setFat100(Math.max(0, Number(e.target.value) || 0))}
-                className="font-mono text-lg font-bold text-macro-fat tabular-nums bg-transparent focus:outline-none"
+                onChange={(e) =>
+                  setFat100(Math.max(0, Number(e.target.value) || 0))
+                }
+                className="font-display text-2xl font-semibold text-macro-fat tabular-nums bg-transparent focus:outline-none"
               />
             </label>
           </div>
 
-          <div className="bg-primary-soft/60 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <MacroDistributionBar
+            protein={prot100}
+            carbs={carbs100}
+            fat={fat100}
+          />
+
+          <div className="bg-primary-soft/60 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 border border-primary/15">
             <div className="flex flex-col gap-0.5">
               <span className="text-xs font-semibold text-on-primary-soft">
                 Tu ración a registrar
@@ -822,7 +893,7 @@ function AiResultCardPopulated({
       )}
 
       {savedToDiary && (
-        <div className="flex items-center justify-between gap-2 bg-primary-soft rounded-xl px-4 py-2.5 text-xs font-medium text-on-primary-soft">
+        <div className="flex items-center justify-between gap-2 bg-primary-soft rounded-xl px-4 py-2.5 text-xs font-medium text-on-primary-soft border border-primary/15">
           <span>Registrado correctamente en tu diario ({selectedDate}).</span>
           <Link
             href="/diario"

@@ -1,32 +1,33 @@
 import type { Metadata, Viewport } from "next";
 import {
-  Commissioner,
-  Red_Hat_Display,
-  Red_Hat_Mono,
+  Fraunces,
+  JetBrains_Mono,
+  Plus_Jakarta_Sans,
 } from "next/font/google";
 import { NutritionProvider } from "@/lib/store";
 import { PwaRegister } from "@/components/PwaRegister";
 import { CookieBanner } from "@/components/CookieBanner";
 import "./globals.css";
 
-const redHatDisplay = Red_Hat_Display({
-  variable: "--font-red-hat-display",
+const fraunces = Fraunces({
+  variable: "--font-display",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  style: ["normal", "italic"],
+  display: "swap",
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  variable: "--font-sans",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
-const commissioner = Commissioner({
-  variable: "--font-commissioner",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-mono",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-const redHatMono = Red_Hat_Mono({
-  variable: "--font-red-hat-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["500", "600"],
   display: "swap",
 });
 
@@ -61,7 +62,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#005036",
+  themeColor: "#003825",
   width: "device-width",
   initialScale: 1,
 };
@@ -74,7 +75,7 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${redHatDisplay.variable} ${commissioner.variable} ${redHatMono.variable} h-full antialiased`}
+      className={`${fraunces.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />

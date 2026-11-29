@@ -60,9 +60,10 @@ export default function BeforeAfterComparator() {
           <div>
             <h2
               id="comparator-heading"
-              className="font-display text-xl font-bold text-on-surface"
+              className="font-display text-2xl font-semibold text-on-surface"
             >
-              Comparador visual Antes / Después
+              Comparador visual{" "}
+              <span className="italic text-primary">Antes / Después</span>
             </h2>
             <p className="text-sm text-on-surface-variant mt-0.5">
               Compara tu progreso corporal real entre dos fechas lado a lado o
@@ -89,10 +90,10 @@ export default function BeforeAfterComparator() {
             peso y % de grasa.
           </p>
           <Link
-            href="/diario"
+            href="/diario/cuerpo"
             className="mt-1 min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-primary-container transition-all duration-150"
           >
-            <span>Añadir foto en Diario</span>
+            <span>Añadir foto en Cuerpo y Progreso</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>

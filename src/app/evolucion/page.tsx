@@ -4,7 +4,6 @@ import React, { useMemo, useState } from "react";
 import {
   Activity,
   Beef,
-  Calendar,
   CalendarRange,
   ChevronLeft,
   ChevronRight,
@@ -25,6 +24,10 @@ import {
   exportPeriodToCsv,
   type EvolutionViewMode,
 } from "@/components/evolucion/evolutionUtils";
+import {
+  BotanicalCornerOrnament,
+  FlameStreakIllustration,
+} from "@/components/illustrations/BotanicalArt";
 import { formatDateKey, useNutritionStore } from "@/lib/store";
 
 export default function EvolucionPage() {
@@ -85,216 +88,244 @@ export default function EvolucionPage() {
   return (
     <AppShell activeTab="evolucion" headerActions={headerActions}>
       <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-10 flex flex-col gap-6">
-        {/* Encabezado */}
-        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
-              Evolución y progreso
-            </h1>
-            <p className="text-sm text-on-surface-variant mt-1">
-              Tendencias de calorías, macros, composición corporal, Coach IA y
-              galería comparativa
-            </p>
-          </div>
-          <span className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3.5 py-1.5 rounded-full bg-primary-soft text-on-primary-soft text-xs font-semibold font-mono tabular-nums">
-            <Flame className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-            Racha actual: {streak.currentStreak}{" "}
-            {streak.currentStreak === 1 ? "día" : "días"}
-          </span>
-        </header>
+        {/* Cabecera editorial con foto de fondo + Barra de filtros cristal */}
+        <section className="relative overflow-hidden rounded-3xl shadow-botanical-elevated animate-fade-up">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/bg-botanical-hero.png"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="hero-scrim absolute inset-0 bg-gradient-to-br from-[#00291B]/92 via-[#003F2A]/82 to-[#005036]/65" />
+          <BotanicalCornerOrnament className="pointer-events-none absolute -top-3 -right-3 w-44 h-44 text-[#D9F2E4]/20" />
 
-        {/* Barra de filtros: Diaria / Semanal / Mensual + Navegación Ant./Sig. + Desde/Hasta */}
-        <section className="bg-surface-lowest rounded-3xl p-4 sm:p-5 border border-outline-variant/60 shadow-botanical flex flex-col gap-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            {/* Tabs de granularidad */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div
-                className="inline-flex items-center gap-1 bg-surface-container rounded-full p-1"
-                role="tablist"
-                aria-label="Granularidad de evolución"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={viewMode === "daily"}
-                  onClick={() => selectPresetMode("daily")}
-                  className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer ${
-                    viewMode === "daily"
-                      ? "bg-primary text-on-primary shadow-sm"
-                      : "text-on-surface-variant hover:text-on-surface"
-                  }`}
-                >
-                  Diaria
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={viewMode === "weekly"}
-                  onClick={() => selectPresetMode("weekly")}
-                  className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer ${
-                    viewMode === "weekly"
-                      ? "bg-primary text-on-primary shadow-sm"
-                      : "text-on-surface-variant hover:text-on-surface"
-                  }`}
-                >
-                  Semanal
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={viewMode === "monthly"}
-                  onClick={() => selectPresetMode("monthly")}
-                  className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer ${
-                    viewMode === "monthly"
-                      ? "bg-primary text-on-primary shadow-sm"
-                      : "text-on-surface-variant hover:text-on-surface"
-                  }`}
-                >
-                  Mensual
-                </button>
+          <div className="relative px-6 py-7 sm:px-8 sm:py-8 flex flex-col gap-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[#E6F4EC] text-xs font-semibold">
+                  Panel de tendencias y progreso
+                </span>
+                <h1 className="font-display text-3xl sm:text-4xl font-semibold text-white tracking-tight mt-2.5 leading-tight">
+                  Tu evolución,{" "}
+                  <span className="italic text-[#FDE68A]">día a día</span>
+                </h1>
+                <p className="text-sm sm:text-base text-[#E2F2E9]/90 mt-1.5 max-w-xl">
+                  Visualiza tus curvas de energía, macros, composición corporal
+                  y el diagnóstico semanal de tu Coach IA.
+                </p>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setShowCustomRange((prev) => !prev)}
-                className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
-                  viewMode === "custom" || showCustomRange
-                    ? "bg-primary-soft text-on-primary-soft border-primary/30"
-                    : "bg-surface-low text-on-surface-variant border-outline-variant hover:text-on-surface"
-                }`}
-              >
-                <CalendarRange className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Desde / Hasta</span>
-              </button>
             </div>
 
-            {/* Navegación Ant. / Sig. */}
-            {viewMode !== "custom" && (
-              <div className="flex items-center justify-between sm:justify-end gap-2 bg-surface-low rounded-2xl px-2.5 py-1.5">
-                <button
-                  type="button"
-                  onClick={() => setOffset((o) => o - 1)}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl bg-surface-lowest border border-outline-variant text-on-surface text-xs font-semibold inline-flex items-center gap-1 hover:bg-surface-container transition-colors cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-                  <span>Ant.</span>
-                </button>
-                <div className="text-center px-2">
-                  <span className="text-xs font-bold text-on-surface block">
-                    {analytics.periodTitle}
-                  </span>
-                  <span className="text-[11px] text-on-surface-variant">
-                    {analytics.periodSubtitle}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setOffset((o) => o + 1)}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl bg-surface-lowest border border-outline-variant text-on-surface text-xs font-semibold inline-flex items-center gap-1 hover:bg-surface-container transition-colors cursor-pointer"
-                >
-                  <span>Sig.</span>
-                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </div>
-            )}
-          </div>
+            {/* Barra de filtros en cápsula cristal */}
+            <div className="glass-dark rounded-2xl p-3 sm:p-3.5 flex flex-col gap-3">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div
+                    className="inline-flex items-center gap-1 bg-white/10 rounded-full p-1"
+                    role="tablist"
+                    aria-label="Granularidad de evolución"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={viewMode === "daily"}
+                      onClick={() => selectPresetMode("daily")}
+                      className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer ${
+                        viewMode === "daily"
+                          ? "bg-white text-[#003221] shadow-sm"
+                          : "text-white/85 hover:text-white"
+                      }`}
+                    >
+                      Diaria
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={viewMode === "weekly"}
+                      onClick={() => selectPresetMode("weekly")}
+                      className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer ${
+                        viewMode === "weekly"
+                          ? "bg-white text-[#003221] shadow-sm"
+                          : "text-white/85 hover:text-white"
+                      }`}
+                    >
+                      Semanal
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={viewMode === "monthly"}
+                      onClick={() => selectPresetMode("monthly")}
+                      className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer ${
+                        viewMode === "monthly"
+                          ? "bg-white text-[#003221] shadow-sm"
+                          : "text-white/85 hover:text-white"
+                      }`}
+                    >
+                      Mensual
+                    </button>
+                  </div>
 
-          {/* Filtro Desde / Hasta */}
-          {(showCustomRange || viewMode === "custom") && (
-            <div className="pt-3 border-t border-outline-variant/60 flex flex-wrap items-end gap-3">
-              <label className="flex flex-col gap-1">
-                <span className="text-xs font-semibold text-on-surface-variant">
-                  Desde
-                </span>
-                <input
-                  type="date"
-                  value={customFrom}
-                  onChange={(e) => applyCustomRange(e.target.value, customTo)}
-                  className="min-h-[42px] rounded-xl bg-surface-low border border-outline-variant px-3 py-1.5 text-sm text-on-surface focus:border-primary focus:outline-none"
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-xs font-semibold text-on-surface-variant">
-                  Hasta
-                </span>
-                <input
-                  type="date"
-                  value={customTo}
-                  onChange={(e) => applyCustomRange(customFrom, e.target.value)}
-                  className="min-h-[42px] rounded-xl bg-surface-low border border-outline-variant px-3 py-1.5 text-sm text-on-surface focus:border-primary focus:outline-none"
-                />
-              </label>
-              {viewMode === "custom" && (
-                <button
-                  type="button"
-                  onClick={() => selectPresetMode("daily")}
-                  className="min-h-[42px] px-4 py-2 rounded-xl bg-surface-low border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container cursor-pointer"
-                >
-                  Volver a semana actual
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowCustomRange((prev) => !prev)}
+                    className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
+                      viewMode === "custom" || showCustomRange
+                        ? "bg-[#FDE68A] text-[#002D1E] border-[#FDE68A]"
+                        : "bg-white/10 text-white border-white/20 hover:bg-white/20"
+                    }`}
+                  >
+                    <CalendarRange className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Desde / Hasta</span>
+                  </button>
+                </div>
+
+                {/* Navegación Ant. / Sig. */}
+                {viewMode !== "custom" && (
+                  <div className="flex items-center justify-between sm:justify-end gap-2 bg-white/10 rounded-full px-2 py-1">
+                    <button
+                      type="button"
+                      onClick={() => setOffset((o) => o - 1)}
+                      className="min-h-[38px] px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                      <span>Ant.</span>
+                    </button>
+                    <div className="text-center px-2">
+                      <span className="text-xs font-bold text-white block">
+                        {analytics.periodTitle}
+                      </span>
+                      <span className="text-[11px] text-[#C8E7D4]">
+                        {analytics.periodSubtitle}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setOffset((o) => o + 1)}
+                      className="min-h-[38px] px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      <span>Sig.</span>
+                      <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Filtro Desde / Hasta */}
+              {(showCustomRange || viewMode === "custom") && (
+                <div className="pt-3 border-t border-white/15 flex flex-wrap items-end gap-3">
+                  <label className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold text-[#D5EAE0]">
+                      Desde
+                    </span>
+                    <input
+                      type="date"
+                      value={customFrom}
+                      onChange={(e) =>
+                        applyCustomRange(e.target.value, customTo)
+                      }
+                      className="min-h-[42px] rounded-xl bg-white/95 text-on-surface border border-white/40 px-3 py-1.5 text-sm focus:outline-none"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold text-[#D5EAE0]">
+                      Hasta
+                    </span>
+                    <input
+                      type="date"
+                      value={customTo}
+                      onChange={(e) =>
+                        applyCustomRange(customFrom, e.target.value)
+                      }
+                      className="min-h-[42px] rounded-xl bg-white/95 text-on-surface border border-white/40 px-3 py-1.5 text-sm focus:outline-none"
+                    />
+                  </label>
+                  {viewMode === "custom" && (
+                    <button
+                      type="button"
+                      onClick={() => selectPresetMode("daily")}
+                      className="min-h-[42px] px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-semibold cursor-pointer"
+                    >
+                      Volver a semana actual
+                    </button>
+                  )}
+                </div>
               )}
             </div>
-          )}
+          </div>
         </section>
 
-        {/* Resumen global del periodo */}
+        {/* Tarjetas de resumen global con Fraunces, FlameStreakIllustration y entrada escalonada */}
         <section
           aria-label="Resumen global del periodo"
-          className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
         >
-          <div className="bg-surface-lowest rounded-2xl p-4 sm:p-5 border border-outline-variant/60 shadow-botanical flex flex-col gap-1">
-            <span className="text-xs font-semibold text-on-surface-variant inline-flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-              Días registrados
-            </span>
-            <span className="font-display text-2xl font-bold text-on-surface tabular-nums">
-              {analytics.loggedDaysCount}
-            </span>
-            <span className="text-xs text-on-surface-variant">
-              Mejor racha: {streak.longestStreak} d
-            </span>
+          <div className="card-elevated animate-fade-up bg-surface-lowest rounded-3xl p-5 border border-outline-variant/60 shadow-botanical flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-semibold text-on-surface-variant">
+                Constancia y racha
+              </span>
+              <span className="font-display text-3xl font-semibold text-on-surface tabular-nums">
+                {analytics.loggedDaysCount}{" "}
+                <span className="text-sm font-normal text-on-surface-variant">
+                  {analytics.loggedDaysCount === 1 ? "día" : "días"}
+                </span>
+              </span>
+              <span className="text-xs text-on-surface-variant">
+                Mejor racha: {streak.longestStreak} d
+              </span>
+            </div>
+            <FlameStreakIllustration
+              days={streak.currentStreak}
+              className="w-14 h-14 shrink-0"
+            />
           </div>
 
-          <div className="bg-surface-lowest rounded-2xl p-4 sm:p-5 border border-outline-variant/60 shadow-botanical flex flex-col gap-1">
+          <div className="card-elevated animate-fade-up-delay-1 bg-surface-lowest rounded-3xl p-5 border border-outline-variant/60 shadow-botanical flex flex-col justify-between gap-1">
             <span className="text-xs font-semibold text-on-surface-variant inline-flex items-center gap-1.5">
-              <Flame className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+              <Flame className="w-4 h-4 text-primary" aria-hidden="true" />
               Media calorías
             </span>
-            <span className="font-display text-2xl font-bold text-primary tabular-nums">
-              {analytics.avgCalories} kcal
+            <span className="font-display text-3xl font-semibold text-primary tabular-nums">
+              {analytics.avgCalories}
+              <span className="text-sm font-normal ml-1">kcal</span>
             </span>
             <span className="text-xs text-on-surface-variant tabular-nums">
               Meta: {goals.calories} kcal/día
             </span>
           </div>
 
-          <div className="bg-surface-lowest rounded-2xl p-4 sm:p-5 border border-outline-variant/60 shadow-botanical flex flex-col gap-1">
+          <div className="card-elevated animate-fade-up-delay-2 bg-surface-lowest rounded-3xl p-5 border border-outline-variant/60 shadow-botanical flex flex-col justify-between gap-1">
             <span className="text-xs font-semibold text-on-surface-variant inline-flex items-center gap-1.5">
               <TrendingUp
-                className="w-3.5 h-3.5 text-macro-protein"
+                className="w-4 h-4 text-macro-protein"
                 aria-hidden="true"
               />
-              Media macros
+              Media diaria macros
             </span>
-            <span className="font-mono text-sm sm:text-base font-bold text-on-surface tabular-nums mt-0.5">
+            <span className="font-display text-xl font-semibold text-on-surface tabular-nums mt-0.5">
               <span className="text-macro-protein">{analytics.avgProtein}P</span>{" "}
               · <span className="text-macro-carbs">{analytics.avgCarbs}C</span>{" "}
               · <span className="text-macro-fat">{analytics.avgFat}G</span>
             </span>
-            <span className="text-xs text-on-surface-variant tabular-nums">
+            <span className="text-xs text-on-surface-variant">
               Gramos medios diarios
             </span>
           </div>
 
-          <div className="bg-surface-lowest rounded-2xl p-4 sm:p-5 border border-outline-variant/60 shadow-botanical flex flex-col gap-1">
+          <div className="card-elevated animate-fade-up-delay-3 bg-surface-lowest rounded-3xl p-5 border border-outline-variant/60 shadow-botanical flex flex-col justify-between gap-1">
             <span className="text-xs font-semibold text-on-surface-variant inline-flex items-center gap-1.5">
-              <Scale className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+              <Scale className="w-4 h-4 text-primary" aria-hidden="true" />
               Peso promedio
             </span>
-            <span className="font-display text-2xl font-bold text-on-surface tabular-nums">
+            <span className="font-display text-3xl font-semibold text-on-surface tabular-nums">
               {analytics.avgWeightKg !== null
-                ? `${analytics.avgWeightKg} kg`
+                ? `${analytics.avgWeightKg}`
                 : "--"}
+              {analytics.avgWeightKg !== null && (
+                <span className="text-sm font-normal ml-1">kg</span>
+              )}
             </span>
             <span className="text-xs text-on-surface-variant tabular-nums">
               {analytics.weightDeltaKg !== null
@@ -306,7 +337,6 @@ export default function EvolucionPage() {
 
         {/* 6 Gráficas SVG Interactivas */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* 1. Calorías vs Meta */}
           <InteractiveSvgChart
             title="1. Calorías vs. objetivo"
             subtitle={analytics.periodSubtitle}
@@ -321,7 +351,6 @@ export default function EvolucionPage() {
             icon={<Flame className="w-5 h-5 text-primary" aria-hidden="true" />}
           />
 
-          {/* 2. Peso corporal (Línea) */}
           <InteractiveSvgChart
             title="2. Peso corporal"
             subtitle={analytics.periodSubtitle}
@@ -342,7 +371,6 @@ export default function EvolucionPage() {
             icon={<Scale className="w-5 h-5 text-primary" aria-hidden="true" />}
           />
 
-          {/* 3. % Grasa corporal (Línea en Terracota #914847) */}
           <InteractiveSvgChart
             title="3. % Grasa corporal"
             subtitle={analytics.periodSubtitle}
@@ -361,14 +389,10 @@ export default function EvolucionPage() {
             data={analytics.bodyFatSeries}
             color="#914847"
             icon={
-              <Activity
-                className="w-5 h-5 text-tertiary"
-                aria-hidden="true"
-              />
+              <Activity className="w-5 h-5 text-tertiary" aria-hidden="true" />
             }
           />
 
-          {/* 4. Proteínas (#0F766E) */}
           <InteractiveSvgChart
             title="4. Proteínas vs. objetivo"
             subtitle={analytics.periodSubtitle}
@@ -387,7 +411,6 @@ export default function EvolucionPage() {
             }
           />
 
-          {/* 5. Carbohidratos (#B45309) */}
           <InteractiveSvgChart
             title="5. Carbohidratos vs. objetivo"
             subtitle={analytics.periodSubtitle}
@@ -406,7 +429,6 @@ export default function EvolucionPage() {
             }
           />
 
-          {/* 6. Grasas (TERRACOTA #914847 — CERO violeta) */}
           <InteractiveSvgChart
             title="6. Grasas vs. objetivo"
             subtitle={analytics.periodSubtitle}

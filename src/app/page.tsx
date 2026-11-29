@@ -2,57 +2,112 @@ import Link from "next/link";
 import {
   ArrowRight,
   Sparkles,
-  BookOpen,
-  TrendingUp,
   ShieldCheck,
   ScanBarcode,
   Check,
   Droplets,
+  TrendingUp,
 } from "lucide-react";
 import { LEGAL_CONFIG } from "@/config/legal";
+import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
+
+const MEAL_SHOWCASE = [
+  {
+    key: "desayuno",
+    title: "Desayuno",
+    subtitle: "Energía limpia para empezar",
+    kcal: "435 kcal",
+    image: "/images/meal-desayuno.png",
+  },
+  {
+    key: "almuerzo",
+    title: "Almuerzo",
+    subtitle: "Proteína y equilibrio mediterráneo",
+    kcal: "645 kcal",
+    image: "/images/meal-almuerzo.png",
+  },
+  {
+    key: "cena",
+    title: "Cena",
+    subtitle: "Ligera, saciante y reparadora",
+    kcal: "510 kcal",
+    image: "/images/meal-cena.png",
+  },
+  {
+    key: "otros",
+    title: "Tentempié",
+    subtitle: "Snacks reales entre horas",
+    kcal: "260 kcal",
+    image: "/images/meal-snack.png",
+  },
+];
 
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--on-background)]">
-      {/* Barra superior minimalista */}
-      <header className="sticky top-0 z-30 border-b border-[var(--outline-variant)]/80 bg-[var(--background)]/92 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-5 py-3.5 sm:px-6 lg:px-8">
-          <Link href="/" className="flex items-center gap-2.5">
+      {/* HERO A PANTALLA COMPLETA CON FOTO EDITORIAL */}
+      <section className="relative min-h-[92vh] overflow-hidden bg-[#00291B] text-white">
+        {/* Foto de fondo + scrim esmeralda profundo */}
+        <img
+          src="/images/hero-mediterranean.png"
+          alt="Mesa mediterránea con ingredientes frescos y equilibrados"
+          className="absolute inset-0 h-full w-full scale-[1.02] object-cover object-center"
+        />
+        <div className="hero-scrim absolute inset-0" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#002216]/90 via-[#003120]/70 to-[#002216]/45" />
+
+        {/* Adorno botánico sutil en esquina */}
+        <BotanicalCornerOrnament className="pointer-events-none absolute right-0 top-0 h-56 w-56 text-white/12" />
+
+        {/* Navegación superior translúcida */}
+        <header className="relative z-20 mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-5 py-5 sm:px-6 lg:px-8">
+          <Link href="/" className="flex items-center gap-3">
             <img
               src="/logo.svg"
               alt="Nutrievolution"
-              className="h-9 w-9 rounded-xl"
+              className="h-10 w-10 rounded-xl shadow-md ring-1 ring-white/25"
             />
-            <span className="font-display text-[19px] font-bold tracking-tight text-[var(--on-surface)]">
-              Nutrievolution
-            </span>
+            <div>
+              <span className="font-display text-[20px] font-semibold tracking-tight text-white">
+                Nutrievolution
+              </span>
+              <span className="hidden text-[11px] font-medium text-emerald-100/80 sm:block">
+                Botanical Precision
+              </span>
+            </div>
           </Link>
 
           <nav
-            aria-label="Navegación rápida"
-            className="hidden items-center gap-6 text-[14px] font-semibold text-[var(--on-surface-variant)] md:flex"
+            aria-label="Navegación principal"
+            className="hidden items-center gap-7 text-[14px] font-medium text-white/85 md:flex"
           >
             <Link
               href="/diario"
-              className="transition-colors hover:text-[var(--primary)]"
+              className="transition-colors hover:text-white"
             >
               Diario
             </Link>
             <Link
+              href="/diario/alimentos"
+              className="transition-colors hover:text-white"
+            >
+              Alimentos
+            </Link>
+            <Link
               href="/ia-premium"
-              className="transition-colors hover:text-[var(--primary)]"
+              className="transition-colors hover:text-white"
             >
               IA Premium
             </Link>
             <Link
               href="/evolucion"
-              className="transition-colors hover:text-[var(--primary)]"
+              className="transition-colors hover:text-white"
             >
               Evolución
             </Link>
             <Link
               href="/cuenta"
-              className="transition-colors hover:text-[var(--primary)]"
+              className="transition-colors hover:text-white"
             >
               Cuenta
             </Link>
@@ -60,88 +115,62 @@ export default function HomePage() {
 
           <Link
             href="/diario"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2 text-[14px] font-semibold text-[var(--on-primary)] transition-all duration-150 hover:bg-[var(--primary-container)] active:scale-[0.98]"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[14px] font-semibold text-[#003825] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E6F4EC] active:scale-[0.98]"
           >
             <span>Abrir diario</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
-        </div>
-      </header>
+        </header>
 
-      <main>
-        {/* Hero principal (Desktop Split + Mobile Editorial) */}
-        <section className="mx-auto max-w-[1200px] px-5 pb-16 pt-8 sm:px-6 lg:px-8 lg:pb-24 lg:pt-14">
-          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-            {/* Columna izquierda: copy + CTAs */}
-            <div className="animate-fade-up space-y-6 lg:col-span-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--secondary-container)] bg-[var(--primary-soft)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--on-primary-soft)]">
-                <ShieldCheck className="h-4 w-4 text-[var(--primary)]" />
-                <span>Privacidad local-first · Sin cuenta obligatoria</span>
-              </div>
-
-              <h1 className="font-display text-[32px] font-bold leading-[1.12] tracking-[-0.02em] text-[var(--on-surface)] sm:text-[42px] lg:text-[48px]">
-                Tu nutrición diaria, clara y sin esfuerzo.
-              </h1>
-
-              <p className="max-w-[540px] text-[16px] leading-relaxed text-[var(--on-surface-variant)] sm:text-[17px]">
-                Registra tus comidas en segundos con más de 285 alimentos
-                españoles, escáner de código de barras y análisis de platos por
-                IA. Todo en una interfaz serena pensada para tu día a día.
-              </p>
-
-              {/* 3 pills destacados en móvil/escritorio */}
-              <div className="flex flex-wrap gap-2.5 pt-1">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-1.5 text-[12px] font-semibold text-[var(--on-surface)]">
-                  <BookOpen className="h-3.5 w-3.5 text-[var(--primary)]" />
-                  Diario y macros precisos
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-1.5 text-[12px] font-semibold text-[var(--on-surface)]">
-                  <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  Foto, voz/texto y etiquetas IA
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-1.5 text-[12px] font-semibold text-[var(--on-surface)]">
-                  <TrendingUp className="h-3.5 w-3.5 text-[var(--macro-protein)]" />
-                  Gráficas y evolución real
-                </span>
-              </div>
-
-              {/* Acciones principales */}
-              <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
-                <Link
-                  href="/diario"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-6 py-3 text-[15px] font-semibold text-[var(--on-primary)] shadow-botanical transition-all duration-150 hover:bg-[var(--primary-container)] active:scale-[0.98]"
-                >
-                  <span>Abrir diario nutricional</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-
-                <Link
-                  href="/ia-premium"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-6 py-3 text-[15px] font-semibold text-[var(--on-surface)] transition-all duration-150 hover:border-[var(--primary)] hover:bg-[var(--primary-soft)]/50 active:scale-[0.98]"
-                >
-                  <Sparkles className="h-4 w-4 text-[var(--primary)]" />
-                  <span>Analizar plato con IA</span>
-                </Link>
-              </div>
+        {/* Contenido Hero */}
+        <div className="relative z-10 mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-12 px-5 pb-20 pt-8 sm:px-6 lg:grid-cols-12 lg:px-8 lg:pb-28 lg:pt-14">
+          {/* Copy editorial */}
+          <div className="space-y-6 lg:col-span-7">
+            <div className="animate-fade-up glass-dark inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[12px] font-semibold text-emerald-100">
+              <ShieldCheck className="h-4 w-4 text-emerald-300" />
+              <span>Privacidad local-first · Sin cuenta obligatoria</span>
             </div>
 
-            {/* Columna derecha: collage fotográfico + anillo SVG animado */}
-            <div className="relative lg:col-span-6">
-              <div className="relative overflow-hidden rounded-[24px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] shadow-botanical-elevated">
-                <img
-                  src="/images/hero-mediterranean.png"
-                  alt="Mesa mediterránea con ingredientes frescos y equilibrados"
-                  className="aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-[1.02]"
-                />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#181D1A]/30 via-transparent to-transparent" />
-              </div>
+            <h1 className="animate-fade-up-delay-1 font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.02em] text-white sm:text-[56px] lg:text-[64px]">
+              Tu nutrición,{" "}
+              <span className="italic text-[#C8E7D4]">evolucionada</span>.
+            </h1>
 
-              {/* Tarjeta flotante de anillo calórico + plato analizado */}
-              <div className="animate-float-soft mt-4 flex items-center gap-4 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]/96 p-4 shadow-botanical-elevated backdrop-blur-md sm:absolute sm:-bottom-6 sm:left-6 sm:mt-0 sm:max-w-[360px]">
-                <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
+            <p className="animate-fade-up-delay-2 max-w-[560px] text-[16px] leading-relaxed text-emerald-50/90 sm:text-[18px]">
+              Registra tus comidas en segundos con más de 285 alimentos
+              españoles, escáner de código de barras y análisis inteligente por
+              foto o texto. Una experiencia editorial serena para cuidar tu salud
+              a diario.
+            </p>
+
+            <div className="animate-fade-up-delay-3 flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
+              <Link
+                href="/diario"
+                className="inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-white px-7 py-3 text-[15px] font-semibold text-[#003825] shadow-xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E6F4EC] active:scale-[0.98]"
+              >
+                <span>Empezar mi diario</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+
+              <Link
+                href="/ia-premium"
+                className="glass-dark inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full px-7 py-3 text-[15px] font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/20 active:scale-[0.98]"
+              >
+                <Sparkles className="h-4 w-4 text-amber-300" />
+                <span>Analizar plato con IA</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Tarjetas flotantes efecto cristal */}
+          <div className="relative space-y-4 lg:col-span-5">
+            {/* Tarjeta anillo calórico */}
+            <div className="animate-float-slow glass-light rounded-[26px] p-5 text-[var(--on-surface)]">
+              <div className="flex items-center gap-4">
+                <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
                   <svg
                     viewBox="0 0 100 100"
-                    className="h-16 w-16 -rotate-90"
+                    className="h-20 w-20 -rotate-90"
                     aria-hidden="true"
                   >
                     <circle
@@ -149,223 +178,328 @@ export default function HomePage() {
                       cy="50"
                       r="42"
                       fill="none"
-                      stroke="var(--surface-container-high)"
-                      strokeWidth="9"
+                      stroke="#E6E9E4"
+                      strokeWidth="8"
                     />
                     <circle
                       cx="50"
                       cy="50"
                       r="42"
                       fill="none"
-                      stroke="var(--primary)"
-                      strokeWidth="9"
+                      stroke="#005036"
+                      strokeWidth="8"
                       strokeLinecap="round"
                       strokeDasharray="264"
                       style={
                         {
                           "--ring-circumference": "264",
-                          "--ring-offset": "66",
+                          "--ring-offset": "58",
                         } as React.CSSProperties
                       }
                       className="animate-ring-draw"
                     />
                   </svg>
-                  <span className="absolute font-mono text-[13px] font-semibold text-[var(--primary)] tabular-nums">
-                    75%
+                  <span className="absolute font-display text-[17px] font-bold text-[#005036] tabular-nums">
+                    78%
                   </span>
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <img
-                      src="/images/dish-salmon-bowl.png"
-                      alt="Bol de salmón, quinoa y aguacate"
-                      className="h-9 w-9 shrink-0 rounded-lg object-cover"
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate font-display text-[14px] font-bold text-[var(--on-surface)]">
-                        Bol de salmón y quinoa
-                      </p>
-                      <p className="font-mono text-[12px] text-[var(--on-surface-variant)] tabular-nums">
-                        645 kcal · 43g P · 50g C · 29g G
-                      </p>
-                    </div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">
+                    Resumen del día
+                  </p>
+                  <p className="font-display text-[24px] font-bold leading-tight text-[var(--on-surface)] tabular-nums">
+                    1.640{" "}
+                    <span className="text-[13px] font-medium text-[var(--on-surface-variant)]">
+                      / 2.100 kcal
+                    </span>
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2 font-mono text-[11px] font-semibold tabular-nums">
+                    <span className="rounded-full bg-[#0F766E]/12 px-2 py-0.5 text-[#0F766E]">
+                      P 128g
+                    </span>
+                    <span className="rounded-full bg-[#B45309]/12 px-2 py-0.5 text-[#B45309]">
+                      C 162g
+                    </span>
+                    <span className="rounded-full bg-[#914847]/12 px-2 py-0.5 text-[#914847]">
+                      G 54g
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
+
+            {/* Tarjeta flotante plato IA */}
+            <div className="glass-dark flex items-center gap-3.5 rounded-[22px] p-4 sm:ml-8">
+              <img
+                src="/images/dish-salmon-bowl.png"
+                alt="Bol de salmón, quinoa y aguacate"
+                className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-1 ring-white/25"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Detectado en 3 segundos</span>
+                </div>
+                <p className="truncate font-display text-[17px] font-semibold text-white">
+                  Bol de salmón y quinoa
+                </p>
+                <p className="font-mono text-[12px] text-emerald-100/85 tabular-nums">
+                  645 kcal · 43g P · 50g C · 29g G
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <main>
+        {/* TIRA VISUAL FOTOGRÁFICA DE LAS 4 COMIDAS DEL DÍA */}
+        <section className="mx-auto max-w-[1200px] px-5 py-16 sm:px-6 lg:px-8 lg:py-22">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div className="max-w-xl">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--primary)]">
+                Tu día de un vistazo
+              </p>
+              <h2 className="mt-2 font-display text-[30px] font-semibold leading-tight tracking-tight text-[var(--on-surface)] sm:text-[38px]">
+                Cada comida, <span className="italic text-[var(--primary)]">organizada</span> y visual
+              </h2>
+            </div>
+            <Link
+              href="/diario"
+              className="inline-flex items-center gap-2 text-[14px] font-semibold text-[var(--primary)] hover:underline"
+            >
+              <span>Ver mi diario de hoy</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-9 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {MEAL_SHOWCASE.map((meal) => (
+              <Link
+                key={meal.key}
+                href={`/diario/alimentos?meal=${meal.key}`}
+                className="card-elevated group relative overflow-hidden rounded-[24px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]"
+              >
+                <div className="relative aspect-[4/3] overflow-hidden">
+                  <img
+                    src={meal.image}
+                    alt={meal.title}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#002216]/80 via-[#002216]/20 to-transparent" />
+                  <span className="glass-dark absolute right-3 top-3 rounded-full px-3 py-1 font-mono text-[11px] font-semibold tabular-nums">
+                    {meal.kcal}
+                  </span>
+                  <div className="absolute inset-x-4 bottom-3.5 text-white">
+                    <h3 className="font-display text-[22px] font-semibold leading-tight">
+                      {meal.title}
+                    </h3>
+                    <p className="mt-0.5 text-[12px] text-emerald-100/90">
+                      {meal.subtitle}
+                    </p>
+                  </div>
+                </div>
+              </Link>
+            ))}
           </div>
         </section>
 
-        {/* Beneficios clave */}
-        <section className="border-y border-[var(--outline-variant)]/70 bg-[var(--surface-container-low)] py-16 lg:py-20">
-          <div className="mx-auto max-w-[1200px] px-5 sm:px-6 lg:px-8">
+        {/* FUNCIONES CON FOTOS REALES Y PROFUNDIDAD */}
+        <section className="relative overflow-hidden border-y border-[var(--outline-variant)]/70 bg-[var(--surface-container-low)] py-16 lg:py-22">
+          <BotanicalCornerOrnament className="pointer-events-none absolute -left-8 bottom-0 h-52 w-52 rotate-180 text-[var(--primary)]/8" />
+
+          <div className="relative mx-auto max-w-[1200px] px-5 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
-              <h2 className="font-display text-[26px] font-bold tracking-tight text-[var(--on-surface)] sm:text-[32px]">
-                Precisión nutricional diseñada para usarse todos los días
-              </h2>
-              <p className="mt-2.5 text-[15px] leading-relaxed text-[var(--on-surface-variant)]">
-                Sin pantallas recargadas ni formularios interminables. Cada
-                herramienta responde al instante y respeta tu privacidad.
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--primary)]">
+                Diseño sin fricción
               </p>
+              <h2 className="mt-2 font-display text-[30px] font-semibold leading-tight tracking-tight text-[var(--on-surface)] sm:text-[38px]">
+                Precisión clínica con calma{" "}
+                <span className="italic text-[var(--primary)]">editorial</span>
+              </h2>
             </div>
 
             <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-              <article className="rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-6 shadow-botanical transition-transform duration-150 hover:-translate-y-0.5">
-                <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary)]">
-                  <ScanBarcode className="h-5 w-5" />
+              <article className="card-elevated overflow-hidden rounded-[24px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]">
+                <div className="h-44 overflow-hidden">
+                  <img
+                    src="/images/dish-chicken-med.png"
+                    alt="Alimentos frescos españoles"
+                    className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                  />
                 </div>
-                <h3 className="mt-4 font-display text-[18px] font-bold text-[var(--on-surface)]">
-                  Base española y escáner EAN
-                </h3>
-                <p className="mt-2 text-[14px] leading-relaxed text-[var(--on-surface-variant)]">
-                  Más de 285 alimentos habituales en España, búsqueda online en
-                  Open Food Facts, escáner de código de barras y recetas
-                  frecuentes en un toque.
-                </p>
+                <div className="p-6">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary)]">
+                    <ScanBarcode className="h-5 w-5" />
+                  </div>
+                  <h3 className="mt-4 font-display text-[21px] font-semibold text-[var(--on-surface)]">
+                    Base española y escáner
+                  </h3>
+                  <p className="mt-2 text-[14px] leading-relaxed text-[var(--on-surface-variant)]">
+                    285+ alimentos verificados de España, búsqueda en Open Food
+                    Facts, código de barras EAN y tus recetas frecuentes en 1
+                    toque.
+                  </p>
+                </div>
               </article>
 
-              <article className="rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-6 shadow-botanical transition-transform duration-150 hover:-translate-y-0.5">
-                <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent-container)] text-[var(--accent)]">
-                  <Sparkles className="h-5 w-5" />
+              <article className="card-elevated overflow-hidden rounded-[24px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]">
+                <div className="h-44 overflow-hidden">
+                  <img
+                    src="/images/dish-salmon-bowl.png"
+                    alt="Análisis de plato con inteligencia artificial"
+                    className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                  />
                 </div>
-                <h3 className="mt-4 font-display text-[18px] font-bold text-[var(--on-surface)]">
-                  IA multimodal para tus platos
-                </h3>
-                <p className="mt-2 text-[14px] leading-relaxed text-[var(--on-surface-variant)]">
-                  Fotografía tu plato, escribe lo que has comido en lenguaje
-                  natural o escanea una etiqueta nutricional para ajustar gramos
-                  y guardar al instante.
-                </p>
+                <div className="p-6">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-container)] text-[var(--accent)]">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <h3 className="mt-4 font-display text-[21px] font-semibold text-[var(--on-surface)]">
+                    IA multimodal al instante
+                  </h3>
+                  <p className="mt-2 text-[14px] leading-relaxed text-[var(--on-surface-variant)]">
+                    Sube una foto del plato, escribe lo que comiste en lenguaje
+                    natural o lee etiquetas nutricionales con ajuste de gramos
+                    en vivo.
+                  </p>
+                </div>
               </article>
 
-              <article className="rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-6 shadow-botanical transition-transform duration-150 hover:-translate-y-0.5">
-                <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--tertiary-container)] text-[var(--tertiary)]">
-                  <Droplets className="h-5 w-5" />
+              <article className="card-elevated overflow-hidden rounded-[24px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]">
+                <div className="h-44 overflow-hidden">
+                  <img
+                    src="/images/bg-hydration.png"
+                    alt="Hidratación, cuerpo y evolución"
+                    className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                  />
                 </div>
-                <h3 className="mt-4 font-display text-[18px] font-bold text-[var(--on-surface)]">
-                  Metas reales, agua y evolución
-                </h3>
-                <p className="mt-2 text-[14px] leading-relaxed text-[var(--on-surface-variant)]">
-                  Cálculo metabólico Mifflin-St Jeor, seguimiento de hidratación
-                  y racha, gráficas claras y comparativa visual de progreso en
-                  tu propio dispositivo.
-                </p>
+                <div className="p-6">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--tertiary-container)] text-[var(--tertiary)]">
+                    <Droplets className="h-5 w-5" />
+                  </div>
+                  <h3 className="mt-4 font-display text-[21px] font-semibold text-[var(--on-surface)]">
+                    Hidratación, cuerpo y progreso
+                  </h3>
+                  <p className="mt-2 text-[14px] leading-relaxed text-[var(--on-surface-variant)]">
+                    Metas Mifflin-St Jeor, botella interactiva de agua, racha
+                    diaria, comparador visual antes/después y gráficas claras.
+                  </p>
+                </div>
               </article>
             </div>
           </div>
         </section>
 
-        {/* Comparativa Gratis vs Nutrievolution PRO */}
-        <section className="mx-auto max-w-[1200px] px-5 py-16 sm:px-6 lg:px-8 lg:py-20">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-[26px] font-bold tracking-tight text-[var(--on-surface)] sm:text-[32px]">
-              Empieza gratis y amplía con Nutrievolution PRO
-            </h2>
-            <p className="mt-2.5 text-[15px] leading-relaxed text-[var(--on-surface-variant)]">
-              El diario completo es gratuito y local-first. Activa PRO cuando
-              quieras análisis IA ilimitados y seguimiento avanzado.
-            </p>
-          </div>
+        {/* SECCIÓN NUTRIEVOLUTION PRO OSCURA-ESMERALDA CON ACENTOS ÁMBAR */}
+        <section className="mx-auto max-w-[1200px] px-5 py-16 sm:px-6 lg:px-8 lg:py-22">
+          <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#00291B] via-[#003E29] to-[#005036] p-7 text-white shadow-2xl sm:p-10 lg:p-12">
+            <BotanicalCornerOrnament className="pointer-events-none absolute right-0 top-0 h-60 w-60 text-white/10" />
 
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
-            {/* Plan Gratis */}
-            <div className="flex flex-col justify-between rounded-[20px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-7 shadow-botanical">
-              <div>
-                <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">
-                  Plan Gratis
-                </p>
-                <div className="mt-2 flex items-baseline gap-1.5">
-                  <span className="font-display text-[36px] font-bold text-[var(--on-surface)] tabular-nums">
-                    0 €
-                  </span>
-                  <span className="text-[14px] text-[var(--on-surface-variant)]">
-                    / para siempre
-                  </span>
-                </div>
-                <p className="mt-2 text-[14px] text-[var(--on-surface-variant)]">
-                  Todo lo esencial para registrar tu alimentación a diario sin
-                  crear cuenta.
-                </p>
-
-                <ul className="mt-6 space-y-3 text-[14px] text-[var(--on-surface)]">
-                  {[
-                    "Diario completo de calorías, proteínas, carbohidratos y grasas",
-                    "Base de 285+ alimentos españoles + Open Food Facts y escáner EAN",
-                    "5 análisis de plato o lenguaje natural con IA cada mes",
-                    "Metas metabólicas Mifflin-St Jeor, hidratación y racha",
-                    "Gráficas de evolución y copia de seguridad JSON local",
-                  ].map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <Link
-                href="/diario"
-                className="mt-8 inline-flex min-h-[46px] w-full items-center justify-center rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-5 py-2.5 text-[14px] font-semibold text-[var(--on-surface)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--primary-soft)]"
-              >
-                Comenzar en modo local
-              </Link>
+            <div className="relative z-10 max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3.5 py-1 text-[12px] font-semibold text-amber-200 ring-1 ring-amber-300/30">
+                <TrendingUp className="h-3.5 w-3.5" />
+                Planes transparentes · Sin permanencia
+              </span>
+              <h2 className="mt-3 font-display text-[30px] font-semibold leading-tight sm:text-[40px]">
+                Empieza gratis, da el salto a{" "}
+                <span className="italic text-amber-200">Nutrievolution PRO</span>
+              </h2>
+              <p className="mt-2.5 text-[15px] leading-relaxed text-emerald-100/90">
+                Tu diario nutricional completo es gratis y privado en tu
+                dispositivo. Activa PRO para desbloquear IA ilimitada y Coach
+                Semanal personalizado.
+              </p>
             </div>
 
-            {/* Plan PRO */}
-            <div className="flex flex-col justify-between rounded-[20px] border-2 border-[var(--primary)] bg-[var(--surface-container-lowest)] p-7 shadow-botanical-elevated">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--primary)]">
-                    Nutrievolution PRO
+            <div className="relative z-10 mt-9 grid grid-cols-1 gap-6 md:grid-cols-2">
+              {/* Plan Gratis */}
+              <div className="glass-dark flex flex-col justify-between rounded-[24px] p-7">
+                <div>
+                  <p className="text-[12px] font-semibold uppercase tracking-wider text-emerald-200">
+                    Plan Gratis
                   </p>
-                  <span className="rounded-full bg-[var(--accent-container)] px-3 py-1 text-[11px] font-bold text-[var(--on-accent-container)]">
-                    Ahorra 33% anual
-                  </span>
-                </div>
-
-                <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <div className="flex items-baseline gap-1">
-                    <span className="font-display text-[36px] font-bold text-[var(--on-surface)] tabular-nums">
-                      4,99 €
+                  <div className="mt-2 flex items-baseline gap-1.5">
+                    <span className="font-display text-[40px] font-bold tabular-nums">
+                      0 €
                     </span>
-                    <span className="text-[14px] text-[var(--on-surface-variant)]">
-                      / mes
+                    <span className="text-[14px] text-emerald-100/80">
+                      / para siempre
                     </span>
                   </div>
-                  <span className="text-[13px] font-semibold text-[var(--primary)] tabular-nums">
-                    o 39,99 € / año
-                  </span>
+                  <ul className="mt-6 space-y-3 text-[14px] text-emerald-50">
+                    {[
+                      "Diario completo de comidas, calorías y macros",
+                      "Base de 285+ alimentos españoles, Open Food Facts y escáner EAN",
+                      "5 análisis de plato o texto con IA cada mes",
+                      "Hidratación, racha, metas Mifflin-St Jeor y backup JSON",
+                    ].map((item) => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
-                <p className="mt-2 text-[14px] text-[var(--on-surface-variant)]">
-                  Para quienes buscan rapidez total con IA ilimitada y análisis
-                  semanal inteligente.
-                </p>
-
-                <ul className="mt-6 space-y-3 text-[14px] text-[var(--on-surface)]">
-                  {[
-                    "Análisis de platos, lenguaje natural y etiquetas IA ilimitados",
-                    "Coach Nutricional Semanal con recomendaciones personalizadas",
-                    "Composiciones Stories 9:16 con frase motivadora generada por IA",
-                    "Sincronización opcional en la nube entre dispositivos",
-                    "Cancela cuando quieras en 1 clic sin permanencia",
-                  ].map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+                <Link
+                  href="/diario"
+                  className="mt-8 inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-white/25 bg-white/10 px-5 text-[14px] font-semibold text-white transition-colors hover:bg-white/20"
+                >
+                  Comenzar gratis ahora
+                </Link>
               </div>
 
-              <Link
-                href="/cuenta"
-                className="mt-8 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-2.5 text-[14px] font-semibold text-[var(--on-primary)] transition-colors hover:bg-[var(--primary-container)]"
-              >
-                <span>Ver opciones de suscripción</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+              {/* Plan PRO */}
+              <div className="flex flex-col justify-between rounded-[24px] border border-amber-300/40 bg-white p-7 text-[var(--on-surface)] shadow-xl">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--primary)]">
+                      Nutrievolution PRO
+                    </p>
+                    <span className="rounded-full bg-[var(--accent-container)] px-3 py-1 text-[11px] font-bold text-[var(--on-accent-container)]">
+                      Ahorra 33% anual
+                    </span>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <div className="flex items-baseline gap-1">
+                      <span className="font-display text-[40px] font-bold text-[var(--on-surface)] tabular-nums">
+                        4,99 €
+                      </span>
+                      <span className="text-[14px] text-[var(--on-surface-variant)]">
+                        / mes
+                      </span>
+                    </div>
+                    <span className="text-[13px] font-semibold text-[var(--accent)] tabular-nums">
+                      o 39,99 € / año
+                    </span>
+                  </div>
+
+                  <ul className="mt-6 space-y-3 text-[14px] text-[var(--on-surface)]">
+                    {[
+                      "Análisis IA ilimitados (foto de plato, lenguaje natural y etiquetas)",
+                      "Coach Nutricional Semanal IA con plan práctico de mejoras",
+                      "Stories 9:16 con frase motivadora IA y resumen visual",
+                      "Sincronización opcional en la nube y cancelación en 1 clic",
+                    ].map((item) => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <Link
+                  href="/cuenta"
+                  className="mt-8 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[var(--primary)] px-5 text-[14px] font-semibold text-white transition-all hover:bg-[var(--primary-container)]"
+                >
+                  <span>Activar Nutrievolution PRO</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
             </div>
           </div>
         </section>
@@ -375,13 +509,13 @@ export default function HomePage() {
       <footer className="border-t border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] py-10">
         <div className="mx-auto flex max-w-[1200px] flex-col justify-between gap-6 px-5 sm:px-6 md:flex-row md:items-center lg:px-8">
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <img
                 src="/logo.svg"
                 alt="Nutrievolution"
-                className="h-7 w-7 rounded-lg"
+                className="h-8 w-8 rounded-lg"
               />
-              <span className="font-display text-[16px] font-bold text-[var(--on-surface)]">
+              <span className="font-display text-[18px] font-semibold text-[var(--on-surface)]">
                 {LEGAL_CONFIG.brandName}
               </span>
             </div>

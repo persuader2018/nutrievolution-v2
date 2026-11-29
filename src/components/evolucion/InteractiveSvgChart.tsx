@@ -39,7 +39,11 @@ function SvgPlot({
   expanded?: boolean;
 }) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const gradientId = useId();
+  const rawId = useId();
+  const safeId = rawId.replace(/:/g, "");
+  const areaGradId = `area-${safeId}`;
+  const barGradId = `bar-${safeId}`;
+  const overBarGradId = `over-${safeId}`;
 
   const validValues = data
     .map((d) => d.value)
@@ -51,7 +55,7 @@ function SvgPlot({
       : validValues.some((v) => v > 0);
 
   const width = expanded ? 720 : 420;
-  const height = expanded ? 280 : 170;
+  const height = expanded ? 280 : 176;
   const padTop = 22;
   const padBottom = 28;
   const padLeft = expanded ? 46 : 36;
@@ -85,9 +89,8 @@ function SvgPlot({
 
   const count = Math.max(1, data.length);
   const slotW = plotW / count;
-  const barW = Math.max(8, Math.min(expanded ? 36 : 26, slotW * 0.56));
+  const barW = Math.max(9, Math.min(expanded ? 38 : 28, slotW * 0.58));
 
-  // Coordenadas para líneas
   const linePoints = data
     .map((d, idx) => {
       if (typeof d.value !== "number") return null;
@@ -116,7 +119,7 @@ function SvgPlot({
   if (!hasData) {
     return (
       <div
-        className={`${heightClass} rounded-2xl bg-surface-low/60 border border-dashed border-outline-variant/70 flex items-center justify-center p-4 text-center`}
+        className={`${heightClass} rounded-2xl bg-surface-low/65 border border-dashed border-outline-variant/70 flex items-center justify-center p-4 text-center`}
       >
         <p className="text-xs text-on-surface-variant max-w-xs">
           {type === "line"
@@ -130,11 +133,13 @@ function SvgPlot({
   return (
     <div className="relative flex flex-col gap-2">
       {/* Tooltip flotante accesible */}
-      <div className="min-h-[24px] flex items-center justify-between text-xs px-1">
+      <div className="min-h-[26px] flex items-center justify-between text-xs px-1">
         {activePoint ? (
-          <div className="inline-flex items-center gap-2 bg-inverse-surface text-inverse-on-surface px-3 py-1 rounded-full shadow-sm">
-            <span className="font-medium">{activePoint.fullLabel}</span>
-            <span className="font-mono font-bold tabular-nums">
+          <div className="inline-flex items-center gap-2 bg-[#002D1E] text-white px-3.5 py-1 rounded-full shadow-md">
+            <span className="font-medium text-[#D5EAE0]">
+              {activePoint.fullLabel}
+            </span>
+            <span className="font-mono font-bold tabular-nums text-white">
               {activePoint.value !== null
                 ? `${activePoint.value} ${unit}`
                 : "Sin dato"}
@@ -142,7 +147,7 @@ function SvgPlot({
             {typeof goalValue === "number" &&
               goalValue > 0 &&
               activePoint.value !== null && (
-                <span className="opacity-80 font-mono tabular-nums">
+                <span className="text-[#FDE68A] font-mono tabular-nums">
                   ({Math.round((activePoint.value / goalValue) * 100)}%)
                 </span>
               )}
@@ -162,10 +167,20 @@ function SvgPlot({
         onMouseLeave={() => setHoveredIdx(null)}
       >
         <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity="0.22" />
-            <stop offset="100%" stopColor={color} stopOpacity="0.01" />
+          <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity="0.28" />
+            <stop offset="100%" stopColor={color} stopOpacity="0.02" />
           </linearGradient>
+          <linearGradient id={barGradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity="0.96" />
+            <stop offset="100%" stopColor={color} stopOpacity="0.52" />
+          </linearGradient>
+          {overGoalColor && (
+            <linearGradient id={overBarGradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={overGoalColor} stopOpacity="0.96" />
+              <stop offset="100%" stopColor={overGoalColor} stopOpacity="0.55" />
+            </linearGradient>
+          )}
         </defs>
 
         {/* Líneas guía horizontales */}
@@ -178,7 +193,7 @@ function SvgPlot({
               y2={tick.y}
               stroke="#D5DDD7"
               strokeWidth="1"
-              strokeDasharray={i === 0 ? undefined : "3 3"}
+              strokeDasharray={i === 0 ? undefined : "3 4"}
             />
             <text
               x={padLeft - 6}
@@ -205,7 +220,7 @@ function SvgPlot({
                 y1={valueToY(goalValue)}
                 y2={valueToY(goalValue)}
                 stroke={color}
-                strokeOpacity="0.55"
+                strokeOpacity="0.6"
                 strokeWidth="1.5"
                 strokeDasharray="5 4"
               />
@@ -222,21 +237,23 @@ function SvgPlot({
             </g>
           )}
 
-        {/* Barras */}
+        {/* Barras con relleno degradado suave */}
         {type === "bar" &&
           data.map((d, idx) => {
             const val = d.value ?? 0;
             const xCenter = padLeft + idx * slotW + slotW / 2;
             const x = xCenter - barW / 2;
             const y = valueToY(val);
-            const h = Math.max(val > 0 ? 4 : 0, padTop + plotH - y);
+            const h = Math.max(val > 0 ? 5 : 0, padTop + plotH - y);
             const isHovered = hoveredIdx === idx;
             const isOverGoal =
               Boolean(overGoalColor) &&
               typeof goalValue === "number" &&
               goalValue > 0 &&
               val > goalValue * 1.1;
-            const fill = isOverGoal ? overGoalColor! : color;
+            const fillUrl = isOverGoal
+              ? `url(#${overBarGradId})`
+              : `url(#${barGradId})`;
 
             const showLabel =
               data.length <= 12 || idx % Math.ceil(data.length / 8) === 0;
@@ -250,7 +267,6 @@ function SvgPlot({
                 }
                 className="cursor-pointer"
               >
-                {/* Zona táctil invisible amplia */}
                 <rect
                   x={padLeft + idx * slotW}
                   y={padTop}
@@ -264,11 +280,9 @@ function SvgPlot({
                     y={y}
                     width={barW}
                     height={h}
-                    rx={Math.min(6, barW / 2)}
-                    fill={fill}
-                    fillOpacity={
-                      hoveredIdx === null ? 0.85 : isHovered ? 1 : 0.4
-                    }
+                    rx={Math.min(8, barW / 2)}
+                    fill={fillUrl}
+                    fillOpacity={hoveredIdx === null ? 1 : isHovered ? 1 : 0.45}
                     className="transition-all duration-150"
                   />
                 )}
@@ -288,7 +302,7 @@ function SvgPlot({
             );
           })}
 
-        {/* Línea y área */}
+        {/* Línea y área degradada */}
         {type === "line" && (
           <>
             {linePoints.length >= 2 && (
@@ -299,12 +313,12 @@ function SvgPlot({
                     ...linePoints.map((p) => `${p.x},${p.y}`),
                     `${linePoints[linePoints.length - 1].x},${padTop + plotH}`,
                   ].join(" ")}
-                  fill={`url(#${gradientId})`}
+                  fill={`url(#${areaGradId})`}
                 />
                 <polyline
                   fill="none"
                   stroke={color}
-                  strokeWidth={expanded ? 3 : 2.5}
+                  strokeWidth={expanded ? 3.2 : 2.75}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   points={linePoints.map((p) => `${p.x},${p.y}`).join(" ")}
@@ -342,15 +356,15 @@ function SvgPlot({
                         <circle
                           cx={xCenter}
                           cy={y}
-                          r={8}
+                          r={9}
                           fill={color}
-                          fillOpacity="0.18"
+                          fillOpacity="0.2"
                         />
                       )}
                       <circle
                         cx={xCenter}
                         cy={y}
-                        r={isHovered ? 5.5 : 4}
+                        r={isHovered ? 5.5 : 4.2}
                         fill="#FFFFFF"
                         stroke={color}
                         strokeWidth="2.5"
@@ -411,12 +425,16 @@ export default function InteractiveSvgChart({
 
   return (
     <>
-      <section className="bg-surface-lowest rounded-3xl p-5 sm:p-6 border border-outline-variant/60 shadow-botanical flex flex-col gap-3.5">
+      <section className="card-elevated bg-surface-lowest rounded-3xl p-5 sm:p-6 border border-outline-variant/60 shadow-botanical flex flex-col gap-3.5">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            {icon && <span className="shrink-0">{icon}</span>}
+          <div className="flex items-center gap-2.5 min-w-0">
+            {icon && (
+              <span className="w-9 h-9 rounded-xl bg-surface-low flex items-center justify-center shrink-0">
+                {icon}
+              </span>
+            )}
             <div className="min-w-0">
-              <h2 className="font-display text-base sm:text-lg font-bold text-on-surface truncate">
+              <h2 className="font-display text-base sm:text-lg font-semibold text-on-surface truncate">
                 {title}
               </h2>
               {subtitle && (
@@ -428,7 +446,7 @@ export default function InteractiveSvgChart({
             type="button"
             onClick={() => setModalOpen(true)}
             aria-label={`Ampliar gráfica ${title}`}
-            className="min-h-[36px] px-2.5 py-1.5 rounded-xl bg-surface-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-surface-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
           >
             <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">Ampliar</span>
@@ -437,7 +455,7 @@ export default function InteractiveSvgChart({
 
         <div className="flex items-baseline justify-between gap-2 flex-wrap">
           <span
-            className="font-display text-2xl font-bold tabular-nums"
+            className="font-display text-3xl font-semibold tabular-nums"
             style={{ color }}
           >
             {headlineValue}
@@ -466,7 +484,7 @@ export default function InteractiveSvgChart({
           role="dialog"
           aria-modal="true"
           aria-label={`Vista ampliada de ${title}`}
-          className="fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-on-surface/55 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setModalOpen(false)}
         >
           <div
@@ -475,7 +493,7 @@ export default function InteractiveSvgChart({
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h3 className="font-display text-xl sm:text-2xl font-bold text-on-surface">
+                <h3 className="font-display text-2xl font-semibold text-on-surface">
                   {title}
                 </h3>
                 {subtitle && (
@@ -500,7 +518,7 @@ export default function InteractiveSvgChart({
                   Resumen periodo
                 </span>
                 <span
-                  className="font-display text-lg font-bold tabular-nums"
+                  className="font-display text-xl font-semibold tabular-nums"
                   style={{ color }}
                 >
                   {headlineValue}

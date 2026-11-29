@@ -20,6 +20,7 @@ import {
   startStripeCheckout,
 } from "@/lib/billing";
 import { useNutritionStore } from "@/lib/store";
+import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
 
 export default function ProPlanCard() {
   const {
@@ -114,64 +115,63 @@ export default function ProPlanCard() {
   return (
     <section
       aria-labelledby="pro-plan-heading"
-      className="bg-primary-soft/60 rounded-3xl p-6 border border-primary/20 shadow-botanical flex flex-col gap-5"
+      className="relative overflow-hidden rounded-3xl p-6 bg-gradient-to-br from-[#002D1E] via-[#00442D] to-[#00573A] text-white shadow-botanical-elevated border border-white/10 flex flex-col gap-5 animate-fade-up-delay-2"
     >
+      {/* Adorno botánico sutil y brillo cálido ámbar */}
+      <BotanicalCornerOrnament className="pointer-events-none absolute -top-4 -right-4 w-36 h-36 text-[#D9F2E4]/15" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-16 -left-12 w-48 h-48 rounded-full bg-[#F59E0B]/15 blur-3xl"
+      />
+
       {/* Cabecera del plan */}
-      <div className="flex items-start justify-between gap-3">
+      <div className="relative flex items-start justify-between gap-3">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F59E0B]/20 border border-[#F59E0B]/35 text-[#FDE68A] text-[11px] font-semibold uppercase tracking-wider">
             <Crown className="w-3.5 h-3.5" aria-hidden="true" />
-            {isPro ? "Plan activo" : "Mejora tu precisión"}
+            {isPro ? "Plan activo" : "Nutrición sin límites"}
           </span>
           <h2
             id="pro-plan-heading"
-            className="font-display text-xl font-bold text-on-surface mt-0.5"
+            className="font-display text-2xl font-semibold text-white mt-2 tracking-tight"
           >
-            Nutrievolution PRO
+            Nutrievolution <span className="italic text-[#FDE68A]">PRO</span>
           </h2>
         </div>
 
         <div className="text-right shrink-0">
           {isPro ? (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary text-on-primary text-xs font-semibold">
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold">
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               PRO activo
             </span>
           ) : (
             <>
-              <span className="font-display text-xl font-bold text-primary block tabular-nums">
+              <span className="font-display text-2xl font-bold text-white block tabular-nums">
                 {interval === "yearly"
-                  ? `${PRO_YEARLY_PRICE_EUR.toFixed(2).replace(".", ",")} €/año`
-                  : `${PRO_MONTHLY_PRICE_EUR.toFixed(2).replace(".", ",")} €/mes`}
+                  ? `${PRO_YEARLY_PRICE_EUR.toFixed(2).replace(".", ",")} €`
+                  : `${PRO_MONTHLY_PRICE_EUR.toFixed(2).replace(".", ",")} €`}
               </span>
-              {interval === "yearly" ? (
-                <span className="text-xs font-medium text-on-primary-soft">
-                  3,33 €/mes · Ahorra 33%
-                </span>
-              ) : (
-                <span className="text-xs text-on-surface-variant">
-                  Sin permanencia
-                </span>
-              )}
+              <span className="text-xs font-medium text-[#C8E7D4]">
+                {interval === "yearly"
+                  ? "al año · 3,33 €/mes"
+                  : "al mes · sin permanencia"}
+              </span>
             </>
           )}
         </div>
       </div>
 
-      {/* Contador de cuota mensual */}
-      <div className="bg-surface-lowest rounded-2xl p-4 border border-outline-variant/60 flex flex-col gap-2">
+      {/* Contador de cuota mensual en cristal oscuro */}
+      <div className="relative glass-dark rounded-2xl p-4 flex flex-col gap-2">
         <div className="flex items-center justify-between text-xs font-semibold">
-          <span className="text-on-surface-variant">
-            Cuota de análisis IA este mes
-          </span>
-          <span className="font-mono tabular-nums text-primary">
-            {isPro
-              ? "Ilimitados"
-              : `${usedCount} / ${monthlyLimit} usados`}
+          <span className="text-[#D5EAE0]">Cuota de análisis IA este mes</span>
+          <span className="font-mono tabular-nums text-[#FDE68A]">
+            {isPro ? "Ilimitados" : `${usedCount} / ${monthlyLimit} usados`}
           </span>
         </div>
         <div
-          className="h-2 rounded-full bg-surface-container overflow-hidden"
+          className="h-2 rounded-full bg-white/15 overflow-hidden"
           role="progressbar"
           aria-valuenow={isPro ? monthlyLimit : usedCount}
           aria-valuemin={0}
@@ -182,23 +182,23 @@ export default function ProPlanCard() {
             style={{
               width: `${quotaPercent}%`,
               backgroundColor:
-                !isPro && remainingAiAnalyses === 0 ? "#B45309" : "#005036",
+                !isPro && remainingAiAnalyses === 0 ? "#F59E0B" : "#6EE7B7",
             }}
           />
         </div>
-        <p className="text-xs text-on-surface-variant">
+        <p className="text-xs text-[#C8E7D4]/90">
           {isPro
             ? "Disfrutas de análisis ilimitados de platos, etiquetas y Coach Semanal IA."
             : remainingAiAnalyses > 0
               ? `Te quedan ${remainingAiAnalyses} análisis gratuitos este mes.`
-              : "Has completado tus 5 análisis gratuitos de este mes. Pasa a PRO para seguir analizando sin límites."}
+              : "Has completado tus 5 análisis gratuitos este mes. Activa PRO para analizar sin límites."}
         </p>
       </div>
 
       {/* Selector Mensual / Anual */}
       {!isPro && (
         <div
-          className="grid grid-cols-2 gap-1.5 bg-surface-lowest p-1.5 rounded-full border border-outline-variant/70"
+          className="relative grid grid-cols-2 gap-1.5 bg-white/10 p-1.5 rounded-full border border-white/15"
           role="radiogroup"
           aria-label="Frecuencia de suscripción"
         >
@@ -209,8 +209,8 @@ export default function ProPlanCard() {
             onClick={() => setInterval("monthly")}
             className={`min-h-[40px] px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 cursor-pointer ${
               interval === "monthly"
-                ? "bg-primary text-on-primary shadow-sm"
-                : "text-on-surface-variant hover:text-on-surface"
+                ? "bg-white text-[#003221] shadow-sm"
+                : "text-white/80 hover:text-white"
             }`}
           >
             Mensual · 4,99 €
@@ -222,16 +222,16 @@ export default function ProPlanCard() {
             onClick={() => setInterval("yearly")}
             className={`min-h-[40px] px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer ${
               interval === "yearly"
-                ? "bg-primary text-on-primary shadow-sm"
-                : "text-on-surface-variant hover:text-on-surface"
+                ? "bg-white text-[#003221] shadow-sm"
+                : "text-white/80 hover:text-white"
             }`}
           >
             <span>Anual · 39,99 €</span>
             <span
               className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                 interval === "yearly"
-                  ? "bg-on-primary/20 text-on-primary"
-                  : "bg-accent-container text-on-accent-container"
+                  ? "bg-[#FEF3C7] text-[#78350F]"
+                  : "bg-[#F59E0B]/25 text-[#FDE68A]"
               }`}
             >
               -33%
@@ -241,20 +241,20 @@ export default function ProPlanCard() {
       )}
 
       {/* Beneficios */}
-      <ul className="flex flex-col gap-2.5 text-sm text-on-surface">
+      <ul className="relative flex flex-col gap-2.5 text-sm text-[#ECF7F1]">
         <li className="flex items-start gap-2.5">
           <CheckCircle2
-            className="w-4 h-4 text-primary shrink-0 mt-0.5"
+            className="w-4 h-4 text-[#6EE7B7] shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <span>
-            Análisis ilimitados por foto, lenguaje natural y etiquetas
+            Análisis ilimitados por foto, texto natural y etiquetas
             nutricionales.
           </span>
         </li>
         <li className="flex items-start gap-2.5">
           <CheckCircle2
-            className="w-4 h-4 text-primary shrink-0 mt-0.5"
+            className="w-4 h-4 text-[#6EE7B7] shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <span>
@@ -264,7 +264,7 @@ export default function ProPlanCard() {
         </li>
         <li className="flex items-start gap-2.5">
           <CheckCircle2
-            className="w-4 h-4 text-primary shrink-0 mt-0.5"
+            className="w-4 h-4 text-[#6EE7B7] shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <span>
@@ -273,7 +273,7 @@ export default function ProPlanCard() {
         </li>
         <li className="flex items-start gap-2.5">
           <CheckCircle2
-            className="w-4 h-4 text-primary shrink-0 mt-0.5"
+            className="w-4 h-4 text-[#6EE7B7] shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <span>
@@ -286,12 +286,12 @@ export default function ProPlanCard() {
       {feedback && (
         <div
           role="status"
-          className={`rounded-xl px-3.5 py-2.5 text-xs font-medium border ${
+          className={`relative rounded-xl px-3.5 py-2.5 text-xs font-medium border ${
             feedback.type === "error"
-              ? "bg-error-container text-on-error-container border-error/20"
+              ? "bg-[#FFDAD6] text-[#93000A] border-[#BA1A1A]/20"
               : feedback.type === "success"
-                ? "bg-primary-soft text-on-primary-soft border-primary/20"
-                : "bg-surface-lowest text-on-surface-variant border-outline-variant"
+                ? "bg-[#E6F4EC] text-[#003825] border-[#005036]/20"
+                : "bg-white/10 text-white border-white/20"
           }`}
         >
           {feedback.text}
@@ -303,12 +303,12 @@ export default function ProPlanCard() {
           type="button"
           onClick={handleManageBilling}
           disabled={loading}
-          className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-surface-lowest text-on-surface border border-outline-variant font-semibold text-sm hover:bg-surface-low transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+          className="relative w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-sm transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
         >
           {loading ? (
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
           ) : (
-            <ExternalLink className="w-4 h-4 text-primary" aria-hidden="true" />
+            <ExternalLink className="w-4 h-4 text-[#FDE68A]" aria-hidden="true" />
           )}
           <span>Gestionar suscripción</span>
         </button>
@@ -317,7 +317,7 @@ export default function ProPlanCard() {
           type="button"
           onClick={handleUpgrade}
           disabled={loading}
-          className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-primary text-on-primary font-semibold text-sm shadow-sm hover:bg-primary-container transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+          className="relative w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm shadow-lg hover:brightness-105 transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
         >
           {loading ? (
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -326,14 +326,14 @@ export default function ProPlanCard() {
           )}
           <span>
             {interval === "yearly"
-              ? "Activar PRO Anual (39,99 €/año)"
-              : "Activar PRO Mensual (4,99 €/mes)"}
+              ? "Activar PRO Anual · 39,99 €/año"
+              : "Activar PRO Mensual · 4,99 €/mes"}
           </span>
         </button>
       )}
 
-      <div className="flex items-center justify-center gap-1.5 text-[11px] text-on-surface-variant">
-        <ShieldCheck className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+      <div className="relative flex items-center justify-center gap-1.5 text-[11px] text-[#C8E7D4]/85">
+        <ShieldCheck className="w-3.5 h-3.5 text-[#6EE7B7]" aria-hidden="true" />
         <span>Pago seguro vía Stripe en web o Google Play en Android</span>
       </div>
     </section>

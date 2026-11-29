@@ -91,9 +91,10 @@ export default function DailyHistorySection({
           <div>
             <h2
               id="daily-history-heading"
-              className="font-display text-xl font-bold text-on-surface"
+              className="font-display text-2xl font-semibold text-on-surface"
             >
-              Historial día a día
+              Historial{" "}
+              <span className="italic text-primary">día a día</span>
             </h2>
             <p className="text-sm text-on-surface-variant mt-0.5">
               {activeDays.length}{" "}
@@ -127,7 +128,7 @@ export default function DailyHistorySection({
               return (
                 <article
                   key={day.date}
-                  className="rounded-2xl bg-surface-low/80 border border-outline-variant/70 p-4 flex flex-col gap-3.5"
+                  className="card-elevated rounded-2xl bg-surface-low/80 border border-outline-variant/60 p-4 sm:p-5 flex flex-col gap-3.5"
                 >
                   {/* Fecha y peso */}
                   <div className="flex items-start justify-between gap-2">

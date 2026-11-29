@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { PeriodAnalytics } from "./evolutionUtils";
 import { useNutritionStore } from "@/lib/store";
+import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
 
 interface WeeklyCoachResponse {
   summary: string;
@@ -125,26 +126,33 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
   return (
     <section
       aria-labelledby="weekly-coach-title"
-      className="bg-primary-soft/55 rounded-3xl p-6 border border-primary/20 shadow-botanical flex flex-col gap-5"
+      className="relative overflow-hidden rounded-3xl p-6 sm:p-7 bg-gradient-to-br from-[#002D1E] via-[#00422B] to-[#005538] text-white shadow-botanical-elevated border border-white/10 flex flex-col gap-6"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-primary text-on-primary flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5" aria-hidden="true" />
+      <BotanicalCornerOrnament className="pointer-events-none absolute -top-4 -right-4 w-44 h-44 text-[#D9F2E4]/15" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-20 -left-16 w-56 h-56 rounded-full bg-[#F59E0B]/15 blur-3xl"
+      />
+
+      <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5">
+          <div className="w-12 h-12 rounded-2xl bg-[#FDE68A]/20 border border-[#FDE68A]/35 text-[#FDE68A] flex items-center justify-center shrink-0">
+            <Sparkles className="w-6 h-6" aria-hidden="true" />
           </div>
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wide text-primary">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#FDE68A]">
               Inteligencia nutricional personalizada
             </span>
             <h2
               id="weekly-coach-title"
-              className="font-display text-xl font-bold text-on-surface"
+              className="font-display text-2xl sm:text-3xl font-semibold text-white mt-0.5 leading-tight"
             >
-              Coach Nutricional Semanal IA
+              Coach Nutricional{" "}
+              <span className="italic text-[#FDE68A]">Semanal</span>
             </h2>
-            <p className="text-sm text-on-surface-variant mt-0.5">
-              Analiza tus medias de calorías, macros y tendencia de peso para
-              darte 3 acciones prácticas.
+            <p className="text-sm text-[#D5EAE0]/90 mt-1 max-w-xl">
+              Analiza tus medias de calorías, macros, hidratación y tendencia de
+              peso para darte 3 acciones concretas y realistas.
             </p>
           </div>
         </div>
@@ -153,7 +161,7 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
           type="button"
           onClick={handleGenerateCoach}
           disabled={loading}
-          className="min-h-[46px] px-5 py-2.5 rounded-xl bg-primary text-on-primary font-semibold text-sm shadow-sm hover:bg-primary-container transition-all duration-150 active:scale-[0.98] disabled:opacity-60 inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+          className="min-h-[48px] px-6 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm shadow-lg hover:brightness-105 transition-all duration-150 active:scale-[0.98] disabled:opacity-60 inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
         >
           {loading ? (
             <>
@@ -164,7 +172,7 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
             <>
               <Sparkles className="w-4 h-4" aria-hidden="true" />
               <span>
-                {coachData ? "Actualizar análisis" : "Generar informe IA"}
+                {coachData ? "Actualizar informe" : "Generar informe IA"}
               </span>
             </>
           )}
@@ -174,11 +182,11 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
       {errorMsg && (
         <div
           role="alert"
-          className="rounded-2xl bg-surface-lowest border border-outline-variant px-4 py-3 text-xs text-on-surface flex flex-wrap items-center justify-between gap-3"
+          className="relative glass-dark rounded-2xl px-4 py-3.5 text-xs text-white flex flex-wrap items-center justify-between gap-3"
         >
           <div className="flex items-start gap-2">
             <AlertCircle
-              className="w-4 h-4 text-accent shrink-0 mt-0.5"
+              className="w-4 h-4 text-[#FDE68A] shrink-0 mt-0.5"
               aria-hidden="true"
             />
             <span>{errorMsg}</span>
@@ -190,7 +198,7 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
                 loadSampleData();
                 setErrorMsg(null);
               }}
-              className="px-3 py-1.5 rounded-lg bg-primary-soft text-on-primary-soft font-semibold hover:bg-secondary-container transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg bg-white text-[#002D1E] font-semibold hover:bg-[#E6F4EC] transition-colors cursor-pointer"
             >
               Cargar datos de ejemplo
             </button>
@@ -199,13 +207,13 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
       )}
 
       {coachData && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 animate-fade-up">
-          {/* Resumen + Highlights */}
-          <div className="lg:col-span-5 bg-surface-lowest rounded-2xl p-5 border border-outline-variant/60 flex flex-col gap-3">
-            <h3 className="font-display text-sm font-bold text-primary uppercase tracking-wide">
+        <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-4 animate-fade-up">
+          {/* Diagnóstico editorial en Fraunces + Logros */}
+          <div className="lg:col-span-5 glass-light text-on-surface rounded-2xl p-5 flex flex-col gap-3.5">
+            <span className="text-[11px] font-bold text-primary uppercase tracking-wider">
               Diagnóstico del periodo
-            </h3>
-            <p className="text-sm text-on-surface leading-relaxed">
+            </span>
+            <p className="font-display text-lg font-medium text-on-surface leading-snug">
               {coachData.summary}
             </p>
             {coachData.highlights.length > 0 && (
@@ -213,7 +221,7 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
                 {coachData.highlights.map((h, i) => (
                   <span
                     key={i}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-soft text-on-primary-soft text-xs font-medium"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-soft text-on-primary-soft text-xs font-semibold"
                   >
                     <CheckCircle2
                       className="w-3.5 h-3.5 text-primary shrink-0"
@@ -226,11 +234,14 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
             )}
           </div>
 
-          {/* 3 acciones prácticas + foco */}
-          <div className="lg:col-span-7 bg-surface-lowest rounded-2xl p-5 border border-outline-variant/60 flex flex-col gap-3">
+          {/* 3 acciones prácticas numeradas + Foco */}
+          <div className="lg:col-span-7 glass-dark rounded-2xl p-5 flex flex-col gap-3.5">
             <div className="flex items-center gap-2">
-              <Compass className="w-4 h-4 text-primary" aria-hidden="true" />
-              <h3 className="font-display text-sm font-bold text-on-surface uppercase tracking-wide">
+              <Compass
+                className="w-4 h-4 text-[#FDE68A]"
+                aria-hidden="true"
+              />
+              <h3 className="font-display text-base font-semibold text-white">
                 3 acciones prácticas para esta semana
               </h3>
             </div>
@@ -238,9 +249,9 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
               {coachData.recommendations.map((rec, idx) => (
                 <li
                   key={idx}
-                  className="flex items-start gap-3 bg-surface-low rounded-xl p-3 text-sm text-on-surface"
+                  className="flex items-start gap-3 bg-white/10 border border-white/10 rounded-xl p-3.5 text-sm text-[#F3FAF6]"
                 >
-                  <span className="w-6 h-6 rounded-full bg-primary text-on-primary font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="w-7 h-7 rounded-full bg-[#FDE68A] text-[#002D1E] font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                     {idx + 1}
                   </span>
                   <span className="leading-snug">{rec}</span>
@@ -249,9 +260,9 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
             </ol>
 
             {coachData.focusNextWeek && (
-              <div className="mt-1 flex items-start gap-2.5 bg-accent-container/70 text-on-accent-container rounded-xl px-3.5 py-2.5 text-xs font-medium">
+              <div className="mt-1 flex items-start gap-2.5 bg-[#F59E0B]/20 border border-[#FDE68A]/30 text-[#FEF3C7] rounded-xl px-4 py-3 text-xs font-medium">
                 <Target
-                  className="w-4 h-4 text-accent shrink-0 mt-0.5"
+                  className="w-4 h-4 text-[#FDE68A] shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
                 <div>

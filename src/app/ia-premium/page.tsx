@@ -24,6 +24,7 @@ import {
   fetchLocalImageAsBase64,
   type CompressedImagePayload,
 } from "@/components/ia/imageUtils";
+import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
 import { formatDateKey, useNutritionStore } from "@/lib/store";
 import type { AiAnalysisResult, MealType } from "@/types/nutrition";
 
@@ -38,6 +39,7 @@ const QUICK_DISH_EXAMPLES = [
   {
     id: "salmon-bowl",
     title: "Bol de salmón y quinoa",
+    tag: "Almuerzo",
     image: "/images/dish-salmon-bowl.png",
     description:
       "Salmón a la plancha (160g) con 130g de quinoa cocida, medio aguacate, edamame y tomates cherry.",
@@ -46,6 +48,7 @@ const QUICK_DISH_EXAMPLES = [
   {
     id: "breakfast-toast",
     title: "Tostada con aguacate y huevo",
+    tag: "Desayuno",
     image: "/images/dish-breakfast-toast.png",
     description:
       "Dos rebanadas de pan integral de masa madre con medio aguacate, 2 huevos poché y semillas de sésamo.",
@@ -54,6 +57,7 @@ const QUICK_DISH_EXAMPLES = [
   {
     id: "chicken-med",
     title: "Pollo mediterráneo con verduras",
+    tag: "Cena",
     image: "/images/dish-chicken-med.png",
     description:
       "Pechuga de pollo a la plancha (180g) con verduras asadas al horno, patata pequeña y un toque de AOVE.",
@@ -98,9 +102,6 @@ function formatReadableDate(dateKey: string): string {
   return dateKey === today ? `Hoy, ${formatted}` : formatted;
 }
 
-/**
- * Normaliza la respuesta de /api/ai/analyze-dish a AiAnalysisResult de forma resiliente.
- */
 function normalizeApiResult(raw: unknown): AiAnalysisResult {
   const root =
     raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
@@ -121,8 +122,7 @@ function normalizeApiResult(raw: unknown): AiAnalysisResult {
       protein: Number(obj.protein ?? obj.proteinGrams ?? 0) || 0,
       carbs: Number(obj.carbs ?? obj.carbsGrams ?? 0) || 0,
       fat: Number(obj.fat ?? obj.fatGrams ?? 0) || 0,
-      fiber:
-        obj.fiber !== undefined ? Number(obj.fiber) || 0 : undefined,
+      fiber: obj.fiber !== undefined ? Number(obj.fiber) || 0 : undefined,
       confidence:
         obj.confidence !== undefined ? Number(obj.confidence) : undefined,
     };
@@ -374,32 +374,52 @@ export default function IaPremiumPage() {
   return (
     <AppShell activeTab="ia-premium" headerActions={headerActions}>
       <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-10 flex flex-col gap-6">
-        {/* Encabezado de página */}
-        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
-              Analizador de plato IA
-            </h1>
-            <p className="text-sm text-on-surface-variant mt-1">
-              Reconocimiento multimodal de platos, lenguaje natural y etiquetas
-              nutricionales
-            </p>
-          </div>
-          <div className="inline-flex items-center gap-2 self-start sm:self-auto px-3.5 py-1.5 rounded-full bg-primary-soft text-on-primary-soft text-xs font-semibold">
-            <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-            <span className="font-mono tabular-nums">
-              {Number.isFinite(remainingAiAnalyses)
-                ? `${remainingAiAnalyses} análisis gratis restantes`
-                : "PRO · Análisis ilimitados"}
-            </span>
-          </div>
-        </header>
+        {/* Cabecera editorial fotográfica */}
+        <section className="relative overflow-hidden rounded-3xl shadow-botanical-elevated animate-fade-up">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/bg-ai-studio.png"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="hero-scrim absolute inset-0 bg-gradient-to-r from-[#00291B]/92 via-[#003E29]/82 to-[#005036]/60" />
+          <BotanicalCornerOrnament className="pointer-events-none absolute -top-3 -right-3 w-40 h-40 text-[#D5F2E3]/20" />
 
-        {/* Grid Stitch 2 columnas escritorio (7/5) / 1 columna móvil */}
+          <div className="relative px-6 py-7 sm:px-8 sm:py-9 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+            <div className="max-w-xl">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[#E6F4EC] text-xs font-semibold">
+                <Sparkles className="w-3.5 h-3.5 text-[#FDE68A]" aria-hidden="true" />
+                Estudio IA Multimodal
+              </span>
+              <h1 className="font-display text-3xl sm:text-4xl font-semibold text-white tracking-tight mt-3 leading-[1.12]">
+                Fotografía tu plato, descubre su{" "}
+                <span className="italic text-[#FDE68A]">nutrición</span>
+              </h1>
+              <p className="text-sm sm:text-base text-[#E2F2E9]/90 mt-2.5 leading-relaxed">
+                Identifica ingredientes, estima gramos reales o lee etiquetas
+                nutricionales en segundos para registrar tu diario sin esfuerzo.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-end">
+              <div className="glass-dark inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold">
+                <Sparkles className="w-3.5 h-3.5 text-[#FDE68A]" aria-hidden="true" />
+                <span className="font-mono tabular-nums text-white">
+                  {Number.isFinite(remainingAiAnalyses)
+                    ? `${remainingAiAnalyses} análisis gratis este mes`
+                    : "PRO · Análisis ilimitados"}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Grid 2 columnas escritorio (7/5) / 1 columna móvil */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Columna izquierda (7 cols): Selector de modo + Formulario + Foto */}
-          <section className="lg:col-span-7 bg-surface-lowest rounded-3xl p-5 sm:p-6 border border-outline-variant/60 shadow-botanical flex flex-col gap-5">
-            {/* Selector de los 3 modos de análisis IA */}
+          <section className="lg:col-span-7 bg-surface-lowest rounded-3xl p-5 sm:p-6 border border-outline-variant/60 shadow-botanical flex flex-col gap-5 animate-fade-up-delay-1">
+            {/* Selector cápsula de los 3 modos de análisis IA */}
             <div
               className="grid grid-cols-3 gap-1.5 bg-surface-container rounded-2xl sm:rounded-full p-1.5"
               role="tablist"
@@ -410,9 +430,9 @@ export default function IaPremiumPage() {
                 role="tab"
                 aria-selected={mode === "dish"}
                 onClick={() => handleModeChange("dish")}
-                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold inline-flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold inline-flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all duration-200 cursor-pointer whitespace-nowrap ${
                   mode === "dish"
-                    ? "bg-primary text-on-primary shadow-sm"
+                    ? "bg-primary text-on-primary shadow-md"
                     : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
@@ -425,9 +445,9 @@ export default function IaPremiumPage() {
                 role="tab"
                 aria-selected={mode === "natural_language"}
                 onClick={() => handleModeChange("natural_language")}
-                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold inline-flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold inline-flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all duration-200 cursor-pointer whitespace-nowrap ${
                   mode === "natural_language"
-                    ? "bg-primary text-on-primary shadow-sm"
+                    ? "bg-primary text-on-primary shadow-md"
                     : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
@@ -443,9 +463,9 @@ export default function IaPremiumPage() {
                 role="tab"
                 aria-selected={mode === "nutrition_label"}
                 onClick={() => handleModeChange("nutrition_label")}
-                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold inline-flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold inline-flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all duration-200 cursor-pointer whitespace-nowrap ${
                   mode === "nutrition_label"
-                    ? "bg-primary text-on-primary shadow-sm"
+                    ? "bg-primary text-on-primary shadow-md"
                     : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
@@ -474,11 +494,11 @@ export default function IaPremiumPage() {
               aria-label="Elegir imagen de la galería"
             />
 
-            {/* Bloque visual de foto para modo Plato o Etiqueta */}
+            {/* Bloque visual de foto con animación de escaneo luminoso */}
             {(mode === "dish" || mode === "nutrition_label") && (
               <>
                 {imagePayload && imagePayload.dataUrl.trim() ? (
-                  <div className="relative rounded-2xl overflow-hidden border border-outline-variant/60 bg-surface-low">
+                  <div className="relative rounded-2xl overflow-hidden border border-outline-variant/60 bg-surface-low shadow-sm">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={imagePayload.dataUrl}
@@ -487,21 +507,38 @@ export default function IaPremiumPage() {
                           ? "Etiqueta nutricional seleccionada"
                           : "Fotografía del plato seleccionado"
                       }
-                      className="w-full h-64 sm:h-72 object-cover"
+                      className="w-full h-64 sm:h-76 object-cover"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setImagePayload(null)}
-                      aria-label="Quitar fotografía"
-                      className="absolute top-3 right-3 min-h-[36px] px-3 py-1.5 rounded-full bg-surface-lowest/95 text-on-surface text-xs font-semibold shadow-sm inline-flex items-center gap-1 hover:bg-surface-lowest cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Quitar</span>
-                    </button>
+
+                    {/* Animación de escaneo luminoso al analizar */}
+                    {analyzing && (
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-[#002D1E]/35 backdrop-blur-[1px] overflow-hidden flex items-center justify-center"
+                      >
+                        <div className="animate-scan-line absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#6EE7B7] to-transparent shadow-[0_0_24px_6px_rgba(110,231,183,0.65)]" />
+                        <div className="glass-dark px-4 py-2 rounded-full inline-flex items-center gap-2 text-xs font-semibold text-white">
+                          <Loader2 className="w-4 h-4 animate-spin text-[#FDE68A]" />
+                          <span>Analizando ingredientes y macros...</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {!analyzing && (
+                      <button
+                        type="button"
+                        onClick={() => setImagePayload(null)}
+                        aria-label="Quitar fotografía"
+                        className="glass-light absolute top-3 right-3 min-h-[38px] px-3.5 py-1.5 rounded-full text-on-surface text-xs font-semibold inline-flex items-center gap-1 hover:bg-surface-lowest cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Quitar</span>
+                      </button>
+                    )}
                   </div>
                 ) : (
-                  <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-low/70 p-6 flex flex-col items-center justify-center text-center gap-3 min-h-[180px]">
-                    <div className="w-12 h-12 rounded-2xl bg-primary-soft text-primary flex items-center justify-center">
+                  <div className="rounded-2xl border border-dashed border-primary/30 bg-gradient-to-b from-primary-soft/35 to-surface-low/80 p-7 flex flex-col items-center justify-center text-center gap-3 min-h-[196px]">
+                    <div className="w-13 h-13 rounded-2xl bg-surface-lowest shadow-sm text-primary flex items-center justify-center">
                       {mode === "nutrition_label" ? (
                         <FileText className="w-6 h-6" aria-hidden="true" />
                       ) : (
@@ -509,15 +546,15 @@ export default function IaPremiumPage() {
                       )}
                     </div>
                     <div>
-                      <p className="font-display font-semibold text-base text-on-surface">
+                      <p className="font-display font-semibold text-lg text-on-surface">
                         {mode === "nutrition_label"
                           ? "Fotografía la tabla nutricional"
                           : "Sube una fotografía de tu plato"}
                       </p>
-                      <p className="text-xs text-on-surface-variant mt-0.5 max-w-sm">
+                      <p className="text-xs text-on-surface-variant mt-1 max-w-sm">
                         {mode === "nutrition_label"
                           ? "Enfoca bien los valores por 100 g para que la IA los extraiga con precisión."
-                          : "Compresión automática en tu navegador antes de analizar ingredientes y gramos."}
+                          : "Compresión automática en tu navegador antes de estimar ingredientes y gramos."}
                       </p>
                     </div>
                   </div>
@@ -547,13 +584,15 @@ export default function IaPremiumPage() {
               </>
             )}
 
-            {/* Ejemplos rápidos en 1 clic con imágenes locales (solo modo plato) */}
+            {/* Galería visual de platos de ejemplo en 1 clic */}
             {mode === "dish" && (
               <div className="flex flex-col gap-2.5">
-                <span className="text-xs font-semibold text-on-surface-variant">
-                  Probar con un ejemplo en 1 clic
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+                    Probar con un plato en 1 clic
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {QUICK_DISH_EXAMPLES.map((example) => {
                     const isBusy = loadingExampleId === example.id;
                     return (
@@ -562,23 +601,25 @@ export default function IaPremiumPage() {
                         type="button"
                         disabled={analyzing}
                         onClick={() => handleQuickDishExample(example)}
-                        className="group text-left rounded-2xl overflow-hidden border border-outline-variant/70 bg-surface-low hover:border-primary/40 hover:-translate-y-0.5 transition-all duration-150 disabled:opacity-60 cursor-pointer flex sm:flex-col items-center sm:items-stretch"
+                        className="card-elevated group relative h-32 sm:h-40 rounded-2xl overflow-hidden border border-outline-variant/60 text-left disabled:opacity-60 cursor-pointer"
                       >
-                        <div className="w-20 h-20 sm:w-full sm:h-24 shrink-0 overflow-hidden bg-surface-container">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={example.image}
-                            alt={example.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                          />
-                        </div>
-                        <div className="p-2.5 flex items-center justify-between gap-1.5 flex-1">
-                          <span className="text-xs font-semibold text-on-surface line-clamp-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={example.image}
+                          alt={example.title}
+                          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#002317]/90 via-[#002317]/30 to-transparent" />
+                        <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-[11px] font-semibold text-white">
+                          {example.tag}
+                        </span>
+                        <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2">
+                          <span className="font-display text-sm font-semibold text-white leading-tight">
                             {example.title}
                           </span>
                           {isBusy && (
                             <Loader2
-                              className="w-3.5 h-3.5 text-primary animate-spin shrink-0"
+                              className="w-4 h-4 text-[#FDE68A] animate-spin shrink-0"
                               aria-hidden="true"
                             />
                           )}
@@ -593,7 +634,7 @@ export default function IaPremiumPage() {
             {/* Ejemplos rápidos de texto en modo Lenguaje Natural */}
             {mode === "natural_language" && (
               <div className="flex flex-col gap-2">
-                <span className="text-xs font-semibold text-on-surface-variant">
+                <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
                   Ejemplos rápidos para probar
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -605,7 +646,7 @@ export default function IaPremiumPage() {
                         setDescription(ex.text);
                         setMealType(ex.mealType);
                       }}
-                      className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-surface-low border border-outline-variant text-xs font-semibold text-on-surface hover:bg-primary-soft hover:text-on-primary-soft hover:border-primary/30 transition-colors cursor-pointer"
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-surface-low border border-outline-variant text-xs font-semibold text-on-surface hover:bg-primary-soft hover:text-on-primary-soft hover:border-primary/30 transition-colors cursor-pointer"
                     >
                       {ex.label}
                     </button>
@@ -670,7 +711,7 @@ export default function IaPremiumPage() {
                 type="button"
                 disabled={analyzing}
                 onClick={() => runAnalysis()}
-                className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-primary text-on-primary font-semibold text-sm shadow-sm hover:bg-primary-container transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer shrink-0"
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-primary text-on-primary font-semibold text-sm shadow-md hover:bg-primary-container transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer shrink-0"
               >
                 {analyzing ? (
                   <>
