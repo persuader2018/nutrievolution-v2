@@ -1,16 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   CheckCircle2,
   Crown,
   ExternalLink,
   Loader2,
+  LogIn,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import {
-  ENABLE_GOOGLE_PLAY_BILLING,
   FREE_MONTHLY_AI_LIMIT,
   getActiveBillingProvider,
   openStripeBillingPortal,
@@ -22,7 +23,8 @@ import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt
 
 export default function ProPlanCard() {
   const {
-    profile,
+    cloudUserEmail,
+    cloudUserId,
     subscription,
     aiUsage,
     remainingAiAnalyses,
@@ -35,22 +37,24 @@ export default function ProPlanCard() {
     text: string;
   } | null>(null);
 
-  const isPro =
+  const isProActive =
+    Boolean(cloudUserEmail) &&
     subscription.tier === "pro" &&
     (subscription.status === "active" || subscription.status === "trialing");
 
   const monthlyLimit = subscription.monthlyAiLimit || FREE_MONTHLY_AI_LIMIT;
   const usedCount = Math.min(aiUsage.count, monthlyLimit);
-  const quotaPercent = isPro
+  const quotaPercent = isProActive
     ? 100
     : Math.min(100, Math.round((usedCount / Math.max(1, monthlyLimit)) * 100));
 
   async function handleUpgrade() {
+    if (!cloudUserEmail) return;
     setFeedback(null);
     setLoading(true);
     try {
       const provider = getActiveBillingProvider();
-      if (ENABLE_GOOGLE_PLAY_BILLING && provider === "google_play") {
+      if (provider === "google_play") {
         const res = await startPlayBillingPurchase("monthly");
         if (res.ok) {
           updateSubscription({
@@ -72,7 +76,11 @@ export default function ProPlanCard() {
           });
         }
       } else {
-        const res = await startStripeCheckout("monthly", profile.email);
+        const res = await startStripeCheckout(
+          "monthly",
+          cloudUserEmail,
+          cloudUserId ?? undefined
+        );
         if (res.url) {
           window.location.href = res.url;
           return;
@@ -93,7 +101,10 @@ export default function ProPlanCard() {
     setFeedback(null);
     setLoading(true);
     try {
-      const res = await openStripeBillingPortal();
+      const res = await openStripeBillingPortal(
+        subscription.stripeCustomerId,
+        cloudUserEmail ?? undefined
+      );
       if (res.url) {
         window.location.href = res.url;
         return;
@@ -125,7 +136,7 @@ export default function ProPlanCard() {
         <div>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F59E0B]/25 border border-[#F59E0B]/40 text-[#FDE68A] text-xs font-bold uppercase tracking-wider">
             <Crown className="w-3.5 h-3.5" aria-hidden="true" />
-            {isPro ? "Plan activo" : "Oferta de lanzamiento · -67%"}
+            {isProActive ? "Plan activo" : "Oferta de lanzamiento · -67%"}
           </span>
           <h2
             id="pro-plan-heading"
@@ -135,7 +146,7 @@ export default function ProPlanCard() {
           </h2>
         </div>
 
-        {isPro && (
+        {isProActive && (
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold shrink-0 shadow-xs">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             Nutrievolution PRO Activo
@@ -143,20 +154,20 @@ export default function ProPlanCard() {
         )}
       </div>
 
-      {isPro && (
+      {isProActive && (
         <div className="relative rounded-2xl bg-[#6EE7B7]/15 border border-[#6EE7B7]/35 px-4 py-3 text-sm text-[#ECF7F1]">
           <p className="font-semibold text-white">
             Todas las funciones PRO están desbloqueadas
           </p>
           <p className="text-xs sm:text-sm text-[#D5EAE0] mt-0.5">
             Análisis IA ilimitados, lector de etiquetas y Coach semanal activos
-            en tu cuenta.
+            en tu cuenta ({cloudUserEmail}).
           </p>
         </div>
       )}
 
       {/* Bloque destacado de oferta de lanzamiento */}
-      {!isPro && (
+      {!isProActive && (
         <div className="relative rounded-2xl bg-white/12 border border-[#FDE68A]/35 p-4 flex flex-col gap-1.5">
           <div className="flex items-baseline gap-2 flex-wrap">
             <span className="font-display text-4xl font-bold text-[#FDE68A] tabular-nums">
@@ -184,13 +195,13 @@ export default function ProPlanCard() {
         <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
           <span className="text-[#D5EAE0]">Tus análisis IA este mes</span>
           <span className="font-mono tabular-nums text-[#FDE68A]">
-            {isPro ? "Ilimitados" : `${usedCount} / ${monthlyLimit} usados`}
+            {isProActive ? "Ilimitados" : `${usedCount} / ${monthlyLimit} usados`}
           </span>
         </div>
         <div
           className="h-2 rounded-full bg-white/15 overflow-hidden"
           role="progressbar"
-          aria-valuenow={isPro ? monthlyLimit : usedCount}
+          aria-valuenow={isProActive ? monthlyLimit : usedCount}
           aria-valuemin={0}
           aria-valuemax={monthlyLimit}
         >
@@ -199,12 +210,12 @@ export default function ProPlanCard() {
             style={{
               width: `${quotaPercent}%`,
               backgroundColor:
-                !isPro && remainingAiAnalyses === 0 ? "#F59E0B" : "#6EE7B7",
+                !isProActive && remainingAiAnalyses === 0 ? "#F59E0B" : "#6EE7B7",
             }}
           />
         </div>
         <p className="text-xs sm:text-sm text-[#C8E7D4]/95">
-          {isPro
+          {isProActive
             ? "Tienes análisis ilimitados de platos, etiquetas y Coach Semanal IA."
             : remainingAiAnalyses > 0
               ? `Te quedan ${remainingAiAnalyses} análisis gratis este mes.`
@@ -267,7 +278,7 @@ export default function ProPlanCard() {
         </div>
       )}
 
-      {isPro ? (
+      {isProActive ? (
         <button
           type="button"
           onClick={handleManageBilling}
@@ -281,6 +292,19 @@ export default function ProPlanCard() {
           )}
           <span>Gestionar o cancelar suscripción</span>
         </button>
+      ) : !cloudUserEmail ? (
+        <div className="relative flex flex-col gap-2">
+          <Link
+            href="/cuenta"
+            className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm sm:text-base shadow-lg hover:brightness-105 transition-all duration-150"
+          >
+            <LogIn className="w-4 h-4" aria-hidden="true" />
+            <span>Inicia sesión para activar PRO (0,99 €/mes)</span>
+          </Link>
+          <p className="text-center text-xs text-[#E2F2E9]/90 font-medium">
+            Necesitas tu cuenta gratuita para vincular tu suscripción PRO
+          </p>
+        </div>
       ) : (
         <div className="relative flex flex-col gap-2">
           <button

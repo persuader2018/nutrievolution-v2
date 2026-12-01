@@ -149,8 +149,20 @@ export async function POST(req: NextRequest) {
     parsed.data.customerEmail ||
     parsed.data.email ||
     ""
-  ).trim();
+  )
+    .trim()
+    .toLowerCase();
   const userId = (parsed.data.userId || "").trim();
+
+  if (!customerEmail) {
+    return NextResponse.json(
+      {
+        error:
+          "Inicia sesión con tu cuenta antes de suscribirte para vincular tu plan PRO.",
+      },
+      { status: 400 }
+    );
+  }
 
   const appUrl = (
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||
@@ -164,6 +176,13 @@ export async function POST(req: NextRequest) {
       stripe,
       interval
     );
+
+    // Reutilizar cliente existente en Stripe para ese email (evita duplicados)
+    const existingCustomers = await stripe.customers.list({
+      email: customerEmail,
+      limit: 1,
+    });
+    const existingCustomerId = existingCustomers.data[0]?.id;
 
     const sharedMetadata: Record<string, string> = {
       app: "nutrievolution",
@@ -186,7 +205,9 @@ export async function POST(req: NextRequest) {
           launchOffer: couponId ? "0.99_3m_then_2.99" : "standard",
         },
       },
-      ...(customerEmail ? { customer_email: customerEmail } : {}),
+      ...(existingCustomerId
+        ? { customer: existingCustomerId }
+        : { customer_email: customerEmail }),
       ...(userId ? { client_reference_id: userId } : {}),
       success_url: `${appUrl}/cuenta?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${appUrl}/cuenta?checkout=cancelled`,

@@ -60,6 +60,7 @@ function CuentaPageContent() {
     hydrated,
     isCloudConnected,
     cloudUserEmail,
+    cloudUserId,
     profile,
     subscription,
     aiUsage,
@@ -71,6 +72,7 @@ function CuentaPageContent() {
     updateSubscription,
     activateProSubscription,
     refreshSubscriptionStatus,
+    signOutAndResetSession,
     exportBackupJson,
     importBackupJson,
   } = useNutritionStore();
@@ -78,6 +80,8 @@ function CuentaPageContent() {
   const supabaseReady = isSupabaseConfigured();
 
   // Auth form state
+  const authSectionRef = useRef<HTMLElement | null>(null);
+  const emailInputRef = useRef<HTMLInputElement | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -209,40 +213,39 @@ function CuentaPageContent() {
     }
   }, [searchParams, router, activateProSubscription, profile.email, updateProfile]);
 
-  // 2. Sincronizar estado PRO automáticamente al cargar /cuenta con email/sesión
+  // 2. Sincronizar estado PRO automáticamente SOLO cuando hay sesión iniciada
   useEffect(() => {
-    if (!hydrated) return;
-    const effectiveEmail = cloudUserEmail || profile.email;
-    if (!effectiveEmail) return;
-    if (autoSyncedEmailRef.current === effectiveEmail) return;
-    autoSyncedEmailRef.current = effectiveEmail;
+    if (!hydrated || !cloudUserEmail) return;
+    if (autoSyncedEmailRef.current === cloudUserEmail) return;
+    autoSyncedEmailRef.current = cloudUserEmail;
 
-    void refreshSubscriptionStatus(
-      effectiveEmail,
-      profile.id !== "local-user" ? profile.id : undefined
-    );
-  }, [hydrated, cloudUserEmail, profile.email, profile.id, refreshSubscriptionStatus]);
+    void refreshSubscriptionStatus(cloudUserEmail, cloudUserId ?? undefined);
+  }, [hydrated, cloudUserEmail, cloudUserId, refreshSubscriptionStatus]);
 
   async function handleSyncProStatus() {
+    if (!cloudUserEmail) {
+      setBillingMessage({
+        type: "error",
+        text: "Inicia sesión con tu cuenta arriba para comprobar o sincronizar tu suscripción PRO.",
+      });
+      return;
+    }
     setSyncingPro(true);
     setBillingMessage(null);
     try {
-      const effectiveEmail = cloudUserEmail || profile.email;
       const result = await refreshSubscriptionStatus(
-        effectiveEmail,
-        profile.id !== "local-user" ? profile.id : undefined
+        cloudUserEmail,
+        cloudUserId ?? undefined
       );
       if (result?.active) {
         setBillingMessage({
           type: "ok",
-          text: "¡Nutrievolution PRO confirmado y sincronizado en este dispositivo!",
+          text: "¡Nutrievolution PRO confirmado y sincronizado en tu cuenta!",
         });
       } else {
         setBillingMessage({
           type: "ok",
-          text: effectiveEmail
-            ? `Estado comprobado para ${effectiveEmail}: no hay suscripción PRO activa todavía.`
-            : "Inicia sesión o guarda tu correo para sincronizar una suscripción PRO existente.",
+          text: `Estado comprobado para ${cloudUserEmail}: no hay suscripción PRO activa.`,
         });
       }
     } catch {
@@ -255,7 +258,18 @@ function CuentaPageContent() {
     }
   }
 
+  function focusAuthForm() {
+    authSectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+    setTimeout(() => {
+      emailInputRef.current?.focus();
+    }, 250);
+  }
+
   const isPro =
+    Boolean(cloudUserEmail) &&
     subscription.tier === "pro" &&
     (subscription.status === "active" || subscription.status === "trialing");
 
@@ -324,15 +338,16 @@ function CuentaPageContent() {
   }
 
   async function handleSignOut() {
-    const client = getSupabaseBrowserClient();
-    if (!client) return;
     setAuthLoading(true);
     setAuthFeedback(null);
+    setBillingMessage(null);
+    setCheckoutBanner(null);
+    autoSyncedEmailRef.current = null;
     try {
-      await client.auth.signOut();
+      await signOutAndResetSession();
       setAuthFeedback({
         type: "ok",
-        text: "Has cerrado sesión. Sigues operando en modo local privado en este dispositivo.",
+        text: "Has cerrado sesión. Tu suscripción PRO ya no está activa en este dispositivo y sigues en modo local gratis.",
       });
     } catch {
       setAuthFeedback({
@@ -345,6 +360,15 @@ function CuentaPageContent() {
   }
 
   async function handleStartUpgrade() {
+    if (!cloudUserEmail) {
+      focusAuthForm();
+      setBillingMessage({
+        type: "error",
+        text: "Inicia sesión o crea tu cuenta gratis arriba antes de activar Nutrievolution PRO.",
+      });
+      return;
+    }
+
     setBillingLoading(true);
     setBillingMessage(null);
     try {
@@ -380,7 +404,10 @@ function CuentaPageContent() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             interval: "monthly",
-            customerEmail: cloudUserEmail || profile.email,
+            plan: "monthly",
+            customerEmail: cloudUserEmail,
+            email: cloudUserEmail,
+            userId: cloudUserId ?? undefined,
           }),
         });
         if (stripeRes.status !== 404) {
@@ -401,7 +428,8 @@ function CuentaPageContent() {
       if (!checkoutUrl && !checkoutError) {
         const fallback = await startStripeCheckout(
           "monthly",
-          cloudUserEmail || profile.email
+          cloudUserEmail,
+          cloudUserId ?? undefined
         );
         checkoutUrl = fallback.url;
         checkoutError = fallback.error;
@@ -433,7 +461,10 @@ function CuentaPageContent() {
         const stripeRes = await fetch("/api/stripe/portal", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({}),
+          body: JSON.stringify({
+            customerId: subscription.stripeCustomerId,
+            email: cloudUserEmail ?? undefined,
+          }),
         });
         if (stripeRes.status !== 404) {
           const data = (await stripeRes.json()) as {
@@ -451,7 +482,10 @@ function CuentaPageContent() {
       }
 
       if (!portalUrl && !portalError) {
-        const fallback = await openStripeBillingPortal();
+        const fallback = await openStripeBillingPortal(
+          subscription.stripeCustomerId,
+          cloudUserEmail ?? undefined
+        );
         portalUrl = fallback.url;
         portalError = fallback.error;
       }
@@ -576,7 +610,10 @@ function CuentaPageContent() {
         )}
 
         {/* Estado de almacenamiento / Cuenta */}
-        <section className="rounded-3xl bg-surface-lowest p-5 shadow-[var(--shadow-card)] ring-1 ring-outline-variant/60 sm:p-6">
+        <section
+          ref={authSectionRef}
+          className="rounded-3xl bg-surface-lowest p-5 shadow-[var(--shadow-card)] ring-1 ring-outline-variant/60 sm:p-6"
+        >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-3.5">
               <div
@@ -676,6 +713,7 @@ function CuentaPageContent() {
                     Correo electrónico
                   </label>
                   <input
+                    ref={emailInputRef}
                     id="cuenta-email"
                     type="email"
                     autoComplete="email"
@@ -894,22 +932,42 @@ function CuentaPageContent() {
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleStartUpgrade}
-                    disabled={billingLoading}
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] px-4 py-3 text-sm sm:text-base font-bold text-[#002D1E] shadow-md transition hover:brightness-105 disabled:opacity-50 cursor-pointer"
-                  >
-                    <CreditCard className="h-4 w-4" aria-hidden="true" />
-                    {billingLoading
-                      ? "Conectando..."
-                      : billingProvider === "google_play"
-                        ? "Probar PRO con Google Play"
-                        : "Probar PRO por 0,99 €/mes"}
-                  </button>
-                  <p className="text-center text-xs font-medium text-[#E2F2E9]">
-                    Cancelación gratuita en cualquier momento, sin permanencia.
-                  </p>
+                  {!cloudUserEmail ? (
+                    <div className="space-y-2.5">
+                      <p className="rounded-xl bg-white/10 border border-[#FDE68A]/35 px-3 py-2 text-xs sm:text-sm font-medium text-[#FEF3C7]">
+                        Inicia sesión o crea tu cuenta gratis arriba para
+                        activar Nutrievolution PRO.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={focusAuthForm}
+                        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] px-4 py-3 text-sm sm:text-base font-bold text-[#002D1E] shadow-md transition hover:brightness-105 cursor-pointer"
+                      >
+                        <LogIn className="h-4 w-4" aria-hidden="true" />
+                        Iniciar sesión o crear cuenta
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleStartUpgrade}
+                        disabled={billingLoading}
+                        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] px-4 py-3 text-sm sm:text-base font-bold text-[#002D1E] shadow-md transition hover:brightness-105 disabled:opacity-50 cursor-pointer"
+                      >
+                        <CreditCard className="h-4 w-4" aria-hidden="true" />
+                        {billingLoading
+                          ? "Conectando..."
+                          : billingProvider === "google_play"
+                            ? "Probar PRO con Google Play"
+                            : "Probar PRO por 0,99 €/mes"}
+                      </button>
+                      <p className="text-center text-xs font-medium text-[#E2F2E9]">
+                        Cancelación gratuita en cualquier momento, sin
+                        permanencia.
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
             </div>

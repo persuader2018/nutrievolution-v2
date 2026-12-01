@@ -150,9 +150,54 @@ const DEFAULT_GOALS: MetabolicGoals = calculateMetabolicGoals(DEFAULT_PROFILE);
 interface PersistedMeta {
   profile: UserProfile;
   goals: MetabolicGoals;
-  subscription: SubscriptionPlan;
+  subscription?: SubscriptionPlan;
+  subscriptionOwner?: {
+    userId?: string;
+    email?: string;
+  };
   aiUsage: AiMonthlyUsage;
   favoriteFoodIds: string[];
+}
+
+function clearCachedSubscriptionFromStorage(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY_META);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Partial<PersistedMeta>;
+    delete parsed.subscription;
+    delete parsed.subscriptionOwner;
+    window.localStorage.setItem(STORAGE_KEY_META, JSON.stringify(parsed));
+  } catch {
+    // ignorar
+  }
+}
+
+function readCachedSubscriptionForUser(
+  userId?: string | null,
+  email?: string | null
+): SubscriptionPlan | null {
+  if (typeof window === "undefined") return null;
+  if (!userId && !email) return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY_META);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PersistedMeta>;
+    if (!parsed.subscription || !parsed.subscriptionOwner) return null;
+    const owner = parsed.subscriptionOwner;
+    const matchesId = Boolean(userId && owner.userId && owner.userId === userId);
+    const matchesEmail = Boolean(
+      email &&
+        owner.email &&
+        owner.email.toLowerCase() === email.toLowerCase()
+    );
+    if (matchesId || matchesEmail) {
+      return { ...DEFAULT_FREE_PLAN, ...parsed.subscription };
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 function createEmptyDailyLog(date: string, waterTargetMl: number): DailyLog {
@@ -539,6 +584,8 @@ export interface NutritionStoreContextValue {
     customerId?: string;
     status?: "active" | "trialing";
     testMode?: boolean;
+    email?: string;
+    userId?: string;
   }) => void;
   refreshSubscriptionStatus: (
     email?: string,
@@ -550,6 +597,7 @@ export interface NutritionStoreContextValue {
     customerId?: string;
     testMode?: boolean;
   }>;
+  signOutAndResetSession: () => Promise<void>;
   incrementAiUsage: () => void;
 
   getDailyLog: (date?: string) => DailyLog;
@@ -633,9 +681,7 @@ export function NutritionProvider({
           const parsed = JSON.parse(rawMeta) as Partial<PersistedMeta>;
           if (parsed.profile && active) setProfile(parsed.profile);
           if (parsed.goals && active) setGoals(parsed.goals);
-          if (parsed.subscription && active) {
-            setSubscription({ ...DEFAULT_FREE_PLAN, ...parsed.subscription });
-          }
+          // Nunca hidratar PRO sin sesión confirmada; se valida al confirmar sesión Supabase
           if (parsed.aiUsage && active) {
             const currentMonth = getCurrentMonthKey();
             setAiUsage(
@@ -677,19 +723,37 @@ export function NutritionProvider({
       supabase.auth
         .getSession()
         .then(({ data }) => {
-          if (active && data.session?.user) {
-            setCloudUserEmail(data.session.user.email ?? null);
-            setCloudUserId(data.session.user.id ?? null);
+          if (!active) return;
+          const user = data.session?.user;
+          if (user) {
+            setCloudUserEmail(user.email ?? null);
+            setCloudUserId(user.id ?? null);
+            const cached = readCachedSubscriptionForUser(user.id, user.email);
+            setSubscription(cached ?? DEFAULT_FREE_PLAN);
+          } else {
+            setCloudUserEmail(null);
+            setCloudUserId(null);
+            setSubscription(DEFAULT_FREE_PLAN);
+            clearCachedSubscriptionFromStorage();
           }
         })
         .catch(() => {});
 
       const {
         data: { subscription: authSub },
-      } = supabase.auth.onAuthStateChange((_event, session) => {
-        if (active) {
-          setCloudUserEmail(session?.user?.email ?? null);
-          setCloudUserId(session?.user?.id ?? null);
+      } = supabase.auth.onAuthStateChange((event, session) => {
+        if (!active) return;
+        const user = session?.user;
+        if (event === "SIGNED_OUT" || !user) {
+          setCloudUserEmail(null);
+          setCloudUserId(null);
+          setSubscription(DEFAULT_FREE_PLAN);
+          clearCachedSubscriptionFromStorage();
+        } else {
+          setCloudUserEmail(user.email ?? null);
+          setCloudUserId(user.id ?? null);
+          const cached = readCachedSubscriptionForUser(user.id, user.email);
+          setSubscription(cached ?? DEFAULT_FREE_PLAN);
         }
       });
 
@@ -704,14 +768,23 @@ export function NutritionProvider({
     };
   }, []);
 
-  // 2. Persistencia automática ligera en localStorage
+  // 2. Persistencia automática ligera en localStorage (suscripción vinculada estrictamente al usuario)
   useEffect(() => {
     if (!hydrated) return;
     try {
+      const hasSession = Boolean(cloudUserId || cloudUserEmail);
       const meta: PersistedMeta = {
         profile,
         goals,
-        subscription,
+        ...(hasSession
+          ? {
+              subscription,
+              subscriptionOwner: {
+                userId: cloudUserId ?? undefined,
+                email: cloudUserEmail ?? undefined,
+              },
+            }
+          : {}),
         aiUsage,
         favoriteFoodIds,
       };
@@ -719,7 +792,16 @@ export function NutritionProvider({
     } catch {
       // Ignorar si almacenamiento privado está lleno
     }
-  }, [hydrated, profile, goals, subscription, aiUsage, favoriteFoodIds]);
+  }, [
+    hydrated,
+    profile,
+    goals,
+    subscription,
+    cloudUserId,
+    cloudUserEmail,
+    aiUsage,
+    favoriteFoodIds,
+  ]);
 
   // 3. Persistencia automática en IndexedDB (sin límite de 5MB)
   useEffect(() => {
@@ -773,7 +855,11 @@ export function NutritionProvider({
       customerId?: string;
       status?: "active" | "trialing";
       testMode?: boolean;
+      email?: string;
+      userId?: string;
     }) => {
+      const ownerEmail = (info?.email ?? cloudUserEmail ?? "").trim() || undefined;
+      const ownerId = (info?.userId ?? cloudUserId ?? "").trim() || undefined;
       setSubscription((prev) => {
         const next: SubscriptionPlan = {
           ...prev,
@@ -784,33 +870,55 @@ export function NutritionProvider({
           ...(info?.customerId ? { stripeCustomerId: info.customerId } : {}),
           ...(info?.testMode !== undefined ? { testMode: info.testMode } : {}),
         };
-        try {
-          const raw = window.localStorage.getItem(STORAGE_KEY_META);
-          const parsed = raw ? (JSON.parse(raw) as Partial<PersistedMeta>) : {};
-          window.localStorage.setItem(
-            STORAGE_KEY_META,
-            JSON.stringify({ ...parsed, subscription: next })
-          );
-        } catch {
-          // ignorar
+        if (ownerEmail || ownerId) {
+          try {
+            const raw = window.localStorage.getItem(STORAGE_KEY_META);
+            const parsed = raw ? (JSON.parse(raw) as Partial<PersistedMeta>) : {};
+            window.localStorage.setItem(
+              STORAGE_KEY_META,
+              JSON.stringify({
+                ...parsed,
+                subscription: next,
+                subscriptionOwner: { userId: ownerId, email: ownerEmail },
+              })
+            );
+          } catch {
+            // ignorar
+          }
         }
         return next;
       });
     },
-    []
+    [cloudUserEmail, cloudUserId]
   );
+
+  const signOutAndResetSession = useCallback(async () => {
+    setCloudUserEmail(null);
+    setCloudUserId(null);
+    setSubscription(DEFAULT_FREE_PLAN);
+    clearCachedSubscriptionFromStorage();
+
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      try {
+        await supabase.auth.signOut();
+      } catch {
+        // Ignorar errores de red al cerrar sesión
+      }
+    }
+  }, []);
 
   const refreshSubscriptionStatus = useCallback(
     async (email?: string, userId?: string) => {
-      const targetEmail = (email ?? cloudUserEmail ?? profile.email ?? "").trim();
+      const targetEmail = (email ?? cloudUserEmail ?? "").trim();
       const targetUserId = (userId ?? cloudUserId ?? "").trim();
       if (!targetEmail && !targetUserId) {
+        setSubscription(DEFAULT_FREE_PLAN);
+        clearCachedSubscriptionFromStorage();
         return {
-          active: subscription.tier === "pro" && subscription.status === "active",
-          tier: subscription.tier,
-          status: subscription.status,
-          customerId: subscription.stripeCustomerId,
-          testMode: subscription.testMode,
+          active: false,
+          tier: "free" as const,
+          status: "inactive",
         };
       }
 
@@ -844,6 +952,8 @@ export function NutritionProvider({
             customerId: data.customerId,
             status: proStatus,
             testMode: data.testMode,
+            email: targetEmail || undefined,
+            userId: targetUserId || undefined,
           });
           return {
             active: true,
@@ -854,6 +964,9 @@ export function NutritionProvider({
           };
         }
 
+        // El servidor confirma que NO tiene suscripción activa en el modo actual -> volver a Free
+        setSubscription(DEFAULT_FREE_PLAN);
+        clearCachedSubscriptionFromStorage();
         return {
           active: false,
           tier: "free" as const,
@@ -874,7 +987,6 @@ export function NutritionProvider({
     [
       cloudUserEmail,
       cloudUserId,
-      profile.email,
       subscription.tier,
       subscription.status,
       subscription.stripeCustomerId,
@@ -1243,11 +1355,16 @@ export function NutritionProvider({
 
   const streak = useMemo(() => computeStreakStats(dailyLogs), [dailyLogs]);
 
+  const hasAuthenticatedUser = Boolean(cloudUserId || cloudUserEmail);
+  const effectiveSubscription: SubscriptionPlan = hasAuthenticatedUser
+    ? subscription
+    : DEFAULT_FREE_PLAN;
+
   const currentMonthCount =
     aiUsage.monthKey === getCurrentMonthKey() ? aiUsage.count : 0;
-  const canUseAi = canUseAiAnalysis(subscription, currentMonthCount);
+  const canUseAi = canUseAiAnalysis(effectiveSubscription, currentMonthCount);
   const remainingAiAnalyses = getRemainingAiAnalyses(
-    subscription,
+    effectiveSubscription,
     currentMonthCount
   );
 
@@ -1261,7 +1378,7 @@ export function NutritionProvider({
       setSelectedDate,
       profile,
       goals,
-      subscription,
+      subscription: effectiveSubscription,
       aiUsage,
       dailyLogs,
       progressPhotos,
@@ -1276,6 +1393,7 @@ export function NutritionProvider({
       updateSubscription,
       activateProSubscription,
       refreshSubscriptionStatus,
+      signOutAndResetSession,
       incrementAiUsage,
       getDailyLog,
       addMealEntry,
@@ -1304,7 +1422,7 @@ export function NutritionProvider({
       selectedDate,
       profile,
       goals,
-      subscription,
+      effectiveSubscription,
       aiUsage,
       dailyLogs,
       progressPhotos,
@@ -1319,6 +1437,7 @@ export function NutritionProvider({
       updateSubscription,
       activateProSubscription,
       refreshSubscriptionStatus,
+      signOutAndResetSession,
       incrementAiUsage,
       getDailyLog,
       addMealEntry,

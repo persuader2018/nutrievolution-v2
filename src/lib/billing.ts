@@ -203,13 +203,20 @@ export async function startPlayBillingPurchase(
  */
 export async function startStripeCheckout(
   interval: BillingInterval,
-  customerEmail?: string
+  customerEmail?: string,
+  userId?: string
 ): Promise<{ url?: string; error?: string }> {
   try {
     const res = await fetch("/api/billing/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ interval, customerEmail }),
+      body: JSON.stringify({
+        interval,
+        plan: interval,
+        customerEmail,
+        email: customerEmail,
+        userId,
+      }),
     });
     const data = (await res.json()) as { url?: string; error?: string };
     if (!res.ok || !data.url) {
@@ -231,13 +238,14 @@ export async function startStripeCheckout(
  * Abre el portal de gestión de suscripción de Stripe.
  */
 export async function openStripeBillingPortal(
-  customerId?: string
+  customerId?: string,
+  email?: string
 ): Promise<{ url?: string; error?: string }> {
   try {
     const res = await fetch("/api/billing/portal", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ customerId }),
+      body: JSON.stringify({ customerId, email }),
     });
     const data = (await res.json()) as { url?: string; error?: string };
     if (!res.ok || !data.url) {
