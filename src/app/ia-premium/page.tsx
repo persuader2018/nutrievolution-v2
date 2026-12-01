@@ -35,35 +35,13 @@ const MEAL_OPTIONS: Array<{ value: MealType; label: string }> = [
   { value: "snack", label: "Tentempié" },
 ];
 
-const QUICK_DISH_EXAMPLES = [
-  {
-    id: "salmon-bowl",
-    title: "Bol de salmón y quinoa",
-    tag: "Almuerzo",
-    image: "/images/dish-salmon-bowl.png",
-    description:
-      "Salmón a la plancha (160g) con 130g de quinoa cocida, medio aguacate, edamame y tomates cherry.",
-    mealType: "lunch" as MealType,
-  },
-  {
-    id: "breakfast-toast",
-    title: "Tostada con aguacate y huevo",
-    tag: "Desayuno",
-    image: "/images/dish-breakfast-toast.png",
-    description:
-      "Dos rebanadas de pan integral de masa madre con medio aguacate, 2 huevos poché y semillas de sésamo.",
-    mealType: "breakfast" as MealType,
-  },
-  {
-    id: "chicken-med",
-    title: "Pollo mediterráneo con verduras",
-    tag: "Cena",
-    image: "/images/dish-chicken-med.png",
-    description:
-      "Pechuga de pollo a la plancha (180g) con verduras asadas al horno, patata pequeña y un toque de AOVE.",
-    mealType: "dinner" as MealType,
-  },
-];
+const EXAMPLE_DISH = {
+  title: "Bol de salmón y quinoa",
+  image: "/images/dish-salmon-bowl.png",
+  description:
+    "Salmón a la plancha (160g) con 130g de quinoa cocida, medio aguacate, edamame y tomates cherry.",
+  mealType: "lunch" as MealType,
+};
 
 const QUICK_TEXT_EXAMPLES = [
   {
@@ -205,7 +183,7 @@ export default function IaPremiumPage() {
   const [imagePayload, setImagePayload] =
     useState<CompressedImagePayload | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
-  const [loadingExampleId, setLoadingExampleId] = useState<string | null>(null);
+  const [loadingExample, setLoadingExample] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<AiAnalysisResult | null>(null);
 
@@ -317,23 +295,25 @@ export default function IaPremiumPage() {
     }
   }
 
-  async function handleQuickDishExample(
-    example: (typeof QUICK_DISH_EXAMPLES)[number]
-  ) {
+  async function handleQuickDishExample() {
     setErrorMsg(null);
-    setLoadingExampleId(example.id);
+    setLoadingExample(true);
     setMode("dish");
-    setMealType(example.mealType);
-    setDescription(example.description);
+    setMealType(EXAMPLE_DISH.mealType);
+    setDescription(EXAMPLE_DISH.description);
 
     try {
-      const payload = await fetchLocalImageAsBase64(example.image, 1024, 0.85);
+      const payload = await fetchLocalImageAsBase64(
+        EXAMPLE_DISH.image,
+        1024,
+        0.85
+      );
       setImagePayload(payload);
       await runAnalysis({
         mode: "dish",
-        text: example.description,
+        text: EXAMPLE_DISH.description,
         image: payload,
-        mealType: example.mealType,
+        mealType: EXAMPLE_DISH.mealType,
       });
     } catch (err) {
       setErrorMsg(
@@ -342,7 +322,7 @@ export default function IaPremiumPage() {
           : "No se pudo cargar el plato de ejemplo."
       );
     } finally {
-      setLoadingExampleId(null);
+      setLoadingExample(false);
     }
   }
 
@@ -537,26 +517,64 @@ export default function IaPremiumPage() {
                     )}
                   </div>
                 ) : (
-                  <div className="rounded-2xl border border-dashed border-primary/30 bg-gradient-to-b from-primary-soft/35 to-surface-low/80 p-7 flex flex-col items-center justify-center text-center gap-3 min-h-[196px]">
-                    <div className="w-13 h-13 rounded-2xl bg-surface-lowest shadow-sm text-primary flex items-center justify-center">
+                  <div className="relative overflow-hidden rounded-2xl border border-dashed border-primary/35 bg-gradient-to-b from-primary-soft/35 to-surface-low/90 p-6 sm:p-7 flex flex-col items-center justify-center text-center gap-3 min-h-[208px]">
+                    {mode === "dish" && (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={EXAMPLE_DISH.image}
+                          alt=""
+                          aria-hidden="true"
+                          className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 bg-gradient-to-b from-[#F7FAF5]/60 via-[#F7FAF5]/45 to-[#F7FAF5]/80 pointer-events-none"
+                        />
+                      </>
+                    )}
+
+                    <div className="relative z-10 w-13 h-13 rounded-2xl bg-surface-lowest/95 shadow-sm text-primary flex items-center justify-center">
                       {mode === "nutrition_label" ? (
                         <FileText className="w-6 h-6" aria-hidden="true" />
                       ) : (
                         <Camera className="w-6 h-6" aria-hidden="true" />
                       )}
                     </div>
-                    <div>
+                    <div className="relative z-10">
                       <p className="font-display font-semibold text-lg text-on-surface">
                         {mode === "nutrition_label"
                           ? "Fotografía la tabla nutricional"
                           : "Sube una fotografía de tu plato"}
                       </p>
-                      <p className="text-xs text-on-surface-variant mt-1 max-w-sm">
+                      <p className="text-xs sm:text-sm text-on-surface-variant mt-1 max-w-sm">
                         {mode === "nutrition_label"
                           ? "Enfoca bien los valores por 100 g para que la IA los extraiga con precisión."
-                          : "Compresión automática en tu navegador antes de estimar ingredientes y gramos."}
+                          : "Compresión automática en tu dispositivo antes de calcular ingredientes y gramos."}
                       </p>
                     </div>
+
+                    {mode === "dish" && (
+                      <button
+                        type="button"
+                        disabled={analyzing || loadingExample}
+                        onClick={handleQuickDishExample}
+                        className="relative z-10 mt-1 min-h-[38px] px-4 py-1.5 rounded-full bg-surface-lowest/90 border border-primary/25 text-primary text-xs sm:text-sm font-semibold shadow-xs hover:bg-primary-soft transition-colors inline-flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+                      >
+                        {loadingExample ? (
+                          <Loader2
+                            className="w-3.5 h-3.5 animate-spin"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Sparkles
+                            className="w-3.5 h-3.5"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span>Probar con plato de ejemplo</span>
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -582,53 +600,6 @@ export default function IaPremiumPage() {
                   </button>
                 </div>
               </>
-            )}
-
-            {/* Galería visual de platos de ejemplo en 1 clic */}
-            {mode === "dish" && (
-              <div className="flex flex-col gap-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
-                    Probar con un plato en 1 clic
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {QUICK_DISH_EXAMPLES.map((example) => {
-                    const isBusy = loadingExampleId === example.id;
-                    return (
-                      <button
-                        key={example.id}
-                        type="button"
-                        disabled={analyzing}
-                        onClick={() => handleQuickDishExample(example)}
-                        className="card-elevated group relative h-32 sm:h-40 rounded-2xl overflow-hidden border border-outline-variant/60 text-left disabled:opacity-60 cursor-pointer"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={example.image}
-                          alt={example.title}
-                          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#002317]/90 via-[#002317]/30 to-transparent" />
-                        <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-[11px] font-semibold text-white">
-                          {example.tag}
-                        </span>
-                        <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2">
-                          <span className="font-display text-sm font-semibold text-white leading-tight">
-                            {example.title}
-                          </span>
-                          {isBusy && (
-                            <Loader2
-                              className="w-4 h-4 text-[#FDE68A] animate-spin shrink-0"
-                              aria-hidden="true"
-                            />
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             )}
 
             {/* Ejemplos rápidos de texto en modo Lenguaje Natural */}

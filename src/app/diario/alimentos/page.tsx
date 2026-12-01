@@ -1,24 +1,15 @@
 "use client";
 
-import React, { Suspense, useEffect, useRef, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import {
-  ArrowLeft,
-  Sparkles,
-  Send,
-  Loader2,
-  Download,
-  Upload,
-  CheckCircle2,
-  AlertCircle,
-} from "lucide-react";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import FoodDatabaseSection from "@/components/diario/FoodDatabaseSection";
 import BarcodeScannerModal from "@/components/diario/BarcodeScannerModal";
-import { extractAiItemsFromResponse } from "@/components/diario/naturalLanguageHelper";
+import CustomFoodModal from "@/components/diario/CustomFoodModal";
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
-import { formatDateKey, useNutritionStore } from "@/lib/store";
+import { useNutritionStore } from "@/lib/store";
 import { calculateMacrosForGrams } from "@/lib/metabolic";
 import type { FoodItem, MealType } from "@/types/nutrition";
 
@@ -39,11 +30,12 @@ const MEAL_LABELS: Record<MealType, string> = {
   breakfast: "Desayuno",
   lunch: "Almuerzo",
   dinner: "Cena",
-  snack: "Tentempié / Otros",
+  snack: "Tentempié",
 };
 
 function AlimentosContent() {
   const searchParams = useSearchParams();
+  const store = useNutritionStore();
   const {
     selectedDate,
     dailyLogs,
@@ -53,26 +45,21 @@ function AlimentosContent() {
     canUseAi,
     incrementAiUsage,
     addMealEntry,
+    addCustomFood,
     deleteRecipe,
     logRecipeToDay,
     toggleFavoriteFood,
-    exportBackupJson,
-    importBackupJson,
-  } = useNutritionStore();
+  } = store;
+
+  const removeCustomFood = (
+    store as { removeCustomFood?: (id: string) => void }
+  ).removeCustomFood;
 
   const [selectedMealType, setSelectedMealType] = useState<MealType>("lunch");
   const [scannerOpen, setScannerOpen] = useState(false);
-  const [nlText, setNlText] = useState("");
-  const [nlLoading, setNlLoading] = useState(false);
-  const [nlFeedback, setNlFeedback] = useState<{
-    tone: "success" | "error";
-    text: string;
-  } | null>(null);
+  const [customFoodOpen, setCustomFoodOpen] = useState(false);
   const [addedCount, setAddedCount] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
-
-  const nlInputRef = useRef<HTMLInputElement | null>(null);
-  const backupInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const param = searchParams.get("meal")?.toLowerCase().trim();
@@ -85,7 +72,7 @@ function AlimentosContent() {
     setToast(msg);
     window.setTimeout(() => {
       setToast((curr) => (curr === msg ? null : curr));
-    }, 3600);
+    }, 3400);
   };
 
   const handleAddFood = (
@@ -116,122 +103,23 @@ function AlimentosContent() {
     );
   };
 
-  const handleNaturalLanguageSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const text = nlText.trim();
-    if (text.length < 2) {
-      setNlFeedback({
-        tone: "error",
-        text: "Escribe primero lo que has comido (por ejemplo: «2 tostadas con tomate y café con leche»).",
-      });
-      nlInputRef.current?.focus();
-      return;
+  const handleCreateCustomFood = (
+    foodInput: Omit<FoodItem, "id" | "isCustom">,
+    addNowToMeal: boolean
+  ) => {
+    const created = addCustomFood(foodInput);
+    if (addNowToMeal) {
+      handleAddFood(created, created.defaultServingGrams || 100, selectedMealType);
+    } else {
+      showToast(`Guardado en Propios: ${created.name}`);
     }
-    if (!canUseAi) {
-      setNlFeedback({
-        tone: "error",
-        text: "Has alcanzado el límite de 5 análisis gratuitos este mes. Activa PRO en Cuenta.",
-      });
-      return;
-    }
-
-    setNlLoading(true);
-    setNlFeedback(null);
-    try {
-      const res = await fetch("/api/ai/analyze-dish", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "natural_language",
-          text,
-          mealType: selectedMealType,
-        }),
-      });
-      const raw = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setNlFeedback({
-          tone: "error",
-          text:
-            raw.error ||
-            "No pudimos analizar esa comida ahora. Inténtalo de nuevo.",
-        });
-        return;
-      }
-
-      const { items, totalCalories } = extractAiItemsFromResponse(raw, text);
-      if (items.length === 0) {
-        setNlFeedback({
-          tone: "error",
-          text: "La IA no pudo identificar alimentos concretos. Prueba indicando cantidades (ej. «150g pollo con arroz»).",
-        });
-        return;
-      }
-
-      for (const item of items) {
-        addMealEntry(
-          {
-            date: selectedDate,
-            mealType: selectedMealType,
-            name: item.name,
-            grams: item.grams,
-            calories: item.calories,
-            protein: item.protein,
-            carbs: item.carbs,
-            fat: item.fat,
-            fiber: item.fiber,
-            source: "ai",
-          },
-          selectedDate
-        );
-      }
-
-      incrementAiUsage();
-      setAddedCount((c) => c + items.length);
-      setNlText("");
-      setNlFeedback({
-        tone: "success",
-        text: `¡Añadido a ${MEAL_LABELS[selectedMealType]}! ${items.length} ${items.length === 1 ? "alimento" : "alimentos"} (+${totalCalories} kcal).`,
-      });
-    } catch {
-      setNlFeedback({
-        tone: "error",
-        text: "Error de conexión al analizar con IA. Comprueba tu conexión e inténtalo de nuevo.",
-      });
-    } finally {
-      setNlLoading(false);
-    }
-  };
-
-  const handleExportBackup = () => {
-    const json = exportBackupJson();
-    const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `nutrievolution-backup-${formatDateKey(new Date())}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast("Copia de seguridad JSON descargada.");
-  };
-
-  const handleImportBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    const text = await file.text();
-    const res = importBackupJson(text);
-    showToast(
-      res.ok
-        ? "Copia de seguridad restaurada correctamente."
-        : res.error || "Archivo no válido."
-    );
   };
 
   return (
     <AppShell
       activeTab="alimentos"
       pageTitle="Añadir comida"
-      pageSubtitle="Base de 285+ alimentos españoles, escáner EAN y recetas"
+      pageSubtitle="Base española, catálogo online, escáner y alimentos propios"
     >
       {toast && (
         <div
@@ -242,9 +130,39 @@ function AlimentosContent() {
         </div>
       )}
 
-      <div className="space-y-6">
-        {/* Cabecera fotográfica */}
-        <section className="animate-fade-up relative overflow-hidden rounded-[28px] bg-[#00291B] text-white shadow-xl">
+      <div className="space-y-3 md:space-y-5">
+        {/* Encabezado ultracompacto de 1 línea en móvil (< md) */}
+        <div className="flex items-center justify-between gap-2 md:hidden">
+          <Link
+            href="/diario"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-white px-3 text-xs font-bold text-[#005036]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Diario</span>
+          </Link>
+
+          <p className="text-sm font-bold text-[var(--on-surface)]">
+            Añadir a{" "}
+            <span className="text-[#005036]">
+              {MEAL_LABELS[selectedMealType]}
+            </span>
+          </p>
+
+          {addedCount > 0 ? (
+            <Link
+              href="/diario"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#005036] px-3 text-xs font-bold text-white"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>+{addedCount}</span>
+            </Link>
+          ) : (
+            <span className="w-12" />
+          )}
+        </div>
+
+        {/* Banner fotográfico solo visible en escritorio (md:+) */}
+        <section className="animate-fade-up relative hidden overflow-hidden rounded-[26px] bg-[#00291B] text-white shadow-xl md:block">
           <img
             src="/images/dish-chicken-med.png"
             alt="Alimentos frescos mediterráneos"
@@ -253,31 +171,27 @@ function AlimentosContent() {
           <div className="hero-scrim absolute inset-0" />
           <BotanicalCornerOrnament className="pointer-events-none absolute right-0 top-0 h-40 w-40 text-white/15" />
 
-          <div className="relative z-10 flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-end sm:p-8">
-            <div className="space-y-2.5">
+          <div className="relative z-10 flex items-end justify-between gap-4 p-7">
+            <div className="space-y-2">
               <Link
                 href="/diario"
-                className="glass-dark inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 text-sm font-semibold text-emerald-100 transition-colors hover:bg-white/20"
+                className="glass-dark inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-sm font-semibold text-emerald-100 transition-colors hover:bg-white/20"
               >
                 <ArrowLeft className="h-4 w-4" />
                 <span>Volver al Diario</span>
               </Link>
-              <h2 className="font-display text-[30px] font-semibold leading-tight sm:text-[38px]">
+              <h2 className="font-display text-[34px] font-semibold leading-tight">
                 Añade alimentos a{" "}
                 <span className="italic text-[#C8E7D4]">
                   {MEAL_LABELS[selectedMealType]}
                 </span>
               </h2>
-              <p className="text-sm text-emerald-100/90 sm:text-base">
-                Sigue los 3 pasos: elige comida, busca local u online (o escribe
-                con IA) e indica la cantidad.
-              </p>
             </div>
 
             {addedCount > 0 && (
               <Link
                 href="/diario"
-                className="inline-flex min-h-[46px] shrink-0 items-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-[#003825] shadow-md hover:bg-[#E6F4EC]"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-[#003825] shadow-md hover:bg-[#E6F4EC]"
               >
                 <CheckCircle2 className="h-4 w-4 text-[#005036]" />
                 <span>Ver {addedCount} añadidos en el Diario</span>
@@ -286,135 +200,61 @@ function AlimentosContent() {
           </div>
         </section>
 
-        {/* Entrada rápida IA en lenguaje natural */}
-        <section className="animate-fade-up-delay-1 rounded-[24px] border-2 border-[#005036]/20 bg-[#E6F4EC]/55 p-5 shadow-botanical sm:p-6">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#005036] sm:text-sm">
-            <Sparkles className="h-4 w-4" />
-            <span>¿Prefieres escribirlo con tus palabras? (IA rápida)</span>
-          </div>
-          <p className="mt-1 text-sm text-[var(--on-surface-variant)]">
-            Describe tu comida y la IA calculará los ingredientes, gramos y
-            calorías automáticamente.
-          </p>
-
-          <form
-            onSubmit={(e) => void handleNaturalLanguageSubmit(e)}
-            className="mt-3.5 flex flex-col gap-2.5 sm:flex-row"
-          >
-            <input
-              ref={nlInputRef}
-              type="text"
-              value={nlText}
-              onChange={(e) => {
-                setNlText(e.target.value);
-                if (nlFeedback?.tone === "error") setNlFeedback(null);
-              }}
-              placeholder="Ej: 2 tostadas con tomate, aceite de oliva y 1 café con leche"
-              className="min-h-[50px] flex-1 rounded-2xl border-2 border-[#005036]/30 bg-white px-4 text-base font-medium text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:border-[#005036] focus:outline-none focus:ring-4 focus:ring-[#005036]/10"
-            />
-            <button
-              type="submit"
-              disabled={nlLoading}
-              className="inline-flex min-h-[50px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#005036] px-6 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#186A4B] disabled:opacity-60"
-            >
-              {nlLoading ? (
-                <>
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  <span>Analizando...</span>
-                </>
-              ) : (
-                <>
-                  <Send className="h-4 w-4" />
-                  <span>Añadir con IA</span>
-                </>
-              )}
-            </button>
-          </form>
-
-          {nlFeedback && (
-            <div
-              role="status"
-              className={`mt-3 flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold ${
-                nlFeedback.tone === "success"
-                  ? "border-[#005036]/30 bg-[#E6F4EC] text-[#003825]"
-                  : "border-[#BA1A1A]/30 bg-[#FFDAD6] text-[#93000A]"
-              }`}
-            >
-              {nlFeedback.tone === "success" ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#005036]" />
-              ) : (
-                <AlertCircle className="h-4 w-4 shrink-0 text-[#BA1A1A]" />
-              )}
-              <span>{nlFeedback.text}</span>
-            </div>
-          )}
-        </section>
-
-        {/* Base de Alimentos completa en 3 pasos + Open Food Facts + Escáner + Mis Recetas */}
-        <div className="animate-fade-up-delay-2">
-          <FoodDatabaseSection
-            dailyLogs={dailyLogs}
-            customFoods={customFoods}
-            favoriteFoodIds={favoriteFoodIds}
-            savedRecipes={savedRecipes}
-            selectedMealType={selectedMealType}
-            onChangeMealType={setSelectedMealType}
-            onAddFood={handleAddFood}
-            onToggleFavorite={toggleFavoriteFood}
-            onOpenScanner={() => setScannerOpen(true)}
-            onLogRecipe={(recipeId, mealType) => {
-              logRecipeToDay(recipeId, mealType, selectedDate);
-              setAddedCount((c) => c + 1);
-              showToast(`Receta añadida a ${MEAL_LABELS[mealType]}.`);
-            }}
-            onDeleteRecipe={(recipeId) => {
-              deleteRecipe(recipeId);
-              showToast("Receta eliminada.");
-            }}
-          />
-        </div>
-
-        {/* Copia de seguridad y restauración JSON */}
-        <section className="animate-fade-up-delay-3 rounded-[24px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-5 shadow-botanical sm:p-6">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <h3 className="font-display text-xl font-semibold text-[var(--on-surface)]">
-                Copia de seguridad y restauración
-              </h3>
-              <p className="mt-0.5 text-sm text-[var(--on-surface-variant)]">
-                Exporta o restaura tu diario completo, recetas, metas y fotos en
-                formato JSON.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2.5">
-              <button
-                type="button"
-                onClick={handleExportBackup}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-4 text-sm font-semibold text-[var(--on-surface)] hover:border-[#005036]"
-              >
-                <Download className="h-4 w-4 text-[#005036]" />
-                <span>Exportar JSON</span>
-              </button>
-
-              <input
-                ref={backupInputRef}
-                type="file"
-                accept="application/json,.json"
-                onChange={(e) => void handleImportBackup(e)}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => backupInputRef.current?.click()}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-[var(--outline-variant)] bg-white px-4 text-sm font-semibold text-[var(--on-surface)] hover:border-[#005036]"
-              >
-                <Upload className="h-4 w-4 text-[#005036]" />
-                <span>Restaurar JSON</span>
-              </button>
-            </div>
-          </div>
-        </section>
+        {/* Buscador compacto + filtros + listado inmediato */}
+        <FoodDatabaseSection
+          dailyLogs={dailyLogs}
+          customFoods={customFoods}
+          favoriteFoodIds={favoriteFoodIds}
+          savedRecipes={savedRecipes}
+          selectedMealType={selectedMealType}
+          canUseAi={canUseAi}
+          onChangeMealType={setSelectedMealType}
+          onAddFood={handleAddFood}
+          onAddAiItems={(items, mealType) => {
+            for (const item of items) {
+              addMealEntry(
+                {
+                  date: selectedDate,
+                  mealType,
+                  name: item.name,
+                  grams: item.grams,
+                  calories: item.calories,
+                  protein: item.protein,
+                  carbs: item.carbs,
+                  fat: item.fat,
+                  fiber: item.fiber,
+                  source: "ai",
+                },
+                selectedDate
+              );
+            }
+            incrementAiUsage();
+            setAddedCount((c) => c + items.length);
+            showToast(
+              `IA añadió ${items.length} ${items.length === 1 ? "alimento" : "alimentos"} a ${MEAL_LABELS[mealType]}.`
+            );
+          }}
+          onToggleFavorite={toggleFavoriteFood}
+          onOpenScanner={() => setScannerOpen(true)}
+          onOpenCustomFoodModal={() => setCustomFoodOpen(true)}
+          onRemoveCustomFood={
+            removeCustomFood
+              ? (foodId) => {
+                  removeCustomFood(foodId);
+                  showToast("Alimento propio eliminado.");
+                }
+              : undefined
+          }
+          onLogRecipe={(recipeId, mealType) => {
+            logRecipeToDay(recipeId, mealType, selectedDate);
+            setAddedCount((c) => c + 1);
+            showToast(`Receta añadida a ${MEAL_LABELS[mealType]}.`);
+          }}
+          onDeleteRecipe={(recipeId) => {
+            deleteRecipe(recipeId);
+            showToast("Receta eliminada.");
+          }}
+        />
       </div>
 
       <BarcodeScannerModal
@@ -423,6 +263,13 @@ function AlimentosContent() {
         onSelectFood={(food, grams) =>
           handleAddFood(food, grams, selectedMealType)
         }
+      />
+
+      <CustomFoodModal
+        open={customFoodOpen}
+        onClose={() => setCustomFoodOpen(false)}
+        selectedMealType={selectedMealType}
+        onCreateCustomFood={handleCreateCustomFood}
       />
     </AppShell>
   );

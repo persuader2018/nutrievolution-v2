@@ -511,6 +511,7 @@ export interface NutritionStoreContextValue {
   hydrated: boolean;
   isCloudConnected: boolean;
   cloudUserEmail: string | null;
+  cloudUserId: string | null;
   selectedDate: string;
   setSelectedDate: (date: string) => void;
 
@@ -534,6 +535,21 @@ export interface NutritionStoreContextValue {
   ) => void;
   updateGoals: (goals: Partial<MetabolicGoals>) => void;
   updateSubscription: (patch: Partial<SubscriptionPlan>) => void;
+  activateProSubscription: (info?: {
+    customerId?: string;
+    status?: "active" | "trialing";
+    testMode?: boolean;
+  }) => void;
+  refreshSubscriptionStatus: (
+    email?: string,
+    userId?: string
+  ) => Promise<{
+    active: boolean;
+    tier: "pro" | "free";
+    status?: string;
+    customerId?: string;
+    testMode?: boolean;
+  }>;
   incrementAiUsage: () => void;
 
   getDailyLog: (date?: string) => DailyLog;
@@ -568,6 +584,7 @@ export interface NutritionStoreContextValue {
   ) => void;
 
   addCustomFood: (food: Omit<FoodItem, "id" | "isCustom">) => FoodItem;
+  removeCustomFood: (id: string) => void;
   toggleFavoriteFood: (foodId: string) => void;
 
   loadSampleData: () => void;
@@ -585,6 +602,7 @@ export function NutritionProvider({
 }) {
   const [hydrated, setHydrated] = useState(false);
   const [cloudUserEmail, setCloudUserEmail] = useState<string | null>(null);
+  const [cloudUserId, setCloudUserId] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(() =>
     formatDateKey(new Date())
   );
@@ -659,8 +677,9 @@ export function NutritionProvider({
       supabase.auth
         .getSession()
         .then(({ data }) => {
-          if (active && data.session?.user?.email) {
-            setCloudUserEmail(data.session.user.email);
+          if (active && data.session?.user) {
+            setCloudUserEmail(data.session.user.email ?? null);
+            setCloudUserId(data.session.user.id ?? null);
           }
         })
         .catch(() => {});
@@ -670,6 +689,7 @@ export function NutritionProvider({
       } = supabase.auth.onAuthStateChange((_event, session) => {
         if (active) {
           setCloudUserEmail(session?.user?.email ?? null);
+          setCloudUserId(session?.user?.id ?? null);
         }
       });
 
@@ -747,6 +767,129 @@ export function NutritionProvider({
   const updateSubscription = useCallback((patch: Partial<SubscriptionPlan>) => {
     setSubscription((prev) => ({ ...prev, ...patch }));
   }, []);
+
+  const activateProSubscription = useCallback(
+    (info?: {
+      customerId?: string;
+      status?: "active" | "trialing";
+      testMode?: boolean;
+    }) => {
+      setSubscription((prev) => {
+        const next: SubscriptionPlan = {
+          ...prev,
+          tier: "pro",
+          status: info?.status ?? "active",
+          provider: "stripe",
+          interval: prev.interval ?? "monthly",
+          ...(info?.customerId ? { stripeCustomerId: info.customerId } : {}),
+          ...(info?.testMode !== undefined ? { testMode: info.testMode } : {}),
+        };
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY_META);
+          const parsed = raw ? (JSON.parse(raw) as Partial<PersistedMeta>) : {};
+          window.localStorage.setItem(
+            STORAGE_KEY_META,
+            JSON.stringify({ ...parsed, subscription: next })
+          );
+        } catch {
+          // ignorar
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  const refreshSubscriptionStatus = useCallback(
+    async (email?: string, userId?: string) => {
+      const targetEmail = (email ?? cloudUserEmail ?? profile.email ?? "").trim();
+      const targetUserId = (userId ?? cloudUserId ?? "").trim();
+      if (!targetEmail && !targetUserId) {
+        return {
+          active: subscription.tier === "pro" && subscription.status === "active",
+          tier: subscription.tier,
+          status: subscription.status,
+          customerId: subscription.stripeCustomerId,
+          testMode: subscription.testMode,
+        };
+      }
+
+      try {
+        const params = new URLSearchParams();
+        if (targetEmail) params.set("email", targetEmail);
+        if (targetUserId) params.set("userId", targetUserId);
+        const res = await fetch(`/api/billing/status?${params.toString()}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) {
+          return {
+            active: subscription.tier === "pro" && subscription.status === "active",
+            tier: subscription.tier,
+            status: subscription.status,
+            customerId: subscription.stripeCustomerId,
+            testMode: subscription.testMode,
+          };
+        }
+        const data = (await res.json()) as {
+          active?: boolean;
+          tier?: "pro" | "free";
+          status?: "active" | "trialing" | "past_due" | "canceled" | "inactive";
+          customerId?: string;
+          testMode?: boolean;
+        };
+
+        if (data.active) {
+          const proStatus = data.status === "trialing" ? "trialing" : "active";
+          activateProSubscription({
+            customerId: data.customerId,
+            status: proStatus,
+            testMode: data.testMode,
+          });
+          return {
+            active: true,
+            tier: "pro" as const,
+            status: proStatus,
+            customerId: data.customerId,
+            testMode: data.testMode,
+          };
+        }
+
+        return {
+          active: false,
+          tier: "free" as const,
+          status: data.status ?? "inactive",
+          customerId: data.customerId,
+          testMode: data.testMode,
+        };
+      } catch {
+        return {
+          active: subscription.tier === "pro" && subscription.status === "active",
+          tier: subscription.tier,
+          status: subscription.status,
+          customerId: subscription.stripeCustomerId,
+          testMode: subscription.testMode,
+        };
+      }
+    },
+    [
+      cloudUserEmail,
+      cloudUserId,
+      profile.email,
+      subscription.tier,
+      subscription.status,
+      subscription.stripeCustomerId,
+      subscription.testMode,
+      activateProSubscription,
+    ]
+  );
+
+  // Auto-sincronizar estado PRO cuando el usuario inicia sesión con Supabase
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!cloudUserEmail && !cloudUserId) return;
+    void refreshSubscriptionStatus(cloudUserEmail ?? undefined, cloudUserId ?? undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, cloudUserEmail, cloudUserId]);
 
   const incrementAiUsage = useCallback(() => {
     const currentMonth = getCurrentMonthKey();
@@ -983,13 +1126,18 @@ export function NutritionProvider({
         ...food,
         id: generateId("food"),
         isCustom: true,
-        source: "user",
+        source: food.source ?? "custom",
       };
       setCustomFoods((prev) => [created, ...prev]);
       return created;
     },
     []
   );
+
+  const removeCustomFood = useCallback((id: string) => {
+    setCustomFoods((prev) => prev.filter((f) => f.id !== id));
+    setFavoriteFoodIds((prev) => prev.filter((fid) => fid !== id));
+  }, []);
 
   const toggleFavoriteFood = useCallback((foodId: string) => {
     setFavoriteFoodIds((prev) =>
@@ -1108,6 +1256,7 @@ export function NutritionProvider({
       hydrated,
       isCloudConnected: isSupabaseConfigured() && Boolean(cloudUserEmail),
       cloudUserEmail,
+      cloudUserId,
       selectedDate,
       setSelectedDate,
       profile,
@@ -1125,6 +1274,8 @@ export function NutritionProvider({
       updateProfile,
       updateGoals,
       updateSubscription,
+      activateProSubscription,
+      refreshSubscriptionStatus,
       incrementAiUsage,
       getDailyLog,
       addMealEntry,
@@ -1139,6 +1290,7 @@ export function NutritionProvider({
       deleteRecipe,
       logRecipeToDay,
       addCustomFood,
+      removeCustomFood,
       toggleFavoriteFood,
       loadSampleData,
       exportBackupJson,
@@ -1148,6 +1300,7 @@ export function NutritionProvider({
     [
       hydrated,
       cloudUserEmail,
+      cloudUserId,
       selectedDate,
       profile,
       goals,
@@ -1164,6 +1317,8 @@ export function NutritionProvider({
       updateProfile,
       updateGoals,
       updateSubscription,
+      activateProSubscription,
+      refreshSubscriptionStatus,
       incrementAiUsage,
       getDailyLog,
       addMealEntry,
@@ -1178,6 +1333,7 @@ export function NutritionProvider({
       deleteRecipe,
       logRecipeToDay,
       addCustomFood,
+      removeCustomFood,
       toggleFavoriteFood,
       loadSampleData,
       exportBackupJson,

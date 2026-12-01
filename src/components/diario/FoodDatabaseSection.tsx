@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   Search,
   Globe,
@@ -11,12 +11,14 @@ import {
   Trash2,
   Loader2,
   UtensilsCrossed,
-  Scale,
+  Sparkles,
+  Send,
   CheckCircle2,
+  AlertCircle,
+  PlusCircle,
 } from "lucide-react";
 import type {
   DailyLog,
-  FoodCategory,
   FoodItem,
   MealType,
   SavedRecipe,
@@ -28,32 +30,17 @@ import {
   normalizeSearchText,
 } from "@/data/spanish-foods";
 import { calculateMacrosForGrams } from "@/lib/metabolic";
+import { extractAiItemsFromResponse } from "@/components/diario/naturalLanguageHelper";
 
 type DisplayFoodItem = FoodItem & { imageUrl?: string };
 
-type CategoryFilter =
-  | "recientes"
-  | "todos"
-  | "frutas"
-  | "verduras"
-  | "carnes"
-  | "pescados"
-  | "huevos_lacteos"
-  | "legumbres_cereales"
-  | "grasas_supl"
-  | "platos_preparados";
+type QuickFilter = "todos" | "favoritos" | "recientes" | "propios";
 
-const CATEGORY_CHIPS: Array<{ id: CategoryFilter; label: string }> = [
-  { id: "recientes", label: "Recientes" },
+const QUICK_FILTERS: Array<{ id: QuickFilter; label: string }> = [
   { id: "todos", label: "Todos" },
-  { id: "frutas", label: "Frutas" },
-  { id: "verduras", label: "Verduras" },
-  { id: "carnes", label: "Carnes" },
-  { id: "pescados", label: "Pescados" },
-  { id: "huevos_lacteos", label: "Huevos/Lácteos" },
-  { id: "legumbres_cereales", label: "Legumbres/Cereales" },
-  { id: "grasas_supl", label: "Grasas/Supl" },
-  { id: "platos_preparados", label: "Platos Preparados" },
+  { id: "favoritos", label: "Favoritos" },
+  { id: "recientes", label: "Recientes" },
+  { id: "propios", label: "Propios" },
 ];
 
 const MEAL_OPTIONS: Array<{ value: MealType; label: string }> = [
@@ -123,10 +110,6 @@ function simplifySearchQuery(rawQuery: string): string | null {
   return reduced;
 }
 
-/**
- * Normaliza un producto de Open Food Facts directamente en el navegador
- * estrictamente a valores por 100g, conservando nombre completo, marca completa y foto.
- */
 function normalizeBrowserOffProduct(
   pr: RawBrowserOffProduct
 ): DisplayFoodItem | null {
@@ -262,7 +245,6 @@ async function runOnlineLookupAttempt(
   const encoded = encodeURIComponent(term);
   let localItems: DisplayFoodItem[] = [];
 
-  // 1. Intento vía servidor Next.js
   onStatus("Buscando productos online...");
   try {
     const controller = new AbortController();
@@ -275,7 +257,6 @@ async function runOnlineLookupAttempt(
     if (res.ok) {
       const data = (await res.json()) as {
         results?: DisplayFoodItem[];
-        onlineCount?: number;
       };
       if (Array.isArray(data.results)) {
         const onlineOnly = data.results.filter(
@@ -291,7 +272,6 @@ async function runOnlineLookupAttempt(
     // Reintento silencioso en navegador
   }
 
-  // 2. Directo en navegador: es.openfoodfacts.org (hasta 2 intentos con pausa breve)
   onStatus("Conectando con catálogo...");
   const esUrl = `https://es.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24`;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -302,7 +282,6 @@ async function runOnlineLookupAttempt(
     if (attempt === 0) await waitMs(450);
   }
 
-  // 3. Directo en navegador: world.openfoodfacts.org/cgi/search.pl
   onStatus("Ampliando búsqueda...");
   const worldCgiUrl = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24`;
   const worldCgiFound = await fetchSingleBrowserEndpoint(worldCgiUrl, 7500);
@@ -310,7 +289,6 @@ async function runOnlineLookupAttempt(
     return { onlineItems: worldCgiFound, localItems };
   }
 
-  // 4. Directo en navegador: world.openfoodfacts.org/api/v2/search
   const worldV2Url = `https://world.openfoodfacts.org/api/v2/search?search_terms=${encoded}&page_size=24`;
   const worldV2Found = await fetchSingleBrowserEndpoint(worldV2Url, 7500);
   if (worldV2Found.length > 0) {
@@ -326,10 +304,25 @@ interface FoodDatabaseSectionProps {
   favoriteFoodIds: string[];
   savedRecipes: SavedRecipe[];
   selectedMealType: MealType;
+  canUseAi?: boolean;
   onChangeMealType: (meal: MealType) => void;
   onAddFood: (food: FoodItem, grams: number, mealType: MealType) => void;
+  onAddAiItems?: (
+    items: Array<{
+      name: string;
+      grams: number;
+      calories: number;
+      protein: number;
+      carbs: number;
+      fat: number;
+      fiber?: number;
+    }>,
+    mealType: MealType
+  ) => void;
   onToggleFavorite: (foodId: string) => void;
   onOpenScanner: () => void;
+  onOpenCustomFoodModal: () => void;
+  onRemoveCustomFood?: (foodId: string) => void;
   onLogRecipe: (recipeId: string, mealType: MealType) => void;
   onDeleteRecipe: (recipeId: string) => void;
 }
@@ -340,20 +333,33 @@ export default function FoodDatabaseSection({
   favoriteFoodIds,
   savedRecipes,
   selectedMealType,
+  canUseAi = true,
   onChangeMealType,
   onAddFood,
+  onAddAiItems,
   onToggleFavorite,
   onOpenScanner,
+  onOpenCustomFoodModal,
+  onRemoveCustomFood,
   onLogRecipe,
   onDeleteRecipe,
 }: FoodDatabaseSectionProps) {
   const [subTab, setSubTab] = useState<"foods" | "recipes">("foods");
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<CategoryFilter>("todos");
-  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [quickFilter, setQuickFilter] = useState<QuickFilter>("todos");
   const [measureMode, setMeasureMode] = useState<"grams" | "units">("grams");
   const [gramsInput, setGramsInput] = useState("100");
   const [unitsInput, setUnitsInput] = useState("1");
+
+  // Toggle IA compacto (oculto por defecto para que búsqueda + resultados quepan en la misma pantalla en móvil)
+  const [showAiBar, setShowAiBar] = useState(false);
+  const [nlText, setNlText] = useState("");
+  const [nlLoading, setNlLoading] = useState(false);
+  const [nlFeedback, setNlFeedback] = useState<{
+    tone: "success" | "error";
+    text: string;
+  } | null>(null);
+  const nlInputRef = useRef<HTMLInputElement | null>(null);
 
   const [onlineResults, setOnlineResults] = useState<DisplayFoodItem[] | null>(
     null
@@ -362,6 +368,11 @@ export default function FoodDatabaseSection({
   const [onlineMsg, setOnlineMsg] = useState<string | null>(null);
   const [onlineMsgTone, setOnlineMsgTone] = useState<"info" | "success">(
     "info"
+  );
+
+  const customFoodIds = useMemo(
+    () => new Set(customFoods.map((f) => f.id)),
+    [customFoods]
   );
 
   const allLocalFoods = useMemo<DisplayFoodItem[]>(
@@ -392,35 +403,28 @@ export default function FoodDatabaseSection({
     const qNorm = normalizeSearchText(query);
     const tokens = qNorm ? qNorm.split(/\s+/).filter(Boolean) : [];
 
-    let pool = allLocalFoods;
-    if (onlyFavorites) {
-      pool = pool.filter((f) => favoriteFoodIds.includes(f.id));
-    }
+    let pool: DisplayFoodItem[] = allLocalFoods;
 
-    if (category === "recientes" && tokens.length === 0) {
+    if (quickFilter === "propios") {
+      pool = customFoods;
+    } else if (quickFilter === "favoritos") {
+      pool = allLocalFoods.filter((f) => favoriteFoodIds.includes(f.id));
+    } else if (quickFilter === "recientes" && tokens.length === 0) {
       if (recentFoodIds.length > 0) {
-        const map = new Map(pool.map((f) => [f.id, f]));
+        const map = new Map(allLocalFoods.map((f) => [f.id, f]));
         const recentItems = recentFoodIds
           .map((id) => map.get(id))
           .filter((item): item is DisplayFoodItem => Boolean(item));
         if (recentItems.length > 0) return recentItems.slice(0, 30);
       }
-      return pool.slice(0, 20);
+      return allLocalFoods.slice(0, 20);
     }
 
-    const matchesCategory = (itemCat: FoodCategory): boolean => {
-      if (category === "todos" || category === "recientes") return true;
-      if (category === "grasas_supl") {
-        return (
-          itemCat === "grasas_frutos_secos" || itemCat === "suplementos"
-        );
-      }
-      return itemCat === category;
-    };
+    if (tokens.length === 0) {
+      return pool.slice(0, 40);
+    }
 
     const filtered = pool.filter((item) => {
-      if (!matchesCategory(item.category)) return false;
-      if (tokens.length === 0) return true;
       const tags = SPANISH_FOOD_TAGS[item.id]?.join(" ") ?? "";
       const haystack = normalizeSearchText(
         `${item.name} ${item.brand ?? ""} ${FOOD_CATEGORY_LABELS[item.category] ?? ""} ${tags} ${item.barcode ?? ""}`
@@ -431,37 +435,35 @@ export default function FoodDatabaseSection({
     return filtered.slice(0, 40);
   }, [
     allLocalFoods,
-    category,
+    customFoods,
     favoriteFoodIds,
-    onlyFavorites,
     onlineResults,
     query,
+    quickFilter,
     recentFoodIds,
   ]);
 
-  // Búsqueda online persistente y silenciosa: reintenta y simplifica consulta sin mostrar errores
   const handleOnlineSearch = async () => {
     const clean = query.trim();
     if (clean.length < 2) {
       setOnlineMsgTone("info");
       setOnlineMsg(
-        "Escribe al menos 2 letras en el buscador (ej. «yogur Hacendado» o «pan bimbo»)."
+        "Escribe al menos 2 letras (ej. «yogur Hacendado») para buscar online."
       );
       return;
     }
 
+    setSubTab("foods");
     setOnlineLoading(true);
     setOnlineMsgTone("info");
     setOnlineMsg("Buscando productos online...");
 
     try {
-      // Intento completo con la consulta exacta
       let { onlineItems, localItems } = await runOnlineLookupAttempt(
         clean,
         (status) => setOnlineMsg(status)
       );
 
-      // Si devuelve 0 y tiene varias palabras, simplifica automáticamente la consulta e itera
       if (onlineItems.length === 0) {
         const simplified = simplifySearchQuery(clean);
         if (simplified && simplified.length >= 2) {
@@ -481,24 +483,85 @@ export default function FoodDatabaseSection({
       if (onlineItems.length > 0) {
         setOnlineResults([...onlineItems, ...localItems]);
         setOnlineMsgTone("success");
-        setOnlineMsg(
-          `Encontrados ${onlineItems.length} productos online (valores por 100g).`
-        );
+        setOnlineMsg(`${onlineItems.length} productos online (por 100g).`);
       } else {
         setOnlineResults(null);
         setOnlineMsgTone("info");
         setOnlineMsg(
-          "Mostrando coincidencias de nuestra base española. Prueba otra palabra clave o escanea el código de barras."
+          "Mostrando nuestra base española. Prueba otra palabra o escanea el código."
         );
       }
     } catch {
       setOnlineResults(null);
       setOnlineMsgTone("info");
-      setOnlineMsg(
-        "Mostrando resultados de nuestra base española local."
-      );
+      setOnlineMsg("Mostrando nuestra base española local.");
     } finally {
       setOnlineLoading(false);
+    }
+  };
+
+  const handleNaturalLanguageSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = nlText.trim();
+    if (text.length < 2) {
+      setNlFeedback({
+        tone: "error",
+        text: "Escribe qué has comido (ej. «2 tostadas con tomate y café»).",
+      });
+      nlInputRef.current?.focus();
+      return;
+    }
+    if (!canUseAi) {
+      setNlFeedback({
+        tone: "error",
+        text: "Has alcanzado los 5 análisis gratis este mes. Activa PRO en Cuenta.",
+      });
+      return;
+    }
+
+    setNlLoading(true);
+    setNlFeedback(null);
+    try {
+      const res = await fetch("/api/ai/analyze-dish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "natural_language",
+          text,
+          mealType: selectedMealType,
+        }),
+      });
+      const raw = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setNlFeedback({
+          tone: "error",
+          text: raw.error || "No pudimos analizar esa comida ahora.",
+        });
+        return;
+      }
+
+      const { items, totalCalories } = extractAiItemsFromResponse(raw, text);
+      if (items.length === 0) {
+        setNlFeedback({
+          tone: "error",
+          text: "No se detectaron alimentos concretos. Prueba indicando cantidades.",
+        });
+        return;
+      }
+
+      onAddAiItems?.(items, selectedMealType);
+      setNlText("");
+      setNlFeedback({
+        tone: "success",
+        text: `¡Añadido! ${items.length} ${items.length === 1 ? "alimento" : "alimentos"} (+${totalCalories} kcal).`,
+      });
+    } catch {
+      setNlFeedback({
+        tone: "error",
+        text: "Error de conexión con IA. Inténtalo de nuevo.",
+      });
+    } finally {
+      setNlLoading(false);
     }
   };
 
@@ -511,52 +574,11 @@ export default function FoodDatabaseSection({
   };
 
   return (
-    <section className="space-y-5">
-      {/* PASO 1: ELIGE LA COMIDA + CONMUTADOR ALIMENTOS / MIS RECETAS */}
-      <div className="rounded-[24px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-5 shadow-botanical sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#005036] font-mono text-sm font-bold text-white">
-              1
-            </span>
-            <div>
-              <h3 className="font-display text-xl font-semibold text-[var(--on-surface)]">
-                Elige la comida del día
-              </h3>
-              <p className="text-sm text-[var(--on-surface-variant)]">
-                Todo lo que añadas irá directo a esta toma
-              </p>
-            </div>
-          </div>
-
-          <div className="inline-flex rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-1">
-            <button
-              type="button"
-              onClick={() => setSubTab("foods")}
-              className={`min-h-[42px] rounded-lg px-4 text-sm font-semibold transition-colors ${
-                subTab === "foods"
-                  ? "bg-[#005036] text-white shadow-xs"
-                  : "text-[var(--on-surface-variant)] hover:text-[var(--on-surface)]"
-              }`}
-            >
-              Base de Alimentos
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubTab("recipes")}
-              className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-lg px-4 text-sm font-semibold transition-colors ${
-                subTab === "recipes"
-                  ? "bg-[#005036] text-white shadow-xs"
-                  : "text-[var(--on-surface-variant)] hover:text-[var(--on-surface)]"
-              }`}
-            >
-              <Bookmark className="h-4 w-4" />
-              Mis Recetas ({savedRecipes.length})
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+    <section className="space-y-3">
+      {/* BLOQUE COMPACTO SUPERIOR (STICKY): TOMA + BUSCADOR + ACCIONES + CANTIDAD + 4 FILTROS */}
+      <div className="sticky top-[56px] z-10 space-y-2.5 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]/96 p-3 shadow-md backdrop-blur-md sm:top-[68px] sm:p-4">
+        {/* Fila 1: Selector compacto de toma en 1 fila + Recetas */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           {MEAL_OPTIONS.map((opt) => {
             const active = selectedMealType === opt.value;
             return (
@@ -564,374 +586,430 @@ export default function FoodDatabaseSection({
                 key={opt.value}
                 type="button"
                 onClick={() => onChangeMealType(opt.value)}
-                className={`min-h-[48px] rounded-2xl border-2 px-4 text-base font-semibold transition-all ${
+                className={`min-h-[38px] shrink-0 rounded-full border px-3 text-xs font-bold transition-colors sm:px-3.5 sm:text-sm ${
                   active
-                    ? "border-[#005036] bg-[#E6F4EC] text-[#003825] shadow-xs"
-                    : "border-[var(--outline-variant)] bg-white text-[var(--on-surface-variant)] hover:border-[#005036]/40 hover:bg-[var(--surface-container-low)]"
+                    ? "border-[#005036] bg-[#005036] text-white"
+                    : "border-[var(--outline-variant)] bg-white text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]"
                 }`}
               >
                 {opt.label}
               </button>
             );
           })}
+
+          <button
+            type="button"
+            onClick={() =>
+              setSubTab((t) => (t === "foods" ? "recipes" : "foods"))
+            }
+            className={`ml-auto inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-bold transition-colors sm:text-sm ${
+              subTab === "recipes"
+                ? "border-[#B45309] bg-[#FEF3C7] text-[#78350F]"
+                : "border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)]"
+            }`}
+          >
+            <Bookmark className="h-3.5 w-3.5" />
+            <span>Recetas ({savedRecipes.length})</span>
+          </button>
         </div>
-      </div>
 
-      {subTab === "foods" ? (
-        <>
-          {/* PASO 2: BUSCA UN ALIMENTO LOCAL, ONLINE O ESCANEA CÓDIGO */}
-          <div className="rounded-[24px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-5 shadow-botanical sm:p-6">
-            <div className="flex items-center gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#005036] font-mono text-sm font-bold text-white">
-                2
-              </span>
-              <div>
-                <h3 className="font-display text-xl font-semibold text-[var(--on-surface)]">
-                  Busca un alimento o escanea su envase
-                </h3>
-                <p className="text-sm text-[var(--on-surface-variant)]">
-                  Escribe el nombre o marca y busca al instante o en el catálogo
-                  online
-                </p>
-              </div>
-            </div>
+        {/* Fila 2: Barra de búsqueda + botones Online, Escáner y toggle IA */}
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#005036]" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setSubTab("foods");
+                if (onlineResults !== null) {
+                  setOnlineResults(null);
+                  setOnlineMsg(null);
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && query.trim().length >= 2) {
+                  e.preventDefault();
+                  void handleOnlineSearch();
+                }
+              }}
+              placeholder="Buscar alimento o marca..."
+              className="min-h-[44px] w-full rounded-xl border-2 border-[#005036]/30 bg-white pl-9 pr-3 text-base text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:border-[#005036] focus:outline-none focus:ring-2 focus:ring-[#005036]/15"
+            />
+          </div>
 
-            <div className="mt-4 space-y-3">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#005036]" />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value);
-                    if (onlineResults !== null) {
-                      setOnlineResults(null);
-                      setOnlineMsg(null);
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && query.trim().length >= 2) {
-                      e.preventDefault();
-                      void handleOnlineSearch();
-                    }
-                  }}
-                  placeholder="Ej: pechuga de pollo, yogur Hacendado, avena..."
-                  className="min-h-[52px] w-full rounded-2xl border-2 border-[#005036]/30 bg-white pl-12 pr-4 text-base font-medium text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:border-[#005036] focus:outline-none focus:ring-4 focus:ring-[#005036]/10"
-                />
-              </div>
+          <div className="grid grid-cols-3 gap-1.5 sm:flex sm:shrink-0">
+            <button
+              type="button"
+              onClick={() => void handleOnlineSearch()}
+              disabled={onlineLoading}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#B45309] px-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#92400E] disabled:opacity-70 sm:px-3.5 sm:text-sm"
+            >
+              {onlineLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Globe className="h-4 w-4" />
+              )}
+              <span>Online</span>
+            </button>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => void handleOnlineSearch()}
-                  disabled={onlineLoading}
-                  className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl bg-[#B45309] px-5 text-base font-bold text-white shadow-sm transition-all hover:bg-[#92400E] active:scale-[0.99] disabled:opacity-70"
-                >
-                  {onlineLoading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    <Globe className="h-5 w-5" />
-                  )}
-                  <span>
-                    {onlineLoading
-                      ? onlineMsg || "Buscando productos online..."
-                      : "Buscar Online (Open Food Facts)"}
-                  </span>
-                </button>
+            <button
+              type="button"
+              onClick={onOpenScanner}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#005036] px-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#186A4B] sm:px-3.5 sm:text-sm"
+            >
+              <ScanBarcode className="h-4 w-4" />
+              <span>Escáner</span>
+            </button>
 
-                <button
-                  type="button"
-                  onClick={onOpenScanner}
-                  className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl bg-[#005036] px-5 text-base font-bold text-white shadow-sm transition-all hover:bg-[#186A4B] active:scale-[0.99]"
-                >
-                  <ScanBarcode className="h-5 w-5" />
-                  <span>Escanear Código de Barras</span>
-                </button>
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setShowAiBar((v) => !v);
+                window.setTimeout(() => nlInputRef.current?.focus(), 60);
+              }}
+              aria-expanded={showAiBar}
+              className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border-2 px-3 text-xs font-bold transition-colors sm:px-3.5 sm:text-sm ${
+                showAiBar
+                  ? "border-[#005036] bg-[#E6F4EC] text-[#003825]"
+                  : "border-[#005036]/25 bg-white text-[#005036] hover:bg-[#E6F4EC]/50"
+              }`}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>IA</span>
+            </button>
+          </div>
+        </div>
 
-            {onlineMsg && (
+        {/* Desplegable IA rápida (solo visible al pulsar botón IA) */}
+        {showAiBar && (
+          <div className="rounded-xl border border-[#005036]/25 bg-[#E6F4EC]/55 p-2.5">
+            <form
+              onSubmit={(e) => void handleNaturalLanguageSubmit(e)}
+              className="flex flex-col gap-2 sm:flex-row"
+            >
+              <input
+                ref={nlInputRef}
+                type="text"
+                value={nlText}
+                onChange={(e) => {
+                  setNlText(e.target.value);
+                  if (nlFeedback?.tone === "error") setNlFeedback(null);
+                }}
+                placeholder="Ej: 2 tostadas con tomate, AOVE y café con leche"
+                className="min-h-[42px] flex-1 rounded-xl border-2 border-[#005036]/30 bg-white px-3 text-sm text-[var(--on-surface)] focus:border-[#005036] focus:outline-none sm:text-base"
+              />
+              <button
+                type="submit"
+                disabled={nlLoading}
+                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#005036] px-4 text-sm font-bold text-white hover:bg-[#186A4B] disabled:opacity-60"
+              >
+                {nlLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+                <span>{nlLoading ? "Analizando..." : "Añadir con IA"}</span>
+              </button>
+            </form>
+            {nlFeedback && (
               <div
                 role="status"
-                className={`mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-sm font-semibold ${
-                  onlineMsgTone === "success"
-                    ? "border-[#005036]/25 bg-[#E6F4EC] text-[#003825]"
-                    : "border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)]"
+                className={`mt-2 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold sm:text-sm ${
+                  nlFeedback.tone === "success"
+                    ? "bg-[#E6F4EC] text-[#003825]"
+                    : "bg-[#FFDAD6] text-[#93000A]"
                 }`}
               >
-                <span className="flex items-center gap-2">
-                  {onlineLoading ? (
-                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#005036]" />
-                  ) : onlineMsgTone === "success" ? (
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#005036]" />
-                  ) : null}
-                  <span>{onlineMsg}</span>
-                </span>
-                {onlineResults !== null && !onlineLoading && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOnlineResults(null);
-                      setOnlineMsg(null);
-                    }}
-                    className="rounded-lg bg-white/90 px-3 py-1 text-xs font-bold text-[#005036] underline"
-                  >
-                    Volver a base española
-                  </button>
+                {nlFeedback.tone === "success" ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 shrink-0" />
                 )}
+                <span>{nlFeedback.text}</span>
               </div>
             )}
+          </div>
+        )}
 
-            {/* Filtro Favoritos + Chips de categorías */}
-            <div className="mt-4 flex items-center gap-2 overflow-x-auto pb-1.5">
+        {/* Fila 3: Cantidad compacta + 4 filtros (Todos, Favoritos, Recientes, Propios) + Alimento propio */}
+        {subTab === "foods" && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Cantidad g / Ración */}
+            <div className="flex items-center gap-1.5">
+              <div className="inline-flex rounded-lg border border-[#005036]/25 bg-[var(--surface-container-low)] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setMeasureMode("grams")}
+                  className={`min-h-[34px] rounded-md px-2.5 text-xs font-bold transition-colors ${
+                    measureMode === "grams"
+                      ? "bg-[#005036] text-white"
+                      : "text-[var(--on-surface-variant)]"
+                  }`}
+                >
+                  g
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMeasureMode("units")}
+                  className={`min-h-[34px] rounded-md px-2.5 text-xs font-bold transition-colors ${
+                    measureMode === "units"
+                      ? "bg-[#005036] text-white"
+                      : "text-[var(--on-surface-variant)]"
+                  }`}
+                >
+                  Ración
+                </button>
+              </div>
+
+              {measureMode === "grams" ? (
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  aria-label="Cantidad en gramos"
+                  value={gramsInput}
+                  onChange={(e) => setGramsInput(e.target.value)}
+                  className="min-h-[38px] w-20 rounded-lg border-2 border-[#005036]/30 bg-white px-2.5 font-mono text-sm font-bold text-[var(--on-surface)] tabular-nums focus:border-[#005036] focus:outline-none"
+                />
+              ) : (
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  aria-label="Cantidad en raciones"
+                  value={unitsInput}
+                  onChange={(e) => setUnitsInput(e.target.value)}
+                  className="min-h-[38px] w-16 rounded-lg border-2 border-[#005036]/30 bg-white px-2.5 font-mono text-sm font-bold text-[var(--on-surface)] tabular-nums focus:border-[#005036] focus:outline-none"
+                />
+              )}
+            </div>
+
+            {/* Botón + Alimento propio */}
+            <button
+              type="button"
+              onClick={onOpenCustomFoodModal}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[#005036] bg-[#E6F4EC] px-3 text-xs font-bold text-[#003825] transition-colors hover:bg-[#005036] hover:text-white sm:text-sm"
+            >
+              <PlusCircle className="h-4 w-4" />
+              <span>+ Alimento propio</span>
+            </button>
+          </div>
+        )}
+
+        {/* Solo 4 filtros claros: Todos, Favoritos, Recientes, Propios */}
+        {subTab === "foods" && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {QUICK_FILTERS.map((f) => {
+              const active = quickFilter === f.id && onlineResults === null;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => {
+                    setOnlineResults(null);
+                    setOnlineMsg(null);
+                    setQuickFilter(f.id);
+                  }}
+                  className={`min-h-[36px] shrink-0 rounded-full border px-3.5 text-xs font-bold transition-colors sm:text-sm ${
+                    active
+                      ? "border-[#005036] bg-[#005036] text-white"
+                      : "border-[var(--outline-variant)] bg-white text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]"
+                  }`}
+                >
+                  {f.label}
+                  {f.id === "propios" && customFoods.length > 0
+                    ? ` (${customFoods.length})`
+                    : ""}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Estado búsqueda online */}
+        {onlineMsg && (
+          <div
+            role="status"
+            className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold sm:text-sm ${
+              onlineMsgTone === "success"
+                ? "border-[#005036]/25 bg-[#E6F4EC] text-[#003825]"
+                : "border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)]"
+            }`}
+          >
+            <span className="flex items-center gap-1.5">
+              {onlineLoading ? (
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#005036]" />
+              ) : onlineMsgTone === "success" ? (
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#005036]" />
+              ) : null}
+              <span>{onlineMsg}</span>
+            </span>
+            {onlineResults !== null && !onlineLoading && (
               <button
                 type="button"
                 onClick={() => {
                   setOnlineResults(null);
-                  setOnlyFavorites((v) => !v);
+                  setOnlineMsg(null);
                 }}
-                className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border-2 px-4 text-sm font-semibold transition-colors ${
-                  onlyFavorites
-                    ? "border-[#B45309] bg-[#FEF3C7] text-[#78350F]"
-                    : "border-[var(--outline-variant)] bg-white text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]"
-                }`}
+                className="rounded-md bg-white px-2.5 py-0.5 text-xs font-bold text-[#005036] underline"
               >
-                <Star
-                  className={`h-4 w-4 ${onlyFavorites ? "fill-current" : ""}`}
-                />
-                Favoritos
+                Ver base local
               </button>
-
-              {CATEGORY_CHIPS.map((chip) => {
-                const active = category === chip.id && onlineResults === null;
-                return (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    onClick={() => {
-                      setOnlineResults(null);
-                      setOnlineMsg(null);
-                      setCategory(chip.id);
-                    }}
-                    className={`min-h-[42px] shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors ${
-                      active
-                        ? "border-[#005036] bg-[#005036] text-white"
-                        : "border-[var(--outline-variant)] bg-white text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]"
-                    }`}
-                  >
-                    {chip.label}
-                  </button>
-                );
-              })}
-            </div>
+            )}
           </div>
+        )}
+      </div>
 
-          {/* PASO 3: INDICA CANTIDAD Y AÑADE */}
-          <div className="rounded-[24px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-5 shadow-botanical sm:p-6">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#005036] font-mono text-sm font-bold text-white">
-                  3
-                </span>
-                <div>
-                  <h3 className="font-display text-xl font-semibold text-[var(--on-surface)]">
-                    Indica la cantidad y añade
-                  </h3>
-                  <p className="text-sm text-[var(--on-surface-variant)]">
-                    Ajusta gramos o raciones antes de pulsar «Añadir»
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div className="grid grid-cols-2 rounded-xl border-2 border-[#005036]/25 bg-[var(--surface-container-low)] p-1">
-                  <button
-                    type="button"
-                    onClick={() => setMeasureMode("grams")}
-                    className={`min-h-[42px] rounded-lg px-3.5 text-sm font-semibold transition-colors ${
-                      measureMode === "grams"
-                        ? "bg-[#005036] text-white shadow-xs"
-                        : "text-[var(--on-surface-variant)]"
-                    }`}
-                  >
-                    Por Gramos
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMeasureMode("units")}
-                    className={`min-h-[42px] rounded-lg px-3.5 text-sm font-semibold transition-colors ${
-                      measureMode === "units"
-                        ? "bg-[#005036] text-white shadow-xs"
-                        : "text-[var(--on-surface-variant)]"
-                    }`}
-                  >
-                    Por Ración
-                  </button>
-                </div>
-
-                <div className="relative flex items-center">
-                  <Scale className="pointer-events-none absolute left-3 h-4 w-4 text-[#005036]" />
-                  {measureMode === "grams" ? (
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      aria-label="Cantidad en gramos"
-                      value={gramsInput}
-                      onChange={(e) => setGramsInput(e.target.value)}
-                      className="min-h-[48px] w-28 rounded-xl border-2 border-[#005036]/30 bg-white pl-9 pr-3 font-mono text-base font-bold text-[var(--on-surface)] tabular-nums focus:border-[#005036] focus:outline-none focus:ring-4 focus:ring-[#005036]/10"
-                    />
-                  ) : (
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      aria-label="Cantidad en raciones"
-                      value={unitsInput}
-                      onChange={(e) => setUnitsInput(e.target.value)}
-                      className="min-h-[48px] w-28 rounded-xl border-2 border-[#005036]/30 bg-white pl-9 pr-3 font-mono text-base font-bold text-[var(--on-surface)] tabular-nums focus:border-[#005036] focus:outline-none focus:ring-4 focus:ring-[#005036]/10"
-                    />
-                  )}
-                  <span className="ml-2 text-sm font-semibold text-[var(--on-surface-variant)]">
-                    {measureMode === "grams" ? "g" : "uds"}
-                  </span>
-                </div>
-              </div>
+      {/* RESULTADOS INMEDIATAMENTE DEBAJO (VISIBLES EN LA MISMA PANTALLA EN MÓVIL SIN SCROLL) */}
+      {subTab === "foods" ? (
+        <div className="space-y-2.5">
+          {filteredFoods.length === 0 ? (
+            <div className="rounded-2xl border-2 border-dashed border-[var(--outline-variant)] bg-white p-6 text-center">
+              <p className="text-base font-semibold text-[var(--on-surface)]">
+                {quickFilter === "propios"
+                  ? "Todavía no has creado ningún alimento propio"
+                  : quickFilter === "favoritos"
+                    ? "Aún no tienes alimentos favoritos"
+                    : "No hay coincidencias en la base local"}
+              </p>
+              <p className="mt-1 text-sm text-[var(--on-surface-variant)]">
+                {quickFilter === "propios"
+                  ? "Pulsa «+ Alimento propio» arriba para añadir uno a medida."
+                  : "Pulsa «Online» para buscar en el catálogo mundial o crea un alimento propio."}
+              </p>
             </div>
+          ) : (
+            filteredFoods.map((food) => {
+              const isFav = favoriteFoodIds.includes(food.id);
+              const isCustom =
+                Boolean(food.isCustom) || customFoodIds.has(food.id);
+              const grams = computeSelectedGrams(food);
+              const macros = calculateMacrosForGrams(food, grams);
+              const hasPhoto = Boolean(food.imageUrl && food.imageUrl.trim());
 
-            {/* Listado de alimentos — 100% legible sin truncar nombre ni marca, con foto */}
-            <div className="mt-5 max-h-[560px] space-y-3 overflow-y-auto pr-1">
-              {filteredFoods.length === 0 ? (
-                <div className="rounded-2xl border-2 border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-7 text-center">
-                  <p className="text-base font-semibold text-[var(--on-surface)]">
-                    No encontramos alimentos locales con ese filtro
-                  </p>
-                  <p className="mt-1 text-sm text-[var(--on-surface-variant)]">
-                    Pulsa el botón «Buscar Online (Open Food Facts)» arriba para
-                    buscar cualquier marca o supermercado.
-                  </p>
-                </div>
-              ) : (
-                filteredFoods.map((food) => {
-                  const isFav = favoriteFoodIds.includes(food.id);
-                  const grams = computeSelectedGrams(food);
-                  const macros = calculateMacrosForGrams(food, grams);
-                  const hasPhoto = Boolean(
-                    food.imageUrl && food.imageUrl.trim()
-                  );
-                  return (
-                    <div
-                      key={food.id}
-                      className="flex flex-col gap-3 rounded-2xl border border-[var(--outline-variant)] bg-white p-4 transition-all hover:border-[#005036]/40 hover:bg-[var(--surface-container-low)]/40 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      {/* Bloque foto + nombre completo + marca completa + macros */}
-                      <div className="flex items-start gap-3.5 sm:items-center">
-                        {hasPhoto ? (
-                          <img
-                            src={food.imageUrl}
-                            alt={food.name}
-                            className="h-14 w-14 shrink-0 rounded-xl border border-[var(--outline-variant)] object-cover sm:h-16 sm:w-16"
-                          />
-                        ) : (
-                          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[#005036] sm:h-16 sm:w-16">
-                            <UtensilsCrossed className="h-6 w-6" />
-                          </div>
+              return (
+                <div
+                  key={food.id}
+                  className="flex flex-col gap-3 rounded-2xl border border-[var(--outline-variant)] bg-white p-3.5 shadow-xs transition-all hover:border-[#005036]/40 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex items-start gap-3 sm:items-center">
+                    {hasPhoto ? (
+                      <img
+                        src={food.imageUrl}
+                        alt={food.name}
+                        className="h-14 w-14 shrink-0 rounded-xl border border-[var(--outline-variant)] object-cover sm:h-16 sm:w-16"
+                      />
+                    ) : (
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[#005036] sm:h-16 sm:w-16">
+                        <UtensilsCrossed className="h-6 w-6" />
+                      </div>
+                    )}
+
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex flex-wrap items-start gap-1.5">
+                        <p className="whitespace-normal break-words text-base font-bold leading-snug text-[var(--on-surface)]">
+                          {food.name}
+                        </p>
+                        {food.source === "openfoodfacts" && (
+                          <span className="shrink-0 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-bold text-[#78350F]">
+                            Online
+                          </span>
                         )}
-
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex flex-wrap items-start gap-2">
-                            <p className="whitespace-normal break-words text-base font-bold leading-snug text-[var(--on-surface)]">
-                              {food.name}
-                            </p>
-                            {food.source === "openfoodfacts" && (
-                              <span className="shrink-0 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-bold text-[#78350F]">
-                                Online
-                              </span>
-                            )}
-                          </div>
-
-                          {food.brand && (
-                            <p className="whitespace-normal break-words text-sm font-medium leading-snug text-[var(--on-surface-variant)]">
-                              {food.brand}
-                            </p>
-                          )}
-
-                          <p className="font-mono text-sm font-bold text-[var(--on-surface)] tabular-nums">
-                            {grams}g = {macros.calories} kcal
-                          </p>
-
-                          <div className="flex flex-wrap gap-3 font-mono text-xs font-semibold tabular-nums sm:text-sm">
-                            <span className="text-[#0F766E]">
-                              P {macros.protein}g
-                            </span>
-                            <span className="text-[#B45309]">
-                              C {macros.carbs}g
-                            </span>
-                            <span className="text-[#914847]">
-                              G {macros.fat}g
-                            </span>
-                          </div>
-                        </div>
+                        {isCustom && (
+                          <span className="shrink-0 rounded-full bg-[#E6F4EC] px-2 py-0.5 text-[11px] font-bold text-[#003825]">
+                            Propio
+                          </span>
+                        )}
                       </div>
 
-                      {/* Acciones: favorito + añadir (sin aplastar texto en móvil) */}
-                      <div className="flex items-center gap-2 sm:shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => onToggleFavorite(food.id)}
-                          aria-label={
-                            isFav
-                              ? "Quitar de favoritos"
-                              : "Guardar en favoritos"
-                          }
-                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border transition-colors ${
-                            isFav
-                              ? "border-[#B45309]/40 bg-[#FEF3C7] text-[#B45309]"
-                              : "border-[var(--outline-variant)] bg-white text-[var(--outline)] hover:text-[#B45309]"
-                          }`}
-                        >
-                          <Star
-                            className={`h-5 w-5 ${isFav ? "fill-current" : ""}`}
-                          />
-                        </button>
+                      {food.brand && (
+                        <p className="whitespace-normal break-words text-sm font-medium leading-snug text-[var(--on-surface-variant)]">
+                          {food.brand}
+                        </p>
+                      )}
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onAddFood(food, grams, selectedMealType)
-                          }
-                          aria-label={`Añadir ${food.name}`}
-                          className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#005036] px-5 text-base font-bold text-white shadow-xs transition-colors hover:bg-[#186A4B] sm:flex-none"
-                        >
-                          <Plus className="h-5 w-5" />
-                          <span>Añadir</span>
-                        </button>
+                      <p className="font-mono text-sm font-bold text-[var(--on-surface)] tabular-nums">
+                        {grams}g = {macros.calories} kcal
+                      </p>
+
+                      <div className="flex flex-wrap gap-3 font-mono text-xs font-semibold tabular-nums sm:text-sm">
+                        <span className="text-[#0F766E]">
+                          P {macros.protein}g
+                        </span>
+                        <span className="text-[#B45309]">
+                          C {macros.carbs}g
+                        </span>
+                        <span className="text-[#914847]">
+                          G {macros.fat}g
+                        </span>
                       </div>
                     </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </>
+                  </div>
+
+                  <div className="flex items-center gap-2 sm:shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onToggleFavorite(food.id)}
+                      aria-label={
+                        isFav ? "Quitar de favoritos" : "Guardar en favoritos"
+                      }
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                        isFav
+                          ? "border-[#B45309]/40 bg-[#FEF3C7] text-[#B45309]"
+                          : "border-[var(--outline-variant)] bg-white text-[var(--outline)] hover:text-[#B45309]"
+                      }`}
+                    >
+                      <Star
+                        className={`h-4 w-4 ${isFav ? "fill-current" : ""}`}
+                      />
+                    </button>
+
+                    {isCustom && onRemoveCustomFood && (
+                      <button
+                        type="button"
+                        onClick={() => onRemoveCustomFood(food.id)}
+                        aria-label={`Eliminar alimento propio ${food.name}`}
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--outline-variant)] bg-white text-[var(--outline)] hover:border-[var(--error)] hover:text-[var(--error)]"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => onAddFood(food, grams, selectedMealType)}
+                      aria-label={`Añadir ${food.name}`}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#005036] px-4 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#186A4B] sm:flex-none sm:text-base"
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>Añadir</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
       ) : (
-        /* Pestaña Mis Recetas / Comidas Frecuentes */
-        <div className="rounded-[24px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-5 shadow-botanical sm:p-6">
+        /* Pestaña Mis Recetas */
+        <div className="rounded-2xl border border-[var(--outline-variant)] bg-white p-4 shadow-xs sm:p-5">
           {savedRecipes.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-8 text-center">
-              <UtensilsCrossed className="mx-auto h-8 w-8 text-[var(--outline)]" />
+            <div className="rounded-2xl border-2 border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-7 text-center">
+              <UtensilsCrossed className="mx-auto h-7 w-7 text-[var(--outline)]" />
               <p className="mt-2 text-base font-semibold text-[var(--on-surface)]">
                 Aún no tienes recetas guardadas
               </p>
               <p className="mt-1 text-sm text-[var(--on-surface-variant)]">
-                Añade comidas a tu diario y pulsa «Guardar receta» en cualquier
-                toma para reutilizarla en un toque.
+                Pulsa «Guardar receta» en cualquier comida del Diario para
+                reutilizarla en un toque.
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {savedRecipes.map((recipe) => (
                 <div
                   key={recipe.id}
-                  className="flex flex-col gap-3 rounded-2xl border border-[var(--outline-variant)] bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 rounded-2xl border border-[var(--outline-variant)] bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="whitespace-normal break-words font-display text-lg font-semibold leading-snug text-[var(--on-surface)]">
@@ -951,7 +1029,7 @@ export default function FoodDatabaseSection({
                     <button
                       type="button"
                       onClick={() => onLogRecipe(recipe.id, selectedMealType)}
-                      className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#005036] px-4 text-sm font-bold text-white hover:bg-[#186A4B] sm:flex-none"
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#005036] px-4 text-sm font-bold text-white hover:bg-[#186A4B] sm:flex-none"
                     >
                       <Plus className="h-4 w-4" />
                       Añadir
@@ -960,7 +1038,7 @@ export default function FoodDatabaseSection({
                       type="button"
                       onClick={() => onDeleteRecipe(recipe.id)}
                       aria-label={`Eliminar receta ${recipe.name}`}
-                      className="flex h-[46px] w-[46px] items-center justify-center rounded-xl border border-[var(--outline-variant)] text-[var(--outline)] hover:border-[var(--error)] hover:text-[var(--error)]"
+                      className="flex h-[44px] w-[44px] items-center justify-center rounded-xl border border-[var(--outline-variant)] text-[var(--outline)] hover:border-[var(--error)] hover:text-[var(--error)]"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>

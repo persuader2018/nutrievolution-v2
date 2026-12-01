@@ -832,8 +832,8 @@ export default function DiarioPage() {
           </div>
         </section>
 
-        {/* BLOQUE 3 — ACCESOS RÁPIDOS VISUALES (4 TARJETAS CLARAS) */}
-        <section className="animate-fade-up-delay-3 space-y-4">
+        {/* BLOQUE 3 — ACCESOS RÁPIDOS VISUALES (solo escritorio; en móvil ya existe la barra inferior) */}
+        <section className="animate-fade-up-delay-3 hidden space-y-4 md:block">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
               Accesos directos

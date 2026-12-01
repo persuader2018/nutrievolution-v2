@@ -136,12 +136,24 @@ export default function ProPlanCard() {
         </div>
 
         {isPro && (
-          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold shrink-0">
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold shrink-0 shadow-xs">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            PRO activo
+            Nutrievolution PRO Activo
           </span>
         )}
       </div>
+
+      {isPro && (
+        <div className="relative rounded-2xl bg-[#6EE7B7]/15 border border-[#6EE7B7]/35 px-4 py-3 text-sm text-[#ECF7F1]">
+          <p className="font-semibold text-white">
+            Todas las funciones PRO están desbloqueadas
+          </p>
+          <p className="text-xs sm:text-sm text-[#D5EAE0] mt-0.5">
+            Análisis IA ilimitados, lector de etiquetas y Coach semanal activos
+            en tu cuenta.
+          </p>
+        </div>
+      )}
 
       {/* Bloque destacado de oferta de lanzamiento */}
       {!isPro && (
@@ -267,7 +279,7 @@ export default function ProPlanCard() {
           ) : (
             <ExternalLink className="w-4 h-4 text-[#FDE68A]" aria-hidden="true" />
           )}
-          <span>Gestionar suscripción</span>
+          <span>Gestionar o cancelar suscripción</span>
         </button>
       ) : (
         <div className="relative flex flex-col gap-2">

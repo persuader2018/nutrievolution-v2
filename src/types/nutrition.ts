@@ -83,7 +83,7 @@ export interface FoodItem {
   /** Etiqueta legible de la ración (ej. "1 unidad", "1 plato", "1 vaso") */
   servingLabel?: string;
   isCustom?: boolean;
-  source?: "local" | "openfoodfacts" | "ai" | "user";
+  source?: "local" | "openfoodfacts" | "ai" | "user" | "custom";
 }
 
 export interface MealEntry {
@@ -180,6 +180,8 @@ export interface SubscriptionPlan {
   monthlyAiLimit: number;
   priceMonthlyEur: number;
   priceYearlyEur: number;
+  stripeCustomerId?: string;
+  testMode?: boolean;
 }
 
 export interface AiDetectedItem {

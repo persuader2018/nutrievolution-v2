@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   CheckCircle2,
   Cloud,
@@ -10,8 +11,10 @@ import {
   Download,
   ExternalLink,
   HardDrive,
+  Loader2,
   LogIn,
   LogOut,
+  RefreshCw,
   ShieldAlert,
   Sparkles,
   Upload,
@@ -34,6 +37,25 @@ import {
 } from "@/lib/billing";
 
 export default function CuentaPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppShell activeTab="cuenta">
+          <div className="mx-auto max-w-4xl py-12 flex items-center justify-center gap-2 text-sm text-on-surface-variant">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            <span>Cargando tu cuenta...</span>
+          </div>
+        </AppShell>
+      }
+    >
+      <CuentaPageContent />
+    </Suspense>
+  );
+}
+
+function CuentaPageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const {
     hydrated,
     isCloudConnected,
@@ -47,6 +69,8 @@ export default function CuentaPage() {
     savedRecipes,
     updateProfile,
     updateSubscription,
+    activateProSubscription,
+    refreshSubscriptionStatus,
     exportBackupJson,
     importBackupJson,
   } = useNutritionStore();
@@ -69,10 +93,29 @@ export default function CuentaPage() {
       ? "google_play"
       : "stripe";
   const [billingLoading, setBillingLoading] = useState(false);
+  const [syncingPro, setSyncingPro] = useState(false);
   const [billingMessage, setBillingMessage] = useState<{
     type: "ok" | "error";
     text: string;
   } | null>(null);
+  const [checkoutBanner, setCheckoutBanner] = useState<{
+    type: "success" | "cancelled" | "error";
+    title: string;
+    detail: string;
+    testMode?: boolean;
+  } | null>(() =>
+    searchParams.get("checkout") === "cancelled"
+      ? {
+          type: "cancelled",
+          title: "Pago cancelado",
+          detail:
+            "Has cancelado el proceso de suscripción. Puedes activar Nutrievolution PRO cuando quieras.",
+        }
+      : null
+  );
+
+  const verifiedSessionRef = useRef<string | null>(null);
+  const autoSyncedEmailRef = useRef<string | null>(null);
 
   // Backup state
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -80,6 +123,137 @@ export default function CuentaPage() {
     type: "ok" | "error";
     text: string;
   } | null>(null);
+
+  // 1. Verificar retorno de Stripe Checkout (?checkout=success&session_id=...)
+  useEffect(() => {
+    const checkoutState = searchParams.get("checkout");
+    const sessionId = searchParams.get("session_id");
+
+    if (checkoutState === "cancelled") {
+      router.replace("/cuenta", { scroll: false });
+      return;
+    }
+
+    if (
+      checkoutState === "success" &&
+      sessionId &&
+      verifiedSessionRef.current !== sessionId
+    ) {
+      verifiedSessionRef.current = sessionId;
+      let active = true;
+
+      async function verifyStripeSession() {
+        setSyncingPro(true);
+        try {
+          const res = await fetch(
+            `/api/stripe/verify-session?session_id=${encodeURIComponent(sessionId!)}`,
+            { cache: "no-store" }
+          );
+          const data = (await res.json()) as {
+            active?: boolean;
+            tier?: string;
+            status?: "active" | "trialing";
+            customerId?: string;
+            email?: string;
+            testMode?: boolean;
+            error?: string;
+          };
+
+          if (!active) return;
+
+          if (res.ok && (data.active || data.tier === "pro")) {
+            activateProSubscription({
+              customerId: data.customerId,
+              status: data.status === "trialing" ? "trialing" : "active",
+            });
+            if (data.email && !profile.email) {
+              updateProfile({ email: data.email }, false);
+            }
+            setCheckoutBanner({
+              type: "success",
+              title: "¡Nutrievolution PRO activado!",
+              detail:
+                "Ya tienes análisis IA ilimitados, lector de etiquetas y Coach semanal desbloqueados en tu cuenta.",
+              testMode: Boolean(data.testMode),
+            });
+          } else {
+            setCheckoutBanner({
+              type: "error",
+              title: "No pudimos confirmar el pago todavía",
+              detail:
+                data.error ||
+                "Si ya completaste el pago, pulsa «Sincronizar estado PRO» en unos segundos.",
+            });
+          }
+        } catch {
+          if (active) {
+            setCheckoutBanner({
+              type: "error",
+              title: "Error al verificar la sesión de pago",
+              detail:
+                "Pulsa «Sincronizar estado PRO» para comprobar tu suscripción.",
+            });
+          }
+        } finally {
+          if (active) {
+            setSyncingPro(false);
+            router.replace("/cuenta", { scroll: false });
+          }
+        }
+      }
+
+      void verifyStripeSession();
+      return () => {
+        active = false;
+      };
+    }
+  }, [searchParams, router, activateProSubscription, profile.email, updateProfile]);
+
+  // 2. Sincronizar estado PRO automáticamente al cargar /cuenta con email/sesión
+  useEffect(() => {
+    if (!hydrated) return;
+    const effectiveEmail = cloudUserEmail || profile.email;
+    if (!effectiveEmail) return;
+    if (autoSyncedEmailRef.current === effectiveEmail) return;
+    autoSyncedEmailRef.current = effectiveEmail;
+
+    void refreshSubscriptionStatus(
+      effectiveEmail,
+      profile.id !== "local-user" ? profile.id : undefined
+    );
+  }, [hydrated, cloudUserEmail, profile.email, profile.id, refreshSubscriptionStatus]);
+
+  async function handleSyncProStatus() {
+    setSyncingPro(true);
+    setBillingMessage(null);
+    try {
+      const effectiveEmail = cloudUserEmail || profile.email;
+      const result = await refreshSubscriptionStatus(
+        effectiveEmail,
+        profile.id !== "local-user" ? profile.id : undefined
+      );
+      if (result?.active) {
+        setBillingMessage({
+          type: "ok",
+          text: "¡Nutrievolution PRO confirmado y sincronizado en este dispositivo!",
+        });
+      } else {
+        setBillingMessage({
+          type: "ok",
+          text: effectiveEmail
+            ? `Estado comprobado para ${effectiveEmail}: no hay suscripción PRO activa todavía.`
+            : "Inicia sesión o guarda tu correo para sincronizar una suscripción PRO existente.",
+        });
+      }
+    } catch {
+      setBillingMessage({
+        type: "error",
+        text: "No se pudo sincronizar el estado PRO ahora mismo. Inténtalo de nuevo.",
+      });
+    } finally {
+      setSyncingPro(false);
+    }
+  }
 
   const isPro =
     subscription.tier === "pro" &&
@@ -357,11 +531,49 @@ export default function CuentaPage() {
           <h1 className="font-display text-2xl font-bold tracking-tight text-on-surface sm:text-3xl">
             Cuenta y suscripción
           </h1>
-          <p className="text-sm text-on-surface-variant">
+          <p className="text-sm sm:text-base text-on-surface-variant">
             Gestiona tu privacidad local, sincronización opcional en la nube,
             plan PRO y copias de seguridad.
           </p>
         </header>
+
+        {/* Banner de confirmación tras volver de Stripe */}
+        {checkoutBanner && (
+          <div
+            role="status"
+            className={`rounded-3xl p-5 border shadow-botanical flex items-start gap-3.5 animate-fade-up ${
+              checkoutBanner.type === "success"
+                ? "bg-primary-soft border-primary/30 text-on-primary-soft"
+                : checkoutBanner.type === "cancelled"
+                  ? "bg-surface-lowest border-outline-variant text-on-surface"
+                  : "bg-error-container border-error/25 text-on-error-container"
+            }`}
+          >
+            <CheckCircle2
+              className={`h-6 w-6 shrink-0 mt-0.5 ${
+                checkoutBanner.type === "success"
+                  ? "text-primary"
+                  : checkoutBanner.type === "cancelled"
+                    ? "text-on-surface-variant"
+                    : "text-error"
+              }`}
+              aria-hidden="true"
+            />
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-display text-lg font-bold">
+                  {checkoutBanner.title}
+                </p>
+                {checkoutBanner.testMode && (
+                  <span className="rounded-full bg-accent-container px-2.5 py-0.5 text-xs font-bold text-on-accent-container">
+                    Modo prueba Stripe
+                  </span>
+                )}
+              </div>
+              <p className="text-sm leading-relaxed">{checkoutBanner.detail}</p>
+            </div>
+          </div>
+        )}
 
         {/* Estado de almacenamiento / Cuenta */}
         <section className="rounded-3xl bg-surface-lowest p-5 shadow-[var(--shadow-card)] ring-1 ring-outline-variant/60 sm:p-6">
@@ -560,17 +772,17 @@ export default function CuentaPage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-display text-lg font-bold text-on-surface">
-                    {isPro ? "Nutrievolution PRO activo" : "Plan Gratis actual"}
+                    {isPro ? "Nutrievolution PRO Activo" : "Plan Gratis actual"}
                   </h2>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    className={`rounded-full px-3 py-0.5 text-xs font-semibold ${
                       isPro
                         ? "bg-primary text-on-primary"
                         : "bg-accent-container text-on-accent-container"
                     }`}
                   >
                     {isPro
-                      ? "IA ilimitada"
+                      ? "PRO Activo · IA ilimitada"
                       : `${
                           hydrated
                             ? Math.min(aiUsage.count, FREE_MONTHLY_AI_LIMIT)
@@ -580,28 +792,60 @@ export default function CuentaPage() {
                 </div>
                 <p className="mt-1 text-sm text-on-surface-variant">
                   {isPro
-                    ? "Disfrutas de análisis fotográficos ilimitados, lector de etiquetas nutricionales y Coach Semanal IA."
+                    ? "Tienes análisis IA ilimitados, lector de etiquetas nutricionales y Coach Semanal IA desbloqueados."
                     : `Te quedan ${
                         hydrated && Number.isFinite(remainingAiAnalyses)
                           ? remainingAiAnalyses
                           : FREE_MONTHLY_AI_LIMIT
-                      } análisis con IA gratuitos este mes. Pasa a PRO para desbloquear IA ilimitada y Coach Semanal.`}
+                      } análisis con IA gratuitos este mes. Pasa a PRO por 0,99 €/mes para desbloquear todo sin límites.`}
                 </p>
               </div>
             </div>
 
-            {isPro && billingProvider === "stripe" && (
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={handleManageBilling}
-                disabled={billingLoading}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-outline-variant bg-surface-low px-4 py-2 text-xs font-semibold text-on-surface transition hover:bg-surface-container disabled:opacity-50"
+                onClick={handleSyncProStatus}
+                disabled={syncingPro}
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-outline-variant bg-surface-low px-3.5 py-2 text-xs sm:text-sm font-semibold text-on-surface transition hover:bg-surface-container disabled:opacity-50 cursor-pointer"
               >
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                Gestionar suscripción
+                <RefreshCw
+                  className={`h-4 w-4 text-primary ${syncingPro ? "animate-spin" : ""}`}
+                  aria-hidden="true"
+                />
+                {syncingPro ? "Sincronizando..." : "Sincronizar estado PRO"}
               </button>
-            )}
+
+              {isPro && billingProvider === "stripe" && (
+                <button
+                  type="button"
+                  onClick={handleManageBilling}
+                  disabled={billingLoading}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs sm:text-sm font-semibold text-on-primary transition hover:bg-primary-container disabled:opacity-50 cursor-pointer"
+                >
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  Gestionar o cancelar suscripción
+                </button>
+              )}
+            </div>
           </div>
+
+          {isPro && (
+            <div className="mt-4 rounded-2xl bg-primary-soft/60 border border-primary/20 p-4 grid gap-2 sm:grid-cols-3 text-xs sm:text-sm text-on-primary-soft">
+              <div className="flex items-center gap-2 font-semibold">
+                <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+                Análisis IA ilimitados
+              </div>
+              <div className="flex items-center gap-2 font-semibold">
+                <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+                Coach semanal IA activo
+              </div>
+              <div className="flex items-center gap-2 font-semibold">
+                <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+                Todas las funciones PRO
+              </div>
+            </div>
+          )}
 
           {!isPro && (
             <div className="mt-5 rounded-2xl border border-primary/25 bg-gradient-to-br from-[#002D1E] via-[#00442D] to-[#00573A] p-5 sm:p-6 text-white shadow-botanical">
@@ -685,14 +929,14 @@ export default function CuentaPage() {
           )}
         </section>
 
-        {/* Copia de seguridad y Exportación */}
+        {/* Copia de seguridad y Restauración */}
         <section className="rounded-3xl bg-surface-lowest p-5 shadow-[var(--shadow-card)] ring-1 ring-outline-variant/60 sm:p-6">
           <h2 className="font-display text-lg font-bold text-on-surface">
-            Copia de seguridad y portabilidad
+            Copia de seguridad y restauración
           </h2>
           <p className="mt-1 text-sm text-on-surface-variant">
-            Exporta todo tu historial en un archivo JSON estándar o restaura una
-            copia anterior cuando cambies de dispositivo.
+            Exporta todo tu historial en un archivo JSON o restaura una copia
+            anterior cuando cambies de dispositivo.
           </p>
 
           <div className="mt-4 grid grid-cols-3 gap-3 rounded-2xl bg-surface-low p-3.5 text-center">
