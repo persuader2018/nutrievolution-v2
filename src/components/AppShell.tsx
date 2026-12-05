@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -165,6 +165,21 @@ export function AppShell({
   const { isCloudConnected, cloudUserEmail, subscription, streak } =
     useNutritionStore();
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const isNativeCapacitor = Boolean(
+      (
+        window as unknown as {
+          Capacitor?: { isNativePlatform?: () => boolean };
+        }
+      ).Capacitor?.isNativePlatform?.()
+    );
+    const isAndroidWebView = navigator.userAgent.includes("wv");
+    if (isNativeCapacitor || isAndroidWebView) {
+      document.documentElement.classList.add("is-native-app");
+    }
+  }, []);
+
   const resolvedTitle = pageTitle ?? DEFAULT_TITLES[activeTab].title;
   const resolvedShortTitle = pageTitle ?? DEFAULT_TITLES[activeTab].shortTitle;
   const resolvedSubtitle = pageSubtitle ?? DEFAULT_TITLES[activeTab].subtitle;
@@ -303,8 +318,8 @@ export function AppShell({
 
       {/* Columna principal */}
       <div className="flex min-h-screen flex-col lg:pl-[256px]">
-        {/* Header superior sticky */}
-        <header className="sticky top-0 z-20 border-b border-[var(--outline-variant)]/70 bg-[#F6F8F4]/92 backdrop-blur-md">
+        {/* Header superior sticky con safe-area para Android 15/16 edge-to-edge */}
+        <header className="mobile-safe-top sticky top-0 z-20 border-b border-[var(--outline-variant)]/70 bg-[#F6F8F4]/92 backdrop-blur-md">
           <div className="mx-auto flex max-w-[1220px] items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6 sm:py-3 lg:px-8">
             <div className="flex min-w-0 items-center gap-2.5">
               <Link
@@ -359,10 +374,10 @@ export function AppShell({
         </main>
       </div>
 
-      {/* Barra inferior flotante en móvil con 5 columnas exactas y sin desbordamientos */}
+      {/* Barra inferior flotante en móvil con 5 columnas exactas y safe-area inferior */}
       <nav
         aria-label="Navegación móvil"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-1.5 lg:hidden"
+        className="mobile-safe-bottom pointer-events-none fixed inset-x-0 z-30 px-2.5 lg:hidden"
       >
         <div className="glass-light pointer-events-auto mx-auto grid max-w-md grid-cols-5 items-center gap-0.5 rounded-[24px] p-1 shadow-xl">
           {MOBILE_NAV_ITEMS.map((item) => {

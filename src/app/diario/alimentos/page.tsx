@@ -136,7 +136,7 @@ function AlimentosContent() {
         </div>
       )}
 
-      <div className="flex h-[calc(100dvh-132px)] flex-col overflow-hidden md:h-[calc(100dvh-88px)]">
+      <div className="alimentos-viewport flex h-[calc(100dvh-132px)] flex-col overflow-hidden md:h-[calc(100dvh-88px)]">
         <FoodDatabaseSection
           dailyLogs={dailyLogs}
           customFoods={customFoods}

@@ -140,6 +140,26 @@ html {
   html {
     font-size: 15px;
   }
+
+  html.is-native-app .alimentos-viewport {
+    height: calc(100dvh - 178px);
+  }
+}
+
+.mobile-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+html.is-native-app .mobile-safe-top {
+  padding-top: max(env(safe-area-inset-top, 0px), 38px);
+}
+
+.mobile-safe-bottom {
+  bottom: max(env(safe-area-inset-bottom, 0px), 12px);
+}
+
+html.is-native-app .mobile-safe-bottom {
+  bottom: max(env(safe-area-inset-bottom, 0px), 20px);
 }
 
 body {
