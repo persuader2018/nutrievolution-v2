@@ -57,16 +57,17 @@ class HealthConnectBridgePlugin : Plugin() {
             pendingPermissionCall = null
             if (call != null) {
                 val allGranted = grantedPermissions.containsAll(requiredPermissions)
-                val result = JSObject()
-                result.put("granted", allGranted)
-                result.put(
-                    "message",
-                    if (allGranted) {
-                        "Permisos de Google Health Connect concedidos."
-                    } else {
-                        "No se concedieron todos los permisos de Google Health Connect."
-                    }
-                )
+                val result = JSObject().apply {
+                    put("granted", allGranted)
+                    put(
+                        "message",
+                        if (allGranted) {
+                            "Permisos de Google Health Connect concedidos."
+                        } else {
+                            "No se concedieron todos los permisos de Google Health Connect."
+                        }
+                    )
+                }
                 call.resolve(result)
             }
         }
@@ -112,9 +113,10 @@ class HealthConnectBridgePlugin : Plugin() {
     @PluginMethod
     fun checkPermissions(call: PluginCall) {
         if (HealthConnectClient.getSdkStatus(context, PROVIDER_PACKAGE) != HealthConnectClient.SDK_AVAILABLE) {
-            val res = JSObject()
-            res.put("granted", false)
-            res.put("permissionsGranted", false)
+            val res = JSObject().apply {
+                put("granted", false)
+                put("permissionsGranted", false)
+            }
             call.resolve(res)
             return
         }
@@ -124,14 +126,16 @@ class HealthConnectBridgePlugin : Plugin() {
                 val client = HealthConnectClient.getOrCreate(context)
                 val granted = client.permissionController.getGrantedPermissions()
                 val allGranted = granted.containsAll(requiredPermissions)
-                val res = JSObject()
-                res.put("granted", allGranted)
-                res.put("permissionsGranted", allGranted)
+                val res = JSObject().apply {
+                    put("granted", allGranted)
+                    put("permissionsGranted", allGranted)
+                }
                 call.resolve(res)
-            } catch (e: Exception) {
-                val res = JSObject()
-                res.put("granted", false)
-                res.put("permissionsGranted", false)
+            } catch (_: Exception) {
+                val res = JSObject().apply {
+                    put("granted", false)
+                    put("permissionsGranted", false)
+                }
                 call.resolve(res)
             }
         }
@@ -140,18 +144,20 @@ class HealthConnectBridgePlugin : Plugin() {
     @PluginMethod
     fun requestPermissions(call: PluginCall) {
         if (HealthConnectClient.getSdkStatus(context, PROVIDER_PACKAGE) != HealthConnectClient.SDK_AVAILABLE) {
-            val res = JSObject()
-            res.put("granted", false)
-            res.put("message", "Google Health Connect no está instalado o actualizado.")
+            val res = JSObject().apply {
+                put("granted", false)
+                put("message", "Google Health Connect no está instalado o actualizado.")
+            }
             call.resolve(res)
             return
         }
 
         val launcher = permissionLauncher
         if (launcher == null) {
-            val res = JSObject()
-            res.put("granted", false)
-            res.put("message", "No se pudo abrir la pantalla de permisos de Health Connect.")
+            val res = JSObject().apply {
+                put("granted", false)
+                put("message", "No se pudo abrir la pantalla de permisos de Health Connect.")
+            }
             call.resolve(res)
             return
         }
@@ -164,9 +170,10 @@ class HealthConnectBridgePlugin : Plugin() {
                 launcher.launch(requiredPermissions)
             } catch (e: Exception) {
                 pendingPermissionCall = null
-                val res = JSObject()
-                res.put("granted", false)
-                res.put("message", e.localizedMessage ?: "Error al solicitar permisos.")
+                val res = JSObject().apply {
+                    put("granted", false)
+                    put("message", e.localizedMessage ?: "Error al solicitar permisos.")
+                }
                 call.resolve(res)
             }
         }
@@ -175,7 +182,13 @@ class HealthConnectBridgePlugin : Plugin() {
     @PluginMethod
     fun writeNutrition(call: PluginCall) {
         if (HealthConnectClient.getSdkStatus(context, PROVIDER_PACKAGE) != HealthConnectClient.SDK_AVAILABLE) {
-            call.resolve(JSObject().put("ok", false).put("synced", false).put("message", "Health Connect no disponible."))
+            call.resolve(
+                JSObject().apply {
+                    put("ok", false)
+                    put("synced", false)
+                    put("message", "Health Connect no disponible.")
+                }
+            )
             return
         }
 
@@ -216,13 +229,19 @@ class HealthConnectBridgePlugin : Plugin() {
                     metadata = Metadata.manualEntry()
                 )
                 client.insertRecords(listOf(record))
-                call.resolve(JSObject().put("ok", true).put("synced", true))
+                call.resolve(
+                    JSObject().apply {
+                        put("ok", true)
+                        put("synced", true)
+                    }
+                )
             } catch (e: Exception) {
                 call.resolve(
-                    JSObject()
-                        .put("ok", false)
-                        .put("synced", false)
-                        .put("message", e.localizedMessage ?: "No se pudo guardar la comida en Health Connect.")
+                    JSObject().apply {
+                        put("ok", false)
+                        put("synced", false)
+                        put("message", e.localizedMessage ?: "No se pudo guardar la comida en Health Connect.")
+                    }
                 )
             }
         }
@@ -231,13 +250,25 @@ class HealthConnectBridgePlugin : Plugin() {
     @PluginMethod
     fun writeHydration(call: PluginCall) {
         if (HealthConnectClient.getSdkStatus(context, PROVIDER_PACKAGE) != HealthConnectClient.SDK_AVAILABLE) {
-            call.resolve(JSObject().put("ok", false).put("synced", false).put("message", "Health Connect no disponible."))
+            call.resolve(
+                JSObject().apply {
+                    put("ok", false)
+                    put("synced", false)
+                    put("message", "Health Connect no disponible.")
+                }
+            )
             return
         }
 
         val volumeMl = call.getDouble("volumeMl") ?: 0.0
         if (volumeMl <= 0.0) {
-            call.resolve(JSObject().put("ok", false).put("synced", false).put("message", "Volumen inválido."))
+            call.resolve(
+                JSObject().apply {
+                    put("ok", false)
+                    put("synced", false)
+                    put("message", "Volumen inválido.")
+                }
+            )
             return
         }
 
@@ -258,13 +289,19 @@ class HealthConnectBridgePlugin : Plugin() {
                     metadata = Metadata.manualEntry()
                 )
                 client.insertRecords(listOf(record))
-                call.resolve(JSObject().put("ok", true).put("synced", true))
+                call.resolve(
+                    JSObject().apply {
+                        put("ok", true)
+                        put("synced", true)
+                    }
+                )
             } catch (e: Exception) {
                 call.resolve(
-                    JSObject()
-                        .put("ok", false)
-                        .put("synced", false)
-                        .put("message", e.localizedMessage ?: "No se pudo guardar la hidratación en Health Connect.")
+                    JSObject().apply {
+                        put("ok", false)
+                        put("synced", false)
+                        put("message", e.localizedMessage ?: "No se pudo guardar la hidratación en Health Connect.")
+                    }
                 )
             }
         }
@@ -273,7 +310,7 @@ class HealthConnectBridgePlugin : Plugin() {
     @PluginMethod
     fun readBodyMetrics(call: PluginCall) {
         if (HealthConnectClient.getSdkStatus(context, PROVIDER_PACKAGE) != HealthConnectClient.SDK_AVAILABLE) {
-            call.resolve(JSObject().put("metrics", JSArray()))
+            call.resolve(JSObject().apply { put("metrics", JSArray()) })
             return
         }
 
@@ -317,17 +354,18 @@ class HealthConnectBridgePlugin : Plugin() {
                 val metricsArray = JSArray()
                 for (dateKey in byDate.keys.sorted()) {
                     val map = byDate[dateKey] ?: continue
-                    val obj = JSObject()
-                    obj.put("date", dateKey)
-                    obj.put("source", "health_connect")
-                    (map["weightKg"] as? Double)?.let { obj.put("weightKg", it) }
-                    (map["bodyFatPct"] as? Double)?.let { obj.put("bodyFatPct", it) }
+                    val obj = JSObject().apply {
+                        put("date", dateKey)
+                        put("source", "health_connect")
+                        (map["weightKg"] as? Double)?.let { put("weightKg", it) }
+                        (map["bodyFatPct"] as? Double)?.let { put("bodyFatPct", it) }
+                    }
                     metricsArray.put(obj)
                 }
 
-                call.resolve(JSObject().put("metrics", metricsArray))
-            } catch (e: Exception) {
-                call.resolve(JSObject().put("metrics", JSArray()))
+                call.resolve(JSObject().apply { put("metrics", metricsArray) })
+            } catch (_: Exception) {
+                call.resolve(JSObject().apply { put("metrics", JSArray()) })
             }
         }
     }
