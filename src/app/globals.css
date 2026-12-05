@@ -129,18 +129,16 @@ html {
   background-color: var(--background);
   color: var(--on-background);
   scroll-behavior: smooth;
+  overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 @media (max-width: 767px) {
   html {
-    font-size: 17px;
-  }
-
-  input,
-  select,
-  textarea {
-    font-size: 16px;
+    font-size: 15px;
   }
 }
 
@@ -165,6 +163,9 @@ body {
   background-attachment: fixed;
   color: var(--on-background);
   font-family: var(--font-sans), "Plus Jakarta Sans", system-ui, sans-serif;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 
@@ -174,6 +175,7 @@ h3,
 h4,
 .font-display {
   font-family: var(--font-display), "Fraunces", Georgia, serif;
+  letter-spacing: -0.015em;
 }
 
 .font-mono,

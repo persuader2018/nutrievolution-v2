@@ -621,11 +621,11 @@ export default function FoodDatabaseSection({
   };
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
-      {/* BLOQUE SUPERIOR 100% INMÓVIL (shrink-0, sin sticky) */}
-      <div className="shrink-0 space-y-2 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3 shadow-sm sm:p-3.5">
-        {/* Fila 1: Selector de toma compacto + Recetas */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+    <section className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden">
+      {/* BLOQUE SUPERIOR 100% INMÓVIL (shrink-0, sin sticky, calibrado para 360px+) */}
+      <div className="shrink-0 space-y-2 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-2.5 shadow-sm sm:p-3.5">
+        {/* Fila 1: 4 tomas en grid-cols-4 fijo sin desbordar ni envolver */}
+        <div className="grid w-full grid-cols-4 gap-1">
           {MEAL_OPTIONS.map((opt) => {
             const active = selectedMealType === opt.value;
             return (
@@ -633,7 +633,7 @@ export default function FoodDatabaseSection({
                 key={opt.value}
                 type="button"
                 onClick={() => onChangeMealType(opt.value)}
-                className={`min-h-[36px] shrink-0 rounded-full border px-3 text-xs font-bold transition-colors sm:px-3.5 sm:text-sm ${
+                className={`truncate rounded-full border px-1 py-2 text-center text-[11.5px] font-semibold transition-colors sm:text-xs ${
                   active
                     ? "border-[#005036] bg-[#005036] text-white"
                     : "border-[var(--outline-variant)] bg-white text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]"
@@ -643,26 +643,11 @@ export default function FoodDatabaseSection({
               </button>
             );
           })}
-
-          <button
-            type="button"
-            onClick={() =>
-              setSubTab((t) => (t === "foods" ? "recipes" : "foods"))
-            }
-            className={`ml-auto inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-bold transition-colors sm:text-sm ${
-              subTab === "recipes"
-                ? "border-[#B45309] bg-[#FEF3C7] text-[#78350F]"
-                : "border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)]"
-            }`}
-          >
-            <Bookmark className="h-3.5 w-3.5" />
-            <span>Recetas</span>
-          </button>
         </div>
 
-        {/* Fila 2: Barra de búsqueda + botones Online, Escáner y toggle IA */}
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <div className="relative flex-1">
+        {/* Fila 2: Barra de búsqueda + botones compactos Online, Escáner, IA y Recetas */}
+        <div className="flex flex-col gap-1.5 sm:flex-row">
+          <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#005036]" />
             <input
               type="search"
@@ -682,32 +667,32 @@ export default function FoodDatabaseSection({
                 }
               }}
               placeholder="Buscar alimento o marca..."
-              className="h-11 w-full rounded-xl border-2 border-[#005036]/30 bg-white pl-9 pr-3 text-base text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:border-[#005036] focus:outline-none focus:ring-2 focus:ring-[#005036]/15"
+              className="h-10 w-full rounded-xl border-2 border-[#005036]/30 bg-white pl-9 pr-3 text-[14px] text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:border-[#005036] focus:outline-none focus:ring-2 focus:ring-[#005036]/15"
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-1.5 sm:flex sm:shrink-0">
+          <div className="grid w-full grid-cols-4 gap-1 sm:flex sm:w-auto sm:shrink-0 sm:gap-1.5">
             <button
               type="button"
               onClick={() => void handleOnlineSearch()}
               disabled={onlineLoading}
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#B45309] px-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#92400E] disabled:opacity-70 sm:px-3.5 sm:text-sm"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl bg-[#B45309] px-2 py-2 text-[11.5px] font-semibold text-white shadow-xs transition-colors hover:bg-[#92400E] disabled:opacity-70 sm:px-3 sm:text-[12px]"
             >
               {onlineLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
               ) : (
-                <Globe className="h-4 w-4" />
+                <Globe className="h-3.5 w-3.5 shrink-0" />
               )}
-              <span>Online</span>
+              <span className="truncate">Online</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenScanner}
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#005036] px-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#186A4B] sm:px-3.5 sm:text-sm"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl bg-[#005036] px-2 py-2 text-[11.5px] font-semibold text-white shadow-xs transition-colors hover:bg-[#186A4B] sm:px-3 sm:text-[12px]"
             >
-              <ScanBarcode className="h-4 w-4" />
-              <span>Escáner</span>
+              <ScanBarcode className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Escáner</span>
             </button>
 
             <button
@@ -717,24 +702,39 @@ export default function FoodDatabaseSection({
                 window.setTimeout(() => nlInputRef.current?.focus(), 60);
               }}
               aria-expanded={showAiBar}
-              className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border-2 px-3 text-xs font-bold transition-colors sm:px-3.5 sm:text-sm ${
+              className={`inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11.5px] font-semibold transition-colors sm:px-3 sm:text-[12px] ${
                 showAiBar
                   ? "border-[#005036] bg-[#E6F4EC] text-[#003825]"
                   : "border-[#005036]/25 bg-white text-[#005036] hover:bg-[#E6F4EC]/50"
               }`}
             >
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
               <span>IA</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setSubTab((t) => (t === "foods" ? "recipes" : "foods"))
+              }
+              className={`inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11.5px] font-semibold transition-colors sm:px-3 sm:text-[12px] ${
+                subTab === "recipes"
+                  ? "border-[#B45309] bg-[#FEF3C7] text-[#78350F]"
+                  : "border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)]"
+              }`}
+            >
+              <Bookmark className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Recetas</span>
             </button>
           </div>
         </div>
 
         {/* Desplegable IA rápida (solo visible al pulsar IA) */}
         {showAiBar && (
-          <div className="rounded-xl border border-[#005036]/25 bg-[#E6F4EC]/55 p-2.5">
+          <div className="rounded-xl border border-[#005036]/25 bg-[#E6F4EC]/55 p-2">
             <form
               onSubmit={(e) => void handleNaturalLanguageSubmit(e)}
-              className="flex flex-col gap-2 sm:flex-row"
+              className="flex flex-col gap-1.5 sm:flex-row"
             >
               <input
                 ref={nlInputRef}
@@ -745,17 +745,17 @@ export default function FoodDatabaseSection({
                   if (nlFeedback?.tone === "error") setNlFeedback(null);
                 }}
                 placeholder="Ej: 2 tostadas con tomate, AOVE y café con leche"
-                className="h-11 flex-1 rounded-xl border-2 border-[#005036]/30 bg-white px-3 text-sm text-[var(--on-surface)] focus:border-[#005036] focus:outline-none sm:text-base"
+                className="h-10 flex-1 rounded-xl border-2 border-[#005036]/30 bg-white px-3 text-[13.5px] text-[var(--on-surface)] focus:border-[#005036] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={nlLoading}
-                className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#005036] px-4 text-sm font-bold text-white hover:bg-[#186A4B] disabled:opacity-60"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#005036] px-4 text-[13px] font-semibold text-white hover:bg-[#186A4B] disabled:opacity-60"
               >
                 {nlLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Send className="h-4 w-4" />
+                  <Send className="h-3.5 w-3.5" />
                 )}
                 <span>{nlLoading ? "Analizando..." : "Añadir con IA"}</span>
               </button>
@@ -763,16 +763,16 @@ export default function FoodDatabaseSection({
             {nlFeedback && (
               <div
                 role="status"
-                className={`mt-2 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold sm:text-sm ${
+                className={`mt-2 flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-semibold ${
                   nlFeedback.tone === "success"
                     ? "bg-[#E6F4EC] text-[#003825]"
                     : "bg-[#FFDAD6] text-[#93000A]"
                 }`}
               >
                 {nlFeedback.tone === "success" ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                 ) : (
-                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                 )}
                 <span>{nlFeedback.text}</span>
               </div>
@@ -780,15 +780,15 @@ export default function FoodDatabaseSection({
           </div>
         )}
 
-        {/* Fila 3: Altura FIJA en una sola línea (sin saltos al cambiar entre Gramos y Ración) */}
+        {/* Fila 3: Altura FIJA h-10 en 1 sola línea — + Propio JAMÁS se sale ni en 340px */}
         {subTab === "foods" && (
-          <div className="flex h-11 items-center justify-between gap-2">
-            <div className="flex h-10 items-center gap-1.5">
-              <div className="inline-flex h-10 items-center rounded-lg border border-[#005036]/25 bg-[var(--surface-container-low)] p-0.5">
+          <div className="flex h-10 w-full min-w-0 items-center justify-between gap-1.5">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <div className="inline-flex h-9 shrink-0 items-center rounded-lg border border-[#005036]/25 bg-[var(--surface-container-low)] p-0.5">
                 <button
                   type="button"
                   onClick={() => setMeasureMode("grams")}
-                  className={`h-8 rounded-md px-2.5 text-xs font-bold transition-colors ${
+                  className={`rounded-md px-2 py-1 text-[12px] font-semibold transition-colors ${
                     measureMode === "grams"
                       ? "bg-[#005036] text-white"
                       : "text-[var(--on-surface-variant)]"
@@ -799,7 +799,7 @@ export default function FoodDatabaseSection({
                 <button
                   type="button"
                   onClick={() => setMeasureMode("units")}
-                  className={`h-8 rounded-md px-2.5 text-xs font-bold transition-colors ${
+                  className={`rounded-md px-2 py-1 text-[12px] font-semibold transition-colors ${
                     measureMode === "units"
                       ? "bg-[#005036] text-white"
                       : "text-[var(--on-surface-variant)]"
@@ -823,24 +823,24 @@ export default function FoodDatabaseSection({
                     ? setGramsInput(e.target.value)
                     : setUnitsInput(e.target.value)
                 }
-                className="h-10 w-20 rounded-lg border-2 border-[#005036]/30 bg-white px-2.5 font-mono text-sm font-bold text-[var(--on-surface)] tabular-nums focus:border-[#005036] focus:outline-none"
+                className="h-9 w-16 shrink-0 rounded-lg border-2 border-[#005036]/30 bg-white px-1.5 text-center font-mono text-[13px] font-bold text-[var(--on-surface)] tabular-nums focus:border-[#005036] focus:outline-none"
               />
             </div>
 
             <button
               type="button"
               onClick={onOpenCustomFoodModal}
-              className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl border-2 border-[#005036] bg-[#E6F4EC] px-3 text-xs font-bold text-[#003825] transition-colors hover:bg-[#005036] hover:text-white sm:text-sm"
+              className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-[#005036] bg-[#E6F4EC] px-2.5 py-1.5 text-[12px] font-semibold text-[#003825] transition-colors hover:bg-[#005036] hover:text-white"
             >
-              <PlusCircle className="h-4 w-4 shrink-0" />
-              <span>Propio</span>
+              <PlusCircle className="h-3.5 w-3.5 shrink-0" />
+              <span>+ Propio</span>
             </button>
           </div>
         )}
 
         {/* Fila 4: 4 botones de filtro FIJOS en grid-cols-4 y SIN contadores numéricos */}
         {subTab === "foods" && (
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid w-full grid-cols-4 gap-1">
             {QUICK_FILTERS.map((f) => {
               const active = quickFilter === f.id && onlineResults === null;
               return (
@@ -852,7 +852,7 @@ export default function FoodDatabaseSection({
                     setOnlineMsg(null);
                     setQuickFilter(f.id);
                   }}
-                  className={`flex h-9 items-center justify-center rounded-full border px-2 text-xs font-bold transition-colors sm:text-sm ${
+                  className={`flex items-center justify-center rounded-full border px-1 py-2 text-center text-[12px] font-semibold transition-colors ${
                     active
                       ? "border-[#005036] bg-[#005036] text-white"
                       : "border-[var(--outline-variant)] bg-white text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]"
@@ -931,49 +931,49 @@ export default function FoodDatabaseSection({
               return (
                 <div
                   key={food.id}
-                  className="flex flex-col gap-3 rounded-2xl border border-[var(--outline-variant)] bg-white p-3.5 shadow-xs transition-all hover:border-[#005036]/40 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-2.5 rounded-2xl border border-[var(--outline-variant)] bg-white p-3 shadow-xs transition-all hover:border-[#005036]/40 sm:flex-row sm:items-center sm:justify-between sm:p-3.5"
                 >
-                  <div className="flex items-start gap-3 sm:items-center">
+                  <div className="flex min-w-0 items-start gap-3 sm:items-center">
                     {hasPhoto ? (
                       <img
                         src={food.imageUrl}
                         alt={food.name}
-                        className="h-14 w-14 shrink-0 rounded-xl border border-[var(--outline-variant)] object-cover sm:h-16 sm:w-16"
+                        className="h-13 w-13 shrink-0 rounded-xl border border-[var(--outline-variant)] object-cover sm:h-15 sm:w-15"
                       />
                     ) : (
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[#005036] sm:h-16 sm:w-16">
-                        <UtensilsCrossed className="h-6 w-6" />
+                      <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[#005036] sm:h-15 sm:w-15">
+                        <UtensilsCrossed className="h-5 w-5" />
                       </div>
                     )}
 
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex flex-wrap items-start gap-1.5">
-                        <p className="whitespace-normal break-words text-base font-bold leading-snug text-[var(--on-surface)]">
+                        <p className="whitespace-normal break-words text-[14px] font-semibold leading-snug text-[var(--on-surface)]">
                           {food.name}
                         </p>
                         {food.source === "openfoodfacts" && (
-                          <span className="shrink-0 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-bold text-[#78350F]">
+                          <span className="shrink-0 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10.5px] font-semibold text-[#78350F]">
                             Online
                           </span>
                         )}
                         {isCustom && (
-                          <span className="shrink-0 rounded-full bg-[#E6F4EC] px-2 py-0.5 text-[11px] font-bold text-[#003825]">
+                          <span className="shrink-0 rounded-full bg-[#E6F4EC] px-2 py-0.5 text-[10.5px] font-semibold text-[#003825]">
                             Propio
                           </span>
                         )}
                       </div>
 
                       {food.brand && (
-                        <p className="whitespace-normal break-words text-sm font-medium leading-snug text-[var(--on-surface-variant)]">
+                        <p className="whitespace-normal break-words text-[12px] font-medium leading-snug text-[var(--on-surface-variant)]">
                           {food.brand}
                         </p>
                       )}
 
-                      <p className="font-mono text-sm font-bold text-[var(--on-surface)] tabular-nums">
+                      <p className="font-mono text-[11.5px] font-semibold text-[var(--on-surface)] tabular-nums">
                         {grams}g = {macros.calories} kcal
                       </p>
 
-                      <div className="flex flex-wrap gap-3 font-mono text-xs font-semibold tabular-nums sm:text-sm">
+                      <div className="flex flex-wrap gap-2.5 font-mono text-[11.5px] font-semibold tabular-nums">
                         <span className="text-[#0F766E]">
                           P {macros.protein}g
                         </span>
@@ -987,14 +987,14 @@ export default function FoodDatabaseSection({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 sm:shrink-0">
+                  <div className="flex items-center gap-1.5 sm:shrink-0">
                     <button
                       type="button"
                       onClick={() => onToggleFavorite(food)}
                       aria-label={
                         isFav ? "Quitar de favoritos" : "Guardar en favoritos"
                       }
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
                         isFav
                           ? "border-[#B45309]/40 bg-[#FEF3C7] text-[#B45309]"
                           : "border-[var(--outline-variant)] bg-white text-[var(--outline)] hover:text-[#B45309]"
@@ -1010,7 +1010,7 @@ export default function FoodDatabaseSection({
                         type="button"
                         onClick={() => onRemoveCustomFood(food.id)}
                         aria-label={`Eliminar alimento propio ${food.name}`}
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--outline-variant)] bg-white text-[var(--outline)] hover:border-[var(--error)] hover:text-[var(--error)]"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--outline-variant)] bg-white text-[var(--outline)] hover:border-[var(--error)] hover:text-[var(--error)]"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -1020,9 +1020,9 @@ export default function FoodDatabaseSection({
                       type="button"
                       onClick={() => onAddFood(food, grams, selectedMealType)}
                       aria-label={`Añadir ${food.name}`}
-                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#005036] px-4 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#186A4B] sm:flex-none sm:text-base"
+                      className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-[#005036] px-3.5 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-[#186A4B] sm:flex-none"
                     >
-                      <Plus className="h-4 w-4" />
+                      <Plus className="h-4 w-4 shrink-0" />
                       <span>Añadir</span>
                     </button>
                   </div>

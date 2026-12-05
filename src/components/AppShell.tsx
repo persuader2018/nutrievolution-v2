@@ -304,12 +304,12 @@ export function AppShell({
       {/* Columna principal */}
       <div className="flex min-h-screen flex-col lg:pl-[256px]">
         {/* Header superior sticky */}
-        <header className="sticky top-0 z-20 border-b border-[var(--outline-variant)]/70 bg-[#F6F8F4]/90 backdrop-blur-md">
-          <div className="mx-auto flex max-w-[1220px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-20 border-b border-[var(--outline-variant)]/70 bg-[#F6F8F4]/92 backdrop-blur-md">
+          <div className="mx-auto flex max-w-[1220px] items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6 sm:py-3 lg:px-8">
             <div className="flex min-w-0 items-center gap-2.5">
               <Link
                 href="/"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-[var(--outline-variant)]/80 lg:hidden"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-[var(--outline-variant)]/80 lg:hidden"
                 aria-label="Inicio"
               >
                 <img
@@ -319,17 +319,17 @@ export function AppShell({
                 />
               </Link>
               <div className="min-w-0">
-                <h1 className="font-display text-[21px] font-semibold leading-tight tracking-tight text-[var(--on-surface)] sm:text-[24px]">
+                <h1 className="font-display text-[19px] font-semibold leading-tight tracking-tight text-[var(--on-surface)] sm:text-[23px]">
                   <span className="sm:hidden">{resolvedShortTitle}</span>
                   <span className="hidden sm:inline">{resolvedTitle}</span>
                 </h1>
-                <p className="hidden text-[13px] text-[var(--on-surface-variant)] sm:block">
+                <p className="hidden text-[12.5px] text-[var(--on-surface-variant)] sm:block">
                   {resolvedSubtitle}
                 </p>
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               {headerActions}
               {!headerActions && (
                 <span className="hidden items-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-white/80 px-3 py-1.5 text-[12px] font-semibold text-[var(--on-surface-variant)] sm:inline-flex">
@@ -341,30 +341,30 @@ export function AppShell({
                 href="/cuenta"
                 aria-label="Cuenta y plan PRO"
                 aria-current={activeTab === "cuenta" ? "page" : undefined}
-                className={`inline-flex h-10 w-10 items-center justify-center rounded-full border transition-all lg:hidden ${
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-all lg:hidden ${
                   activeTab === "cuenta"
                     ? "border-[var(--primary)] bg-[var(--primary)] text-white shadow-sm"
                     : "border-[var(--outline-variant)] bg-white/90 text-[var(--on-surface-variant)] hover:border-[var(--primary)]/40 hover:text-[var(--primary)]"
                 }`}
               >
-                <UserCircle2 className="h-5 w-5" />
+                <UserCircle2 className="h-[18px] w-[18px]" />
               </Link>
             </div>
           </div>
         </header>
 
         {/* Contenido principal */}
-        <main className="mx-auto w-full max-w-[1220px] flex-1 px-4 pb-32 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">
+        <main className="mx-auto w-full max-w-[1220px] flex-1 px-3.5 pb-28 pt-4 sm:px-6 sm:pt-5 lg:px-8 lg:pb-12 lg:pt-7">
           {children}
         </main>
       </div>
 
-      {/* Barra inferior flotante en móvil con 5 accesos legibles (>= 12px, sin truncar) */}
+      {/* Barra inferior flotante en móvil con 5 columnas exactas y sin desbordamientos */}
       <nav
         aria-label="Navegación móvil"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 lg:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-1.5 lg:hidden"
       >
-        <div className="glass-light pointer-events-auto mx-auto grid max-w-lg grid-cols-5 items-center gap-0.5 rounded-[26px] p-1.5 shadow-xl">
+        <div className="glass-light pointer-events-auto mx-auto grid max-w-md grid-cols-5 items-center gap-0.5 rounded-[24px] p-1 shadow-xl">
           {MOBILE_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -373,14 +373,16 @@ export function AppShell({
                 key={item.id}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-[12px] font-semibold leading-tight transition-all duration-200 ${
+                className={`flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[18px] px-0.5 py-1.5 text-[11px] font-semibold leading-none tracking-[-0.01em] transition-all duration-200 ${
                   isActive
                     ? "bg-[var(--primary)] text-white shadow-md shadow-[#005036]/25"
                     : "text-[var(--on-surface-variant)] hover:bg-[var(--primary-soft)]/70 hover:text-[var(--primary)]"
                 }`}
               >
-                <Icon className="h-[19px] w-[19px] shrink-0" />
-                <span className="whitespace-nowrap">{item.shortLabel}</span>
+                <Icon className="h-5 w-5 shrink-0" />
+                <span className="max-w-full truncate text-center">
+                  {item.shortLabel}
+                </span>
               </Link>
             );
           })}

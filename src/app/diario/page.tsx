@@ -341,38 +341,38 @@ export default function DiarioPage() {
           <div className="hero-scrim absolute inset-0" />
           <BotanicalCornerOrnament className="pointer-events-none absolute right-0 top-0 h-44 w-44 text-white/15" />
 
-          <div className="relative z-10 flex flex-col justify-between gap-5 p-6 sm:p-8 lg:flex-row lg:items-end">
-            <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-200 sm:text-sm">
+          <div className="relative z-10 flex flex-col justify-between gap-4 p-5 sm:p-8 lg:flex-row lg:items-end">
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-200 sm:text-xs">
                 {formatReadableDate(selectedDate)}
               </p>
-              <h2 className="font-display text-[32px] font-semibold leading-tight tracking-tight sm:text-[40px]">
+              <h2 className="font-display text-[26px] font-semibold leading-tight tracking-tight sm:text-[38px]">
                 Tu diario{" "}
                 <span className="italic text-[#C8E7D4]">nutricional</span>
               </h2>
-              <p className="text-sm text-emerald-100/95 sm:text-base">
+              <p className="text-[13px] text-emerald-100/95 sm:text-[15px]">
                 {dayLog.meals.length === 0
                   ? "Empieza añadiendo tu primera comida o carga un día de ejemplo."
                   : `${dayLog.meals.length} ${dayLog.meals.length === 1 ? "alimento registrado" : "alimentos registrados"} hoy · ${totals.calories} kcal acumuladas.`}
               </p>
             </div>
 
-            {/* Selector de fecha estilizado + acciones */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="glass-dark flex items-center rounded-full p-1">
+            {/* Selector de fecha estilizado + acciones calibradas para 360px */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="glass-dark flex items-center rounded-full p-0.5">
                 <button
                   type="button"
                   onClick={() =>
                     setSelectedDate(shiftDateKey(selectedDate, -1))
                   }
                   aria-label="Día anterior"
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
                 >
-                  <ChevronLeft className="h-5 w-5" />
+                  <ChevronLeft className="h-4 w-4" />
                 </button>
 
-                <label className="relative flex min-h-[40px] cursor-pointer items-center gap-2 px-3 text-sm font-semibold text-white">
-                  <Calendar className="h-4 w-4 text-emerald-200" />
+                <label className="relative flex min-h-[36px] cursor-pointer items-center gap-1.5 px-2.5 text-[13px] font-semibold text-white">
+                  <Calendar className="h-3.5 w-3.5 text-emerald-200" />
                   <span className="whitespace-nowrap">
                     {selectedDate === todayKey
                       ? "Hoy"
@@ -393,9 +393,9 @@ export default function DiarioPage() {
                   type="button"
                   onClick={() => setSelectedDate(shiftDateKey(selectedDate, 1))}
                   aria-label="Día siguiente"
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
                 >
-                  <ChevronRight className="h-5 w-5" />
+                  <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
 
@@ -403,7 +403,7 @@ export default function DiarioPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedDate(todayKey)}
-                  className="glass-dark min-h-[44px] rounded-full px-4 text-sm font-semibold text-emerald-100 hover:bg-white/20"
+                  className="glass-dark min-h-[38px] rounded-full px-3 text-[12.5px] font-semibold text-emerald-100 hover:bg-white/20"
                 >
                   Hoy
                 </button>
@@ -415,18 +415,18 @@ export default function DiarioPage() {
                   loadSampleData();
                   showToast("Día de ejemplo cargado con comidas y recetas.");
                 }}
-                className="glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-white hover:bg-white/20"
+                className="glass-dark inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-white hover:bg-white/20"
               >
-                <Database className="h-4 w-4 text-emerald-200" />
+                <Database className="h-3.5 w-3.5 text-emerald-200" />
                 <span>Ejemplo</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setStoriesOpen(true)}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white px-4 text-sm font-bold text-[#003825] shadow-md transition-transform hover:-translate-y-0.5 hover:bg-[#E6F4EC]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-3.5 text-[12.5px] font-semibold text-[#003825] shadow-md transition-transform hover:-translate-y-0.5 hover:bg-[#E6F4EC]"
               >
-                <Share2 className="h-4 w-4" />
+                <Share2 className="h-3.5 w-3.5" />
                 <span>Stories 9:16</span>
               </button>
             </div>
