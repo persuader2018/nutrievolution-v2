@@ -215,6 +215,24 @@ export interface AiMonthlyUsage {
   count: number;
 }
 
+export interface BodyTrainingPriority {
+  muscleGroup: string;
+  reason: string;
+  recommendedExercises: string[];
+  weeklyFocus: string;
+}
+
+export interface BodyAnalysisResult {
+  overallSummary: string;
+  physiqueProgress: string;
+  musculatureAnalysis: string;
+  healthObservations: string;
+  trainingPriorities: BodyTrainingPriority[];
+  nextSteps: string[];
+  disclaimer: string;
+  modelUsed: string;
+}
+
 export interface LegalConfig {
   brandName: string;
   ownerName: string;
@@ -243,4 +261,6 @@ export interface NutrievolutionBackup {
   savedRecipes: SavedRecipe[];
   customFoods: FoodItem[];
   favoriteFoodIds: string[];
+  recentFoodIds?: string[];
+  savedFoodsCatalog?: Record<string, FoodItem>;
 }

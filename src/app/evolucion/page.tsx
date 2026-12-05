@@ -1,15 +1,20 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Activity,
+  ArrowRight,
   Beef,
   CalendarRange,
   ChevronLeft,
   ChevronRight,
+  Columns2,
+  Crown,
   Download,
   Droplet,
   Flame,
+  History,
   Scale,
   TrendingUp,
   Wheat,
@@ -18,8 +23,6 @@ import AppShell from "@/components/AppShell";
 import InteractiveSvgChart from "@/components/evolucion/InteractiveSvgChart";
 import BodyLogCard from "@/components/evolucion/BodyLogCard";
 import WeeklyCoachCard from "@/components/evolucion/WeeklyCoachCard";
-import BeforeAfterComparator from "@/components/evolucion/BeforeAfterComparator";
-import DailyHistorySection from "@/components/evolucion/DailyHistorySection";
 import {
   computePeriodAnalytics,
   exportPeriodToCsv,
@@ -61,6 +64,21 @@ export default function EvolucionPage() {
     [viewMode, offset, customFrom, customTo, dailyLogs, progressPhotos]
   );
 
+  const validPhotosCount = useMemo(
+    () =>
+      progressPhotos.filter((p) => Boolean(p.imageDataUrl && p.imageDataUrl.trim()))
+        .length,
+    [progressPhotos]
+  );
+
+  const totalHistoryDays = useMemo(() => {
+    const keys = new Set<string>([
+      ...Object.keys(dailyLogs),
+      ...progressPhotos.map((p) => p.date),
+    ]);
+    return keys.size;
+  }, [dailyLogs, progressPhotos]);
+
   function selectPresetMode(next: "daily" | "weekly" | "monthly") {
     setViewMode(next);
     setOffset(0);
@@ -89,7 +107,7 @@ export default function EvolucionPage() {
   return (
     <AppShell activeTab="evolucion" headerActions={headerActions}>
       <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-10 flex flex-col gap-6">
-        {/* Cabecera editorial con foto de fondo + Barra de filtros cristal */}
+        {/* Cabecera con foto de fondo + Barra de filtros cristal */}
         <section className="relative overflow-hidden rounded-3xl shadow-botanical-elevated animate-fade-up">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -260,7 +278,68 @@ export default function EvolucionPage() {
         {/* Registro corporal de hoy + Compartir foto con análisis del día */}
         <BodyLogCard />
 
-        {/* Tarjetas de resumen global con Fraunces, FlameStreakIllustration y entrada escalonada */}
+        {/* 2 accesos limpios a subpáginas de Evolución */}
+        <section
+          aria-label="Herramientas de evolución"
+          className="grid grid-cols-1 md:grid-cols-2 gap-4"
+        >
+          <Link
+            href="/evolucion/comparador"
+            className="card-elevated group rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-[#002D1E] via-[#00442D] to-[#005538] text-white border border-white/10 shadow-botanical flex items-center justify-between gap-4"
+          >
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div className="w-12 h-12 rounded-2xl bg-[#FDE68A]/20 border border-[#FDE68A]/35 text-[#FDE68A] flex items-center justify-center shrink-0">
+                <Columns2 className="w-6 h-6" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F59E0B]/25 text-[#FDE68A] text-[11px] font-bold uppercase tracking-wider">
+                  <Crown className="w-3 h-3" aria-hidden="true" />
+                  Función PRO · {validPhotosCount}{" "}
+                  {validPhotosCount === 1 ? "foto" : "fotos"}
+                </span>
+                <h2 className="font-display text-lg sm:text-xl font-semibold text-white mt-1.5 leading-snug">
+                  Comparador de fotos + Análisis Físico IA
+                </h2>
+                <p className="text-xs sm:text-sm text-[#D5EAE0] mt-0.5">
+                  Compara Antes y Después y recibe tu plan de entrenamiento
+                  personalizado con IA.
+                </p>
+              </div>
+            </div>
+            <span className="w-10 h-10 rounded-full bg-white/15 group-hover:bg-white/25 flex items-center justify-center shrink-0 transition-colors">
+              <ArrowRight className="w-5 h-5 text-[#FDE68A]" aria-hidden="true" />
+            </span>
+          </Link>
+
+          <Link
+            href="/evolucion/historial"
+            className="card-elevated group rounded-3xl p-5 sm:p-6 bg-surface-lowest border border-outline-variant/70 shadow-botanical flex items-center justify-between gap-4"
+          >
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div className="w-12 h-12 rounded-2xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
+                <History className="w-6 h-6" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-low text-on-surface-variant text-xs font-semibold">
+                  {totalHistoryDays}{" "}
+                  {totalHistoryDays === 1 ? "día guardado" : "días guardados"}
+                </span>
+                <h2 className="font-display text-lg sm:text-xl font-semibold text-on-surface mt-1.5 leading-snug">
+                  Historial día a día y Exportar CSV
+                </h2>
+                <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5">
+                  Revisa tus registros diarios, amplía fotos, abre días en el
+                  Diario o descarga tu CSV.
+                </p>
+              </div>
+            </div>
+            <span className="w-10 h-10 rounded-full bg-surface-low group-hover:bg-primary-soft text-primary flex items-center justify-center shrink-0 transition-colors">
+              <ArrowRight className="w-5 h-5" aria-hidden="true" />
+            </span>
+          </Link>
+        </section>
+
+        {/* Tarjetas de resumen global */}
         <section
           aria-label="Resumen global del periodo"
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
@@ -454,15 +533,6 @@ export default function EvolucionPage() {
 
         {/* Coach Nutricional Semanal IA */}
         <WeeklyCoachCard analytics={analytics} />
-
-        {/* Comparador Visual Antes / Después */}
-        <BeforeAfterComparator />
-
-        {/* Historial día a día + Exportar CSV */}
-        <DailyHistorySection
-          days={analytics.daysInRange}
-          periodLabel={analytics.periodTitle}
-        />
       </div>
     </AppShell>
   );

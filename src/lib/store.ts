@@ -29,6 +29,7 @@ import {
   getRemainingAiAnalyses,
 } from "@/lib/billing";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase";
+import { SPANISH_FOODS } from "@/data/spanish-foods";
 
 const STORAGE_KEY_META = "nutrievolution_meta_v3";
 const IDB_NAME = "nutrievolution-db";
@@ -157,6 +158,8 @@ interface PersistedMeta {
   };
   aiUsage: AiMonthlyUsage;
   favoriteFoodIds: string[];
+  recentFoodIds?: string[];
+  savedFoodsCatalog?: Record<string, FoodItem>;
 }
 
 function clearCachedSubscriptionFromStorage(): void {
@@ -569,6 +572,10 @@ export interface NutritionStoreContextValue {
   savedRecipes: SavedRecipe[];
   customFoods: FoodItem[];
   favoriteFoodIds: string[];
+  recentFoodIds: string[];
+  savedFoodsCatalog: Record<string, FoodItem>;
+  favoriteFoods: FoodItem[];
+  recentFoods: FoodItem[];
   streak: StreakStats;
 
   canUseAi: boolean;
@@ -633,7 +640,9 @@ export interface NutritionStoreContextValue {
 
   addCustomFood: (food: Omit<FoodItem, "id" | "isCustom">) => FoodItem;
   removeCustomFood: (id: string) => void;
-  toggleFavoriteFood: (foodId: string) => void;
+  registerRecentFood: (food: FoodItem) => void;
+  toggleFavoriteFood: (foodOrId: FoodItem | string) => void;
+  toggleFavorite: (foodOrId: FoodItem | string) => void;
 
   loadSampleData: () => void;
   exportBackupJson: () => string;
@@ -669,6 +678,10 @@ export function NutritionProvider({
   const [savedRecipes, setSavedRecipes] = useState<SavedRecipe[]>([]);
   const [customFoods, setCustomFoods] = useState<FoodItem[]>([]);
   const [favoriteFoodIds, setFavoriteFoodIds] = useState<string[]>([]);
+  const [recentFoodIds, setRecentFoodIds] = useState<string[]>([]);
+  const [savedFoodsCatalog, setSavedFoodsCatalog] = useState<
+    Record<string, FoodItem>
+  >({});
 
   // 1. Hidratación inicial desde localStorage (metadatos rápidos) e IndexedDB (datos grandes)
   useEffect(() => {
@@ -693,21 +706,47 @@ export function NutritionProvider({
           if (Array.isArray(parsed.favoriteFoodIds) && active) {
             setFavoriteFoodIds(parsed.favoriteFoodIds);
           }
+          if (Array.isArray(parsed.recentFoodIds) && active) {
+            setRecentFoodIds(parsed.recentFoodIds);
+          }
+          if (
+            parsed.savedFoodsCatalog &&
+            typeof parsed.savedFoodsCatalog === "object" &&
+            active
+          ) {
+            setSavedFoodsCatalog(parsed.savedFoodsCatalog);
+          }
         }
 
-        const [storedLogs, storedPhotos, storedRecipes, storedCustomFoods] =
-          await Promise.all([
-            idbGet<Record<string, DailyLog>>("dailyLogs"),
-            idbGet<ProgressPhoto[]>("progressPhotos"),
-            idbGet<SavedRecipe[]>("savedRecipes"),
-            idbGet<FoodItem[]>("customFoods"),
-          ]);
+        const [
+          storedLogs,
+          storedPhotos,
+          storedRecipes,
+          storedCustomFoods,
+          storedCatalog,
+          storedRecents,
+        ] = await Promise.all([
+          idbGet<Record<string, DailyLog>>("dailyLogs"),
+          idbGet<ProgressPhoto[]>("progressPhotos"),
+          idbGet<SavedRecipe[]>("savedRecipes"),
+          idbGet<FoodItem[]>("customFoods"),
+          idbGet<Record<string, FoodItem>>("savedFoodsCatalog"),
+          idbGet<string[]>("recentFoodIds"),
+        ]);
 
         if (!active) return;
         if (storedLogs) setDailyLogs(storedLogs);
         if (storedPhotos) setProgressPhotos(storedPhotos);
         if (storedRecipes) setSavedRecipes(storedRecipes);
         if (storedCustomFoods) setCustomFoods(storedCustomFoods);
+        if (storedCatalog && typeof storedCatalog === "object") {
+          setSavedFoodsCatalog((prev) => ({ ...prev, ...storedCatalog }));
+        }
+        if (Array.isArray(storedRecents) && storedRecents.length > 0) {
+          setRecentFoodIds((prev) =>
+            Array.from(new Set([...storedRecents, ...prev])).slice(0, 40)
+          );
+        }
       } catch {
         // Fallback silencioso a estado limpio
       } finally {
@@ -787,6 +826,8 @@ export function NutritionProvider({
           : {}),
         aiUsage,
         favoriteFoodIds,
+        recentFoodIds,
+        savedFoodsCatalog,
       };
       window.localStorage.setItem(STORAGE_KEY_META, JSON.stringify(meta));
     } catch {
@@ -801,6 +842,8 @@ export function NutritionProvider({
     cloudUserEmail,
     aiUsage,
     favoriteFoodIds,
+    recentFoodIds,
+    savedFoodsCatalog,
   ]);
 
   // 3. Persistencia automática en IndexedDB (sin límite de 5MB)
@@ -823,6 +866,16 @@ export function NutritionProvider({
     if (!hydrated) return;
     void idbSet("customFoods", customFoods);
   }, [hydrated, customFoods]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    void idbSet("savedFoodsCatalog", savedFoodsCatalog);
+  }, [hydrated, savedFoodsCatalog]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    void idbSet("recentFoodIds", recentFoodIds);
+  }, [hydrated, recentFoodIds]);
 
   // Acciones del perfil y metas
   const updateProfile = useCallback(
@@ -1041,6 +1094,58 @@ export function NutritionProvider({
           },
         };
       });
+
+      // Registrar automáticamente en Recientes + Catálogo persistente
+      const safeGrams = Math.max(1, Number(entry.grams) || 100);
+      const factor = 100 / safeGrams;
+      const foodId =
+        entry.foodId?.trim() ||
+        `recent_${entry.name
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9]+/g, "_")
+          .replace(/^_|_$/g, "")
+          .slice(0, 48)}`;
+
+      if (foodId) {
+        const fallbackSnapshot: FoodItem = {
+          id: foodId,
+          name: entry.name,
+          imageUrl: entry.imageUrl,
+          category: "otros",
+          caloriesPer100g: Math.max(0, Math.round(entry.calories * factor)),
+          proteinPer100g: Math.max(
+            0,
+            Math.round(entry.protein * factor * 10) / 10
+          ),
+          carbsPer100g: Math.max(0, Math.round(entry.carbs * factor * 10) / 10),
+          fatPer100g: Math.max(0, Math.round(entry.fat * factor * 10) / 10),
+          ...(entry.fiber !== undefined
+            ? {
+                fiberPer100g: Math.max(
+                  0,
+                  Math.round(entry.fiber * factor * 10) / 10
+                ),
+              }
+            : {}),
+          defaultServingGrams: Math.round(safeGrams),
+          servingLabel: `1 ración (${Math.round(safeGrams)}g)`,
+          source:
+            entry.source === "barcode"
+              ? "openfoodfacts"
+              : entry.source === "ai"
+                ? "ai"
+                : "user",
+        };
+        setSavedFoodsCatalog((prev) =>
+          prev[foodId] ? prev : { ...prev, [foodId]: fallbackSnapshot }
+        );
+        setRecentFoodIds((prev) =>
+          [foodId, ...prev.filter((id) => id !== foodId)].slice(0, 40)
+        );
+      }
+
       return created;
     },
     [selectedDate, goals.waterMl]
@@ -1231,7 +1336,7 @@ export function NutritionProvider({
     [savedRecipes, selectedDate, addMealEntry]
   );
 
-  // Alimentos personalizados y favoritos
+  // Alimentos personalizados, recientes y favoritos
   const addCustomFood = useCallback(
     (food: Omit<FoodItem, "id" | "isCustom">): FoodItem => {
       const created: FoodItem = {
@@ -1241,6 +1346,7 @@ export function NutritionProvider({
         source: food.source ?? "custom",
       };
       setCustomFoods((prev) => [created, ...prev]);
+      setSavedFoodsCatalog((prev) => ({ ...prev, [created.id]: created }));
       return created;
     },
     []
@@ -1249,13 +1355,33 @@ export function NutritionProvider({
   const removeCustomFood = useCallback((id: string) => {
     setCustomFoods((prev) => prev.filter((f) => f.id !== id));
     setFavoriteFoodIds((prev) => prev.filter((fid) => fid !== id));
+    setRecentFoodIds((prev) => prev.filter((fid) => fid !== id));
+    setSavedFoodsCatalog((prev) => {
+      if (!(id in prev)) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
   }, []);
 
-  const toggleFavoriteFood = useCallback((foodId: string) => {
+  const registerRecentFood = useCallback((food: FoodItem) => {
+    if (!food?.id) return;
+    setSavedFoodsCatalog((prev) => ({ ...prev, [food.id]: food }));
+    setRecentFoodIds((prev) =>
+      [food.id, ...prev.filter((id) => id !== food.id)].slice(0, 40)
+    );
+  }, []);
+
+  const toggleFavoriteFood = useCallback((foodOrId: FoodItem | string) => {
+    const foodId = typeof foodOrId === "string" ? foodOrId : foodOrId.id;
+    if (!foodId) return;
+    if (typeof foodOrId !== "string") {
+      setSavedFoodsCatalog((prev) => ({ ...prev, [foodOrId.id]: foodOrId }));
+    }
     setFavoriteFoodIds((prev) =>
       prev.includes(foodId)
         ? prev.filter((id) => id !== foodId)
-        : [...prev, foodId]
+        : [foodId, ...prev]
     );
   }, []);
 
@@ -1287,6 +1413,8 @@ export function NutritionProvider({
       savedRecipes,
       customFoods,
       favoriteFoodIds,
+      recentFoodIds,
+      savedFoodsCatalog,
     };
     return JSON.stringify(payload, null, 2);
   }, [
@@ -1297,6 +1425,8 @@ export function NutritionProvider({
     savedRecipes,
     customFoods,
     favoriteFoodIds,
+    recentFoodIds,
+    savedFoodsCatalog,
   ]);
 
   const importBackupJson = useCallback(
@@ -1323,6 +1453,15 @@ export function NutritionProvider({
         }
         if (Array.isArray(parsed.favoriteFoodIds)) {
           setFavoriteFoodIds(parsed.favoriteFoodIds);
+        }
+        if (Array.isArray(parsed.recentFoodIds)) {
+          setRecentFoodIds(parsed.recentFoodIds);
+        }
+        if (
+          parsed.savedFoodsCatalog &&
+          typeof parsed.savedFoodsCatalog === "object"
+        ) {
+          setSavedFoodsCatalog(parsed.savedFoodsCatalog);
         }
         return { ok: true };
       } catch {
@@ -1351,9 +1490,50 @@ export function NutritionProvider({
     setSavedRecipes([]);
     setCustomFoods([]);
     setFavoriteFoodIds([]);
+    setRecentFoodIds([]);
+    setSavedFoodsCatalog({});
   }, []);
 
   const streak = useMemo(() => computeStreakStats(dailyLogs), [dailyLogs]);
+
+  const { favoriteFoods, recentFoods } = useMemo(() => {
+    const lookup = new Map<string, FoodItem>();
+    for (const item of SPANISH_FOODS) {
+      lookup.set(item.id, item);
+    }
+    for (const item of customFoods) {
+      lookup.set(item.id, item);
+    }
+    for (const [id, item] of Object.entries(savedFoodsCatalog)) {
+      if (item && item.name) {
+        lookup.set(id, item);
+      }
+    }
+
+    const favs: FoodItem[] = [];
+    const seenFav = new Set<string>();
+    for (const id of favoriteFoodIds) {
+      if (seenFav.has(id)) continue;
+      const found = lookup.get(id);
+      if (found) {
+        seenFav.add(id);
+        favs.push(found);
+      }
+    }
+
+    const recs: FoodItem[] = [];
+    const seenRec = new Set<string>();
+    for (const id of recentFoodIds) {
+      if (seenRec.has(id)) continue;
+      const found = lookup.get(id);
+      if (found) {
+        seenRec.add(id);
+        recs.push(found);
+      }
+    }
+
+    return { favoriteFoods: favs, recentFoods: recs };
+  }, [customFoods, savedFoodsCatalog, favoriteFoodIds, recentFoodIds]);
 
   const hasAuthenticatedUser = Boolean(cloudUserId || cloudUserEmail);
   const effectiveSubscription: SubscriptionPlan = hasAuthenticatedUser
@@ -1385,6 +1565,10 @@ export function NutritionProvider({
       savedRecipes,
       customFoods,
       favoriteFoodIds,
+      recentFoodIds,
+      savedFoodsCatalog,
+      favoriteFoods,
+      recentFoods,
       streak,
       canUseAi,
       remainingAiAnalyses,
@@ -1409,7 +1593,9 @@ export function NutritionProvider({
       logRecipeToDay,
       addCustomFood,
       removeCustomFood,
+      registerRecentFood,
       toggleFavoriteFood,
+      toggleFavorite: toggleFavoriteFood,
       loadSampleData,
       exportBackupJson,
       importBackupJson,
@@ -1429,6 +1615,10 @@ export function NutritionProvider({
       savedRecipes,
       customFoods,
       favoriteFoodIds,
+      recentFoodIds,
+      savedFoodsCatalog,
+      favoriteFoods,
+      recentFoods,
       streak,
       canUseAi,
       remainingAiAnalyses,
@@ -1453,6 +1643,7 @@ export function NutritionProvider({
       logRecipeToDay,
       addCustomFood,
       removeCustomFood,
+      registerRecentFood,
       toggleFavoriteFood,
       loadSampleData,
       exportBackupJson,

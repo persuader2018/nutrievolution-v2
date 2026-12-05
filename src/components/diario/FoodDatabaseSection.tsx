@@ -302,6 +302,8 @@ interface FoodDatabaseSectionProps {
   dailyLogs: Record<string, DailyLog>;
   customFoods: FoodItem[];
   favoriteFoodIds: string[];
+  favoriteFoods?: FoodItem[];
+  recentFoods?: FoodItem[];
   savedRecipes: SavedRecipe[];
   selectedMealType: MealType;
   canUseAi?: boolean;
@@ -319,7 +321,7 @@ interface FoodDatabaseSectionProps {
     }>,
     mealType: MealType
   ) => void;
-  onToggleFavorite: (foodId: string) => void;
+  onToggleFavorite: (food: FoodItem) => void;
   onOpenScanner: () => void;
   onOpenCustomFoodModal: () => void;
   onRemoveCustomFood?: (foodId: string) => void;
@@ -331,6 +333,8 @@ export default function FoodDatabaseSection({
   dailyLogs,
   customFoods,
   favoriteFoodIds,
+  favoriteFoods,
+  recentFoods,
   savedRecipes,
   selectedMealType,
   canUseAi = true,
@@ -351,7 +355,6 @@ export default function FoodDatabaseSection({
   const [gramsInput, setGramsInput] = useState("100");
   const [unitsInput, setUnitsInput] = useState("1");
 
-  // Toggle IA compacto (oculto por defecto para que búsqueda + resultados quepan en la misma pantalla en móvil)
   const [showAiBar, setShowAiBar] = useState(false);
   const [nlText, setNlText] = useState("");
   const [nlLoading, setNlLoading] = useState(false);
@@ -380,20 +383,71 @@ export default function FoodDatabaseSection({
     [customFoods]
   );
 
-  const recentFoodIds = useMemo(() => {
-    const ids: string[] = [];
+  // Respaldo de recientes a partir de dailyLogs si recentFoods aún no viene poblado
+  const fallbackRecentFoods = useMemo<DisplayFoodItem[]>(() => {
+    const map = new Map(allLocalFoods.map((f) => [f.id, f]));
+    const seen = new Set<string>();
+    const list: DisplayFoodItem[] = [];
     const logsSorted = Object.values(dailyLogs).sort((a, b) =>
       b.date.localeCompare(a.date)
     );
     for (const log of logsSorted) {
-      for (const meal of log.meals) {
-        if (meal.foodId && !ids.includes(meal.foodId)) {
-          ids.push(meal.foodId);
+      for (const meal of [...log.meals].reverse()) {
+        const key = meal.foodId || `meal:${meal.name.toLowerCase()}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const found = meal.foodId ? map.get(meal.foodId) : undefined;
+        if (found) {
+          list.push(found);
+        } else if (meal.grams > 0) {
+          const factor = 100 / meal.grams;
+          list.push({
+            id: meal.foodId || `recent_${meal.id}`,
+            name: meal.name,
+            category: "otros",
+            caloriesPer100g: Math.round(meal.calories * factor),
+            proteinPer100g: Math.round(meal.protein * factor * 10) / 10,
+            carbsPer100g: Math.round(meal.carbs * factor * 10) / 10,
+            fatPer100g: Math.round(meal.fat * factor * 10) / 10,
+            defaultServingGrams: Math.round(meal.grams),
+            imageUrl: meal.imageUrl,
+            source: meal.source === "ai" ? "ai" : "local",
+          });
+        }
+        if (list.length >= 40) return list;
+      }
+    }
+    return list;
+  }, [allLocalFoods, dailyLogs]);
+
+  // Favoritos completos: combina favoriteFoods del catálogo persistido + coincidencias locales
+  const resolvedFavoriteFoods = useMemo<DisplayFoodItem[]>(() => {
+    const seen = new Set<string>();
+    const result: DisplayFoodItem[] = [];
+    if (Array.isArray(favoriteFoods)) {
+      for (const f of favoriteFoods) {
+        if (!seen.has(f.id)) {
+          seen.add(f.id);
+          result.push(f);
         }
       }
     }
-    return ids;
-  }, [dailyLogs]);
+    for (const f of allLocalFoods) {
+      if (favoriteFoodIds.includes(f.id) && !seen.has(f.id)) {
+        seen.add(f.id);
+        result.push(f);
+      }
+    }
+    return result;
+  }, [allLocalFoods, favoriteFoodIds, favoriteFoods]);
+
+  // Recientes completos: prioriza recentFoods del store y añade respaldo de logs
+  const resolvedRecentFoods = useMemo<DisplayFoodItem[]>(() => {
+    if (Array.isArray(recentFoods) && recentFoods.length > 0) {
+      return recentFoods;
+    }
+    return fallbackRecentFoods;
+  }, [fallbackRecentFoods, recentFoods]);
 
   const filteredFoods = useMemo<DisplayFoodItem[]>(() => {
     if (Array.isArray(onlineResults)) {
@@ -408,16 +462,9 @@ export default function FoodDatabaseSection({
     if (quickFilter === "propios") {
       pool = customFoods;
     } else if (quickFilter === "favoritos") {
-      pool = allLocalFoods.filter((f) => favoriteFoodIds.includes(f.id));
-    } else if (quickFilter === "recientes" && tokens.length === 0) {
-      if (recentFoodIds.length > 0) {
-        const map = new Map(allLocalFoods.map((f) => [f.id, f]));
-        const recentItems = recentFoodIds
-          .map((id) => map.get(id))
-          .filter((item): item is DisplayFoodItem => Boolean(item));
-        if (recentItems.length > 0) return recentItems.slice(0, 30);
-      }
-      return allLocalFoods.slice(0, 20);
+      pool = resolvedFavoriteFoods;
+    } else if (quickFilter === "recientes") {
+      pool = resolvedRecentFoods;
     }
 
     if (tokens.length === 0) {
@@ -436,11 +483,11 @@ export default function FoodDatabaseSection({
   }, [
     allLocalFoods,
     customFoods,
-    favoriteFoodIds,
     onlineResults,
     query,
     quickFilter,
-    recentFoodIds,
+    resolvedFavoriteFoods,
+    resolvedRecentFoods,
   ]);
 
   const handleOnlineSearch = async () => {
@@ -575,9 +622,9 @@ export default function FoodDatabaseSection({
 
   return (
     <section className="space-y-3">
-      {/* BLOQUE COMPACTO SUPERIOR (STICKY): TOMA + BUSCADOR + ACCIONES + CANTIDAD + 4 FILTROS */}
-      <div className="sticky top-[56px] z-10 space-y-2.5 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]/96 p-3 shadow-md backdrop-blur-md sm:top-[68px] sm:p-4">
-        {/* Fila 1: Selector compacto de toma en 1 fila + Recetas */}
+      {/* BLOQUE COMPACTO SUPERIOR (STICKY): TOMA + BUSCADOR + CANTIDAD FIJA + 4 FILTROS FIJOS */}
+      <div className="sticky top-[56px] z-10 space-y-2 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]/96 p-3 shadow-md backdrop-blur-md sm:top-[68px] sm:p-3.5">
+        {/* Fila 1: Selector de toma compacto + Recetas */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           {MEAL_OPTIONS.map((opt) => {
             const active = selectedMealType === opt.value;
@@ -586,7 +633,7 @@ export default function FoodDatabaseSection({
                 key={opt.value}
                 type="button"
                 onClick={() => onChangeMealType(opt.value)}
-                className={`min-h-[38px] shrink-0 rounded-full border px-3 text-xs font-bold transition-colors sm:px-3.5 sm:text-sm ${
+                className={`min-h-[36px] shrink-0 rounded-full border px-3 text-xs font-bold transition-colors sm:px-3.5 sm:text-sm ${
                   active
                     ? "border-[#005036] bg-[#005036] text-white"
                     : "border-[var(--outline-variant)] bg-white text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]"
@@ -602,14 +649,14 @@ export default function FoodDatabaseSection({
             onClick={() =>
               setSubTab((t) => (t === "foods" ? "recipes" : "foods"))
             }
-            className={`ml-auto inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-bold transition-colors sm:text-sm ${
+            className={`ml-auto inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-bold transition-colors sm:text-sm ${
               subTab === "recipes"
                 ? "border-[#B45309] bg-[#FEF3C7] text-[#78350F]"
                 : "border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)]"
             }`}
           >
             <Bookmark className="h-3.5 w-3.5" />
-            <span>Recetas ({savedRecipes.length})</span>
+            <span>Recetas</span>
           </button>
         </div>
 
@@ -635,7 +682,7 @@ export default function FoodDatabaseSection({
                 }
               }}
               placeholder="Buscar alimento o marca..."
-              className="min-h-[44px] w-full rounded-xl border-2 border-[#005036]/30 bg-white pl-9 pr-3 text-base text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:border-[#005036] focus:outline-none focus:ring-2 focus:ring-[#005036]/15"
+              className="h-11 w-full rounded-xl border-2 border-[#005036]/30 bg-white pl-9 pr-3 text-base text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:border-[#005036] focus:outline-none focus:ring-2 focus:ring-[#005036]/15"
             />
           </div>
 
@@ -644,7 +691,7 @@ export default function FoodDatabaseSection({
               type="button"
               onClick={() => void handleOnlineSearch()}
               disabled={onlineLoading}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#B45309] px-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#92400E] disabled:opacity-70 sm:px-3.5 sm:text-sm"
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#B45309] px-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#92400E] disabled:opacity-70 sm:px-3.5 sm:text-sm"
             >
               {onlineLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -657,7 +704,7 @@ export default function FoodDatabaseSection({
             <button
               type="button"
               onClick={onOpenScanner}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#005036] px-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#186A4B] sm:px-3.5 sm:text-sm"
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#005036] px-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#186A4B] sm:px-3.5 sm:text-sm"
             >
               <ScanBarcode className="h-4 w-4" />
               <span>Escáner</span>
@@ -670,7 +717,7 @@ export default function FoodDatabaseSection({
                 window.setTimeout(() => nlInputRef.current?.focus(), 60);
               }}
               aria-expanded={showAiBar}
-              className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border-2 px-3 text-xs font-bold transition-colors sm:px-3.5 sm:text-sm ${
+              className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border-2 px-3 text-xs font-bold transition-colors sm:px-3.5 sm:text-sm ${
                 showAiBar
                   ? "border-[#005036] bg-[#E6F4EC] text-[#003825]"
                   : "border-[#005036]/25 bg-white text-[#005036] hover:bg-[#E6F4EC]/50"
@@ -682,7 +729,7 @@ export default function FoodDatabaseSection({
           </div>
         </div>
 
-        {/* Desplegable IA rápida (solo visible al pulsar botón IA) */}
+        {/* Desplegable IA rápida (solo visible al pulsar IA) */}
         {showAiBar && (
           <div className="rounded-xl border border-[#005036]/25 bg-[#E6F4EC]/55 p-2.5">
             <form
@@ -698,12 +745,12 @@ export default function FoodDatabaseSection({
                   if (nlFeedback?.tone === "error") setNlFeedback(null);
                 }}
                 placeholder="Ej: 2 tostadas con tomate, AOVE y café con leche"
-                className="min-h-[42px] flex-1 rounded-xl border-2 border-[#005036]/30 bg-white px-3 text-sm text-[var(--on-surface)] focus:border-[#005036] focus:outline-none sm:text-base"
+                className="h-11 flex-1 rounded-xl border-2 border-[#005036]/30 bg-white px-3 text-sm text-[var(--on-surface)] focus:border-[#005036] focus:outline-none sm:text-base"
               />
               <button
                 type="submit"
                 disabled={nlLoading}
-                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#005036] px-4 text-sm font-bold text-white hover:bg-[#186A4B] disabled:opacity-60"
+                className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#005036] px-4 text-sm font-bold text-white hover:bg-[#186A4B] disabled:opacity-60"
               >
                 {nlLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -733,27 +780,26 @@ export default function FoodDatabaseSection({
           </div>
         )}
 
-        {/* Fila 3: Cantidad compacta + 4 filtros (Todos, Favoritos, Recientes, Propios) + Alimento propio */}
+        {/* Fila 3: Altura FIJA en una sola línea (sin saltos al cambiar entre Gramos y Ración) */}
         {subTab === "foods" && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {/* Cantidad g / Ración */}
-            <div className="flex items-center gap-1.5">
-              <div className="inline-flex rounded-lg border border-[#005036]/25 bg-[var(--surface-container-low)] p-0.5">
+          <div className="flex h-11 items-center justify-between gap-2">
+            <div className="flex h-10 items-center gap-1.5">
+              <div className="inline-flex h-10 items-center rounded-lg border border-[#005036]/25 bg-[var(--surface-container-low)] p-0.5">
                 <button
                   type="button"
                   onClick={() => setMeasureMode("grams")}
-                  className={`min-h-[34px] rounded-md px-2.5 text-xs font-bold transition-colors ${
+                  className={`h-8 rounded-md px-2.5 text-xs font-bold transition-colors ${
                     measureMode === "grams"
                       ? "bg-[#005036] text-white"
                       : "text-[var(--on-surface-variant)]"
                   }`}
                 >
-                  g
+                  Gramos
                 </button>
                 <button
                   type="button"
                   onClick={() => setMeasureMode("units")}
-                  className={`min-h-[34px] rounded-md px-2.5 text-xs font-bold transition-colors ${
+                  className={`h-8 rounded-md px-2.5 text-xs font-bold transition-colors ${
                     measureMode === "units"
                       ? "bg-[#005036] text-white"
                       : "text-[var(--on-surface-variant)]"
@@ -763,42 +809,38 @@ export default function FoodDatabaseSection({
                 </button>
               </div>
 
-              {measureMode === "grams" ? (
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  aria-label="Cantidad en gramos"
-                  value={gramsInput}
-                  onChange={(e) => setGramsInput(e.target.value)}
-                  className="min-h-[38px] w-20 rounded-lg border-2 border-[#005036]/30 bg-white px-2.5 font-mono text-sm font-bold text-[var(--on-surface)] tabular-nums focus:border-[#005036] focus:outline-none"
-                />
-              ) : (
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  aria-label="Cantidad en raciones"
-                  value={unitsInput}
-                  onChange={(e) => setUnitsInput(e.target.value)}
-                  className="min-h-[38px] w-16 rounded-lg border-2 border-[#005036]/30 bg-white px-2.5 font-mono text-sm font-bold text-[var(--on-surface)] tabular-nums focus:border-[#005036] focus:outline-none"
-                />
-              )}
+              <input
+                type="text"
+                inputMode="decimal"
+                aria-label={
+                  measureMode === "grams"
+                    ? "Cantidad en gramos"
+                    : "Cantidad en raciones"
+                }
+                value={measureMode === "grams" ? gramsInput : unitsInput}
+                onChange={(e) =>
+                  measureMode === "grams"
+                    ? setGramsInput(e.target.value)
+                    : setUnitsInput(e.target.value)
+                }
+                className="h-10 w-20 rounded-lg border-2 border-[#005036]/30 bg-white px-2.5 font-mono text-sm font-bold text-[var(--on-surface)] tabular-nums focus:border-[#005036] focus:outline-none"
+              />
             </div>
 
-            {/* Botón + Alimento propio */}
             <button
               type="button"
               onClick={onOpenCustomFoodModal}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[#005036] bg-[#E6F4EC] px-3 text-xs font-bold text-[#003825] transition-colors hover:bg-[#005036] hover:text-white sm:text-sm"
+              className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl border-2 border-[#005036] bg-[#E6F4EC] px-3 text-xs font-bold text-[#003825] transition-colors hover:bg-[#005036] hover:text-white sm:text-sm"
             >
-              <PlusCircle className="h-4 w-4" />
-              <span>+ Alimento propio</span>
+              <PlusCircle className="h-4 w-4 shrink-0" />
+              <span>Propio</span>
             </button>
           </div>
         )}
 
-        {/* Solo 4 filtros claros: Todos, Favoritos, Recientes, Propios */}
+        {/* Fila 4: 4 botones de filtro FIJOS en grid-cols-4 y SIN contadores numéricos */}
         {subTab === "foods" && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <div className="grid grid-cols-4 gap-1.5">
             {QUICK_FILTERS.map((f) => {
               const active = quickFilter === f.id && onlineResults === null;
               return (
@@ -810,16 +852,13 @@ export default function FoodDatabaseSection({
                     setOnlineMsg(null);
                     setQuickFilter(f.id);
                   }}
-                  className={`min-h-[36px] shrink-0 rounded-full border px-3.5 text-xs font-bold transition-colors sm:text-sm ${
+                  className={`flex h-9 items-center justify-center rounded-full border px-2 text-xs font-bold transition-colors sm:text-sm ${
                     active
                       ? "border-[#005036] bg-[#005036] text-white"
                       : "border-[var(--outline-variant)] bg-white text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]"
                   }`}
                 >
                   {f.label}
-                  {f.id === "propios" && customFoods.length > 0
-                    ? ` (${customFoods.length})`
-                    : ""}
                 </button>
               );
             })}
@@ -830,7 +869,7 @@ export default function FoodDatabaseSection({
         {onlineMsg && (
           <div
             role="status"
-            className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold sm:text-sm ${
+            className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold sm:text-sm ${
               onlineMsgTone === "success"
                 ? "border-[#005036]/25 bg-[#E6F4EC] text-[#003825]"
                 : "border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)]"
@@ -860,7 +899,7 @@ export default function FoodDatabaseSection({
         )}
       </div>
 
-      {/* RESULTADOS INMEDIATAMENTE DEBAJO (VISIBLES EN LA MISMA PANTALLA EN MÓVIL SIN SCROLL) */}
+      {/* RESULTADOS INMEDIATAMENTE DEBAJO */}
       {subTab === "foods" ? (
         <div className="space-y-2.5">
           {filteredFoods.length === 0 ? (
@@ -870,12 +909,14 @@ export default function FoodDatabaseSection({
                   ? "Todavía no has creado ningún alimento propio"
                   : quickFilter === "favoritos"
                     ? "Aún no tienes alimentos favoritos"
-                    : "No hay coincidencias en la base local"}
+                    : quickFilter === "recientes"
+                      ? "Todavía no hay alimentos recientes"
+                      : "No hay coincidencias en la base local"}
               </p>
               <p className="mt-1 text-sm text-[var(--on-surface-variant)]">
                 {quickFilter === "propios"
-                  ? "Pulsa «+ Alimento propio» arriba para añadir uno a medida."
-                  : "Pulsa «Online» para buscar en el catálogo mundial o crea un alimento propio."}
+                  ? "Pulsa «+ Propio» arriba para añadir uno a medida."
+                  : "Pulsa «Online» para buscar en el catálogo o escanea el código de barras."}
               </p>
             </div>
           ) : (
@@ -949,7 +990,7 @@ export default function FoodDatabaseSection({
                   <div className="flex items-center gap-2 sm:shrink-0">
                     <button
                       type="button"
-                      onClick={() => onToggleFavorite(food.id)}
+                      onClick={() => onToggleFavorite(food)}
                       aria-label={
                         isFav ? "Quitar de favoritos" : "Guardar en favoritos"
                       }
@@ -991,7 +1032,6 @@ export default function FoodDatabaseSection({
           )}
         </div>
       ) : (
-        /* Pestaña Mis Recetas */
         <div className="rounded-2xl border border-[var(--outline-variant)] bg-white p-4 shadow-xs sm:p-5">
           {savedRecipes.length === 0 ? (
             <div className="rounded-2xl border-2 border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-7 text-center">
