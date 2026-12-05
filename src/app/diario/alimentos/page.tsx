@@ -136,77 +136,79 @@ function AlimentosContent() {
         </div>
       )}
 
-      <FoodDatabaseSection
-        dailyLogs={dailyLogs}
-        customFoods={customFoods}
-        favoriteFoodIds={favoriteFoodIds}
-        favoriteFoods={extended.favoriteFoods}
-        recentFoods={extended.recentFoods}
-        savedRecipes={savedRecipes}
-        selectedMealType={selectedMealType}
-        canUseAi={canUseAi}
-        onChangeMealType={setSelectedMealType}
-        onAddFood={handleAddFood}
-        onAddAiItems={(items, mealType) => {
-          for (const item of items) {
-            const grams = Math.max(1, item.grams || 100);
-            const factor = 100 / grams;
-            const aiFood: FoodItem = {
-              id: `ai_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-              name: item.name,
-              category: "otros",
-              caloriesPer100g: Math.round(item.calories * factor),
-              proteinPer100g: Math.round(item.protein * factor * 10) / 10,
-              carbsPer100g: Math.round(item.carbs * factor * 10) / 10,
-              fatPer100g: Math.round(item.fat * factor * 10) / 10,
-              defaultServingGrams: grams,
-              source: "ai",
-            };
-            extended.registerRecentFood?.(aiFood);
-            addMealEntry(
-              {
-                date: selectedDate,
-                mealType,
-                foodId: aiFood.id,
+      <div className="flex h-[calc(100dvh-132px)] flex-col overflow-hidden md:h-[calc(100dvh-88px)]">
+        <FoodDatabaseSection
+          dailyLogs={dailyLogs}
+          customFoods={customFoods}
+          favoriteFoodIds={favoriteFoodIds}
+          favoriteFoods={extended.favoriteFoods}
+          recentFoods={extended.recentFoods}
+          savedRecipes={savedRecipes}
+          selectedMealType={selectedMealType}
+          canUseAi={canUseAi}
+          onChangeMealType={setSelectedMealType}
+          onAddFood={handleAddFood}
+          onAddAiItems={(items, mealType) => {
+            for (const item of items) {
+              const grams = Math.max(1, item.grams || 100);
+              const factor = 100 / grams;
+              const aiFood: FoodItem = {
+                id: `ai_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                 name: item.name,
-                grams,
-                calories: item.calories,
-                protein: item.protein,
-                carbs: item.carbs,
-                fat: item.fat,
-                fiber: item.fiber,
+                category: "otros",
+                caloriesPer100g: Math.round(item.calories * factor),
+                proteinPer100g: Math.round(item.protein * factor * 10) / 10,
+                carbsPer100g: Math.round(item.carbs * factor * 10) / 10,
+                fatPer100g: Math.round(item.fat * factor * 10) / 10,
+                defaultServingGrams: grams,
                 source: "ai",
-              },
-              selectedDate
+              };
+              extended.registerRecentFood?.(aiFood);
+              addMealEntry(
+                {
+                  date: selectedDate,
+                  mealType,
+                  foodId: aiFood.id,
+                  name: item.name,
+                  grams,
+                  calories: item.calories,
+                  protein: item.protein,
+                  carbs: item.carbs,
+                  fat: item.fat,
+                  fiber: item.fiber,
+                  source: "ai",
+                },
+                selectedDate
+              );
+            }
+            incrementAiUsage();
+            showToast(
+              `IA añadió ${items.length} ${items.length === 1 ? "alimento" : "alimentos"} a ${MEAL_LABELS[mealType]}.`
             );
+          }}
+          onToggleFavorite={(food) => {
+            extended.toggleFavoriteFood(food);
+          }}
+          onOpenScanner={() => setScannerOpen(true)}
+          onOpenCustomFoodModal={() => setCustomFoodOpen(true)}
+          onRemoveCustomFood={
+            extended.removeCustomFood
+              ? (foodId) => {
+                  extended.removeCustomFood?.(foodId);
+                  showToast("Alimento propio eliminado.");
+                }
+              : undefined
           }
-          incrementAiUsage();
-          showToast(
-            `IA añadió ${items.length} ${items.length === 1 ? "alimento" : "alimentos"} a ${MEAL_LABELS[mealType]}.`
-          );
-        }}
-        onToggleFavorite={(food) => {
-          extended.toggleFavoriteFood(food);
-        }}
-        onOpenScanner={() => setScannerOpen(true)}
-        onOpenCustomFoodModal={() => setCustomFoodOpen(true)}
-        onRemoveCustomFood={
-          extended.removeCustomFood
-            ? (foodId) => {
-                extended.removeCustomFood?.(foodId);
-                showToast("Alimento propio eliminado.");
-              }
-            : undefined
-        }
-        onLogRecipe={(recipeId, mealType) => {
-          logRecipeToDay(recipeId, mealType, selectedDate);
-          showToast(`Receta añadida a ${MEAL_LABELS[mealType]}.`);
-        }}
-        onDeleteRecipe={(recipeId) => {
-          deleteRecipe(recipeId);
-          showToast("Receta eliminada.");
-        }}
-      />
+          onLogRecipe={(recipeId, mealType) => {
+            logRecipeToDay(recipeId, mealType, selectedDate);
+            showToast(`Receta añadida a ${MEAL_LABELS[mealType]}.`);
+          }}
+          onDeleteRecipe={(recipeId) => {
+            deleteRecipe(recipeId);
+            showToast("Receta eliminada.");
+          }}
+        />
+      </div>
 
       <BarcodeScannerModal
         open={scannerOpen}

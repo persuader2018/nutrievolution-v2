@@ -621,9 +621,9 @@ export default function FoodDatabaseSection({
   };
 
   return (
-    <section className="space-y-3">
-      {/* BLOQUE COMPACTO SUPERIOR (STICKY): TOMA + BUSCADOR + CANTIDAD FIJA + 4 FILTROS FIJOS */}
-      <div className="sticky top-[56px] z-10 space-y-2 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]/96 p-3 shadow-md backdrop-blur-md sm:top-[68px] sm:p-3.5">
+    <section className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
+      {/* BLOQUE SUPERIOR 100% INMÓVIL (shrink-0, sin sticky) */}
+      <div className="shrink-0 space-y-2 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3 shadow-sm sm:p-3.5">
         {/* Fila 1: Selector de toma compacto + Recetas */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           {MEAL_OPTIONS.map((opt) => {
@@ -899,9 +899,9 @@ export default function FoodDatabaseSection({
         )}
       </div>
 
-      {/* RESULTADOS INMEDIATAMENTE DEBAJO */}
+      {/* RESULTADOS CON SCROLL PROPIO E INDEPENDIENTE */}
       {subTab === "foods" ? (
-        <div className="space-y-2.5">
+        <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-4 pr-0.5">
           {filteredFoods.length === 0 ? (
             <div className="rounded-2xl border-2 border-dashed border-[var(--outline-variant)] bg-white p-6 text-center">
               <p className="text-base font-semibold text-[var(--on-surface)]">
@@ -1032,7 +1032,8 @@ export default function FoodDatabaseSection({
           )}
         </div>
       ) : (
-        <div className="rounded-2xl border border-[var(--outline-variant)] bg-white p-4 shadow-xs sm:p-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4 pr-0.5">
+          <div className="rounded-2xl border border-[var(--outline-variant)] bg-white p-4 shadow-xs sm:p-5">
           {savedRecipes.length === 0 ? (
             <div className="rounded-2xl border-2 border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-7 text-center">
               <UtensilsCrossed className="mx-auto h-7 w-7 text-[var(--outline)]" />
@@ -1087,6 +1088,7 @@ export default function FoodDatabaseSection({
               ))}
             </div>
           )}
+          </div>
         </div>
       )}
     </section>
