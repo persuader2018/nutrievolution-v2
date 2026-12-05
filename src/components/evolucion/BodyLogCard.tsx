@@ -6,13 +6,16 @@ import {
   Calendar,
   Camera,
   Check,
+  HeartPulse,
   Image as ImageIcon,
+  Loader2,
   Scale,
   Share2,
   Trash2,
   ZoomIn,
 } from "lucide-react";
 import { useNutritionStore, formatDateKey } from "@/lib/store";
+import { isNativeHealthConnectAvailable } from "@/lib/healthConnect";
 import { compressImageFile } from "@/components/ia/imageUtils";
 import { BodyEvolutionIllustration } from "@/components/illustrations/BotanicalArt";
 import StoriesShareModal from "@/components/diario/StoriesShareModal";
@@ -29,6 +32,7 @@ function parseDecimal(raw: string): number | null {
 
 export default function BodyLogCard() {
   const {
+    hydrated,
     selectedDate,
     dailyLogs,
     progressPhotos,
@@ -36,7 +40,11 @@ export default function BodyLogCard() {
     setDailyWeight,
     addProgressPhoto,
     deleteProgressPhoto,
+    syncBodyFromHealthConnect,
   } = useNutritionStore();
+
+  const nativeHealthAvailable = hydrated && isNativeHealthConnectAvailable();
+  const [syncingHealth, setSyncingHealth] = useState(false);
 
   const [logDate, setLogDate] = useState<string>(
     () => selectedDate || formatDateKey(new Date())
@@ -161,6 +169,22 @@ export default function BodyLogCard() {
   const effectiveBodyFat =
     parseDecimal(bodyFatInput) ?? latestPhoto?.bodyFatPercent;
 
+  async function handleImportFromHealthConnect() {
+    setSyncingHealth(true);
+    setSavedFeedback(null);
+    try {
+      const res = await syncBodyFromHealthConnect();
+      const message =
+        res && typeof res === "object" && "message" in res && res.message
+          ? res.message
+          : "Peso y % grasa traídos de Health Connect";
+      setSavedFeedback(message);
+      setTimeout(() => setSavedFeedback(null), 3200);
+    } finally {
+      setSyncingHealth(false);
+    }
+  }
+
   return (
     <>
       <section
@@ -169,17 +193,35 @@ export default function BodyLogCard() {
       >
         {/* Cabecera + Selector de fecha */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-primary">
-              Seguimiento físico privado
-            </span>
-            <h2
-              id="body-log-heading"
-              className="font-display text-2xl sm:text-3xl font-semibold text-on-surface mt-0.5"
-            >
-              Registro corporal de{" "}
-              <span className="italic text-primary">hoy</span>
-            </h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <div>
+              <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-primary">
+                Seguimiento físico privado
+              </span>
+              <h2
+                id="body-log-heading"
+                className="font-display text-2xl sm:text-3xl font-semibold text-on-surface mt-0.5"
+              >
+                Registro corporal de{" "}
+                <span className="italic text-primary">hoy</span>
+              </h2>
+            </div>
+
+            {nativeHealthAvailable && (
+              <button
+                type="button"
+                disabled={syncingHealth}
+                onClick={handleImportFromHealthConnect}
+                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-primary-soft border border-primary/25 text-on-primary-soft text-xs sm:text-sm font-semibold hover:bg-secondary-container transition-colors inline-flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+              >
+                {syncingHealth ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-primary" aria-hidden="true" />
+                ) : (
+                  <HeartPulse className="w-4 h-4 text-primary" aria-hidden="true" />
+                )}
+                <span>Traer de Health Connect</span>
+              </button>
+            )}
           </div>
 
           <label className="flex items-center gap-2 self-start sm:self-auto">

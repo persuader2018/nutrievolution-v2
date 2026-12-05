@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Nutrievolution</title>
+    <style>
+      :root {
+        --bg: #f6f8f4;
+        --primary: #005036;
+        --ink: #181d1a;
+        --muted: #3f4943;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+      }
+      main {
+        width: 100%;
+        max-width: 380px;
+        background: #ffffff;
+        border-radius: 24px;
+        padding: 32px 24px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0, 80, 54, 0.08);
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 22px;
+        color: var(--primary);
+      }
+      p {
+        margin: 0 0 22px;
+        font-size: 15px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      button {
+        width: 100%;
+        min-height: 48px;
+        border: 0;
+        border-radius: 14px;
+        background: var(--primary);
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Nutrievolution</h1>
+      <p>
+        No se ha podido conectar con el servidor en este momento. Comprueba tu
+        conexión a internet y vuelve a intentarlo.
+      </p>
+      <button
+        type="button"
+        onclick="window.location.href='https://nutrievolution-ten.vercel.app'"
+      >
+        Reintentar conexión
+      </button>
+    </main>
+  </body>
+</html>

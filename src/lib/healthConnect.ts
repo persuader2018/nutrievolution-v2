@@ -3,8 +3,16 @@ import type { DailyLog, MealEntry, MealType } from "@/types/nutrition";
 export interface HealthConnectBodyMetric {
   date: string; // YYYY-MM-DD
   weightKg?: number;
+  bodyFatPct?: number;
   bodyFatPercent?: number;
   source?: string;
+}
+
+export interface HealthConnectStatus {
+  available: boolean;
+  installed: boolean;
+  permissionsGranted: boolean;
+  statusMessage: string;
 }
 
 export interface HealthConnectNutritionRecord {
@@ -20,30 +28,87 @@ export interface HealthConnectNutritionRecord {
   dietaryFiberGrams?: number;
 }
 
-interface NativeHealthBridge {
-  syncNutrition?: (record: HealthConnectNutritionRecord) => Promise<{ ok: boolean; message?: string }>;
-  readBodyMetrics?: () => Promise<HealthConnectBodyMetric[]>;
-  requestPermissions?: () => Promise<boolean>;
+interface CapacitorHealthConnectBridgePlugin {
+  isAvailable?: () => Promise<{
+    available?: boolean;
+    installed?: boolean;
+    statusMessage?: string;
+  }>;
+  checkPermissions?: () => Promise<{
+    granted?: boolean;
+    permissionsGranted?: boolean;
+  }>;
+  requestPermissions?: () => Promise<{
+    granted?: boolean;
+    message?: string;
+  }>;
+  writeNutrition?: (payload: {
+    name: string;
+    mealType: number;
+    energyKcal: number;
+    proteinGrams: number;
+    carbsGrams: number;
+    fatGrams: number;
+    fiberGrams?: number;
+    startTime: string;
+    endTime: string;
+  }) => Promise<{ ok?: boolean; synced?: boolean; message?: string }>;
+  writeHydration?: (payload: {
+    volumeMl: number;
+    startTime: string;
+    endTime: string;
+  }) => Promise<{ ok?: boolean; synced?: boolean; message?: string }>;
+  readBodyMetrics?: (payload?: {
+    daysBack?: number;
+  }) => Promise<
+    | { metrics?: HealthConnectBodyMetric[] }
+    | HealthConnectBodyMetric[]
+  >;
+}
+
+interface LegacyNativeHealthBridge {
+  isAvailable?: () => Promise<{
+    available?: boolean;
+    installed?: boolean;
+    statusMessage?: string;
+  }>;
+  checkPermissions?: () => Promise<{ granted?: boolean }>;
+  requestPermissions?: () => Promise<boolean | { granted?: boolean }>;
+  syncNutrition?: (
+    record: HealthConnectNutritionRecord
+  ) => Promise<{ ok: boolean; message?: string }>;
+  syncHydration?: (payload: {
+    volumeMl: number;
+    startTime: string;
+    endTime: string;
+  }) => Promise<{ ok: boolean; message?: string }>;
+  readBodyMetrics?: (daysBack?: number) => Promise<HealthConnectBodyMetric[]>;
 }
 
 declare global {
   interface Window {
-    NutrievolutionHealth?: NativeHealthBridge;
+    NutrievolutionHealth?: LegacyNativeHealthBridge;
     Capacitor?: {
       Plugins?: {
-        HealthConnect?: NativeHealthBridge;
+        HealthConnectBridge?: CapacitorHealthConnectBridgePlugin;
+        HealthConnect?: CapacitorHealthConnectBridgePlugin;
       };
     };
   }
 }
 
-function getNativeBridge(): NativeHealthBridge | null {
+function getCapacitorBridge(): CapacitorHealthConnectBridgePlugin | null {
   if (typeof window === "undefined") return null;
-  if (window.NutrievolutionHealth) return window.NutrievolutionHealth;
-  if (window.Capacitor?.Plugins?.HealthConnect) {
-    return window.Capacitor.Plugins.HealthConnect;
-  }
-  return null;
+  return (
+    window.Capacitor?.Plugins?.HealthConnectBridge ??
+    window.Capacitor?.Plugins?.HealthConnect ??
+    null
+  );
+}
+
+function getLegacyBridge(): LegacyNativeHealthBridge | null {
+  if (typeof window === "undefined") return null;
+  return window.NutrievolutionHealth ?? null;
 }
 
 function mapMealTypeToHealthConnect(mealType: MealType): number {
@@ -83,39 +148,203 @@ export function toHealthConnectNutritionRecord(
 
 /**
  * Comprueba si el entorno actual expone el puente nativo de Google Health Connect
- * (paquete Android con Capacitor / WebView bridge).
+ * (plugin Capacitor `HealthConnectBridge` o `window.NutrievolutionHealth`).
  */
 export function isNativeHealthConnectAvailable(): boolean {
-  return getNativeBridge() !== null;
+  return getCapacitorBridge() !== null || getLegacyBridge() !== null;
 }
 
 /**
- * Envía una comida al puente nativo de Google Health Connect si está disponible.
+ * Comprueba disponibilidad de Health Connect en Android y si los permisos ya están concedidos.
  */
-export async function syncNutritionToHealthConnect(
-  entry: MealEntry
-): Promise<{ ok: boolean; synced: boolean; message: string }> {
-  const bridge = getNativeBridge();
-  if (!bridge?.syncNutrition) {
+export async function checkHealthConnectStatus(): Promise<HealthConnectStatus> {
+  const cap = getCapacitorBridge();
+  const legacy = getLegacyBridge();
+
+  if (!cap && !legacy) {
     return {
-      ok: false,
-      synced: false,
-      message:
-        "La sincronización automática en segundo plano requiere la app Android con el puente nativo de Google Health Connect.",
+      available: false,
+      installed: false,
+      permissionsGranted: false,
+      statusMessage:
+        "Navegador web detectado. La sincronización automática requiere la app Android de Nutrievolution con Google Health Connect.",
     };
   }
 
   try {
-    const record = toHealthConnectNutritionRecord(entry);
-    const res = await bridge.syncNutrition(record);
+    let available = true;
+    let installed = true;
+    let statusMessage = "Google Health Connect disponible en este dispositivo.";
+
+    if (cap?.isAvailable) {
+      const avail = await cap.isAvailable();
+      available = Boolean(avail?.available);
+      installed = avail?.installed !== undefined ? Boolean(avail.installed) : available;
+      if (avail?.statusMessage) statusMessage = avail.statusMessage;
+    } else if (legacy?.isAvailable) {
+      const avail = await legacy.isAvailable();
+      available = Boolean(avail?.available);
+      installed = avail?.installed !== undefined ? Boolean(avail.installed) : available;
+      if (avail?.statusMessage) statusMessage = avail.statusMessage;
+    }
+
+    let permissionsGranted = false;
+    if (available) {
+      if (cap?.checkPermissions) {
+        const perm = await cap.checkPermissions();
+        permissionsGranted = Boolean(perm?.granted ?? perm?.permissionsGranted);
+      } else if (legacy?.checkPermissions) {
+        const perm = await legacy.checkPermissions();
+        permissionsGranted = Boolean(perm?.granted);
+      }
+    }
+
     return {
-      ok: Boolean(res?.ok),
-      synced: Boolean(res?.ok),
+      available,
+      installed,
+      permissionsGranted,
+      statusMessage: !installed
+        ? "Google Health Connect no está instalado en este teléfono Android. Instálalo desde Google Play."
+        : permissionsGranted
+          ? "Conectado con Google Health Connect y permisos activos."
+          : statusMessage,
+    };
+  } catch (err) {
+    return {
+      available: false,
+      installed: false,
+      permissionsGranted: false,
+      statusMessage:
+        err instanceof Error
+          ? err.message
+          : "No se pudo comprobar el estado de Google Health Connect.",
+    };
+  }
+}
+
+/**
+ * Abre la pantalla oficial de permisos de Google Health Connect en Android
+ * (WRITE_NUTRITION, WRITE_HYDRATION, READ_WEIGHT, READ_BODY_FAT).
+ */
+export async function requestHealthConnectPermissions(): Promise<{
+  granted: boolean;
+  message?: string;
+}> {
+  const cap = getCapacitorBridge();
+  const legacy = getLegacyBridge();
+
+  if (!cap && !legacy) {
+    return {
+      granted: false,
       message:
-        res?.message ||
-        (res?.ok
-          ? "Comida sincronizada con Google Health Connect."
-          : "No se pudo sincronizar con Google Health Connect."),
+        "Google Health Connect solo está disponible desde la app Android nativa de Nutrievolution.",
+    };
+  }
+
+  try {
+    if (cap?.requestPermissions) {
+      const res = await cap.requestPermissions();
+      return {
+        granted: Boolean(res?.granted),
+        message:
+          res?.message ||
+          (res?.granted
+            ? "Permisos de Google Health Connect concedidos."
+            : "Permisos de Google Health Connect no concedidos."),
+      };
+    }
+
+    if (legacy?.requestPermissions) {
+      const res = await legacy.requestPermissions();
+      const granted =
+        typeof res === "boolean" ? res : Boolean(res?.granted);
+      return {
+        granted,
+        message: granted
+          ? "Permisos de Google Health Connect concedidos."
+          : "Permisos de Google Health Connect no concedidos.",
+      };
+    }
+
+    return {
+      granted: false,
+      message: "El puente nativo no expone la solicitud de permisos.",
+    };
+  } catch (err) {
+    return {
+      granted: false,
+      message:
+        err instanceof Error
+          ? err.message
+          : "No se pudieron solicitar los permisos de Google Health Connect.",
+    };
+  }
+}
+
+/**
+ * Escribe una comida (`NutritionRecord`) en Google Health Connect.
+ */
+export async function syncNutritionToHealthConnect(
+  entry: MealEntry
+): Promise<{ ok: boolean; synced: boolean; message: string }> {
+  const cap = getCapacitorBridge();
+  const legacy = getLegacyBridge();
+
+  if (!cap && !legacy) {
+    return {
+      ok: false,
+      synced: false,
+      message:
+        "La sincronización automática en segundo plano requiere la app Android con Google Health Connect.",
+    };
+  }
+
+  const record = toHealthConnectNutritionRecord(entry);
+
+  try {
+    if (cap?.writeNutrition) {
+      const res = await cap.writeNutrition({
+        name: record.name,
+        mealType: record.mealType,
+        energyKcal: record.energyKilocalories,
+        proteinGrams: record.proteinGrams,
+        carbsGrams: record.totalCarbohydrateGrams,
+        fatGrams: record.totalFatGrams,
+        ...(record.dietaryFiberGrams !== undefined
+          ? { fiberGrams: record.dietaryFiberGrams }
+          : {}),
+        startTime: record.startTime,
+        endTime: record.endTime,
+      });
+      const ok = Boolean(res?.ok ?? res?.synced ?? true);
+      return {
+        ok,
+        synced: ok,
+        message:
+          res?.message ||
+          (ok
+            ? "Comida sincronizada con Google Health Connect."
+            : "No se pudo sincronizar la comida con Google Health Connect."),
+      };
+    }
+
+    if (legacy?.syncNutrition) {
+      const res = await legacy.syncNutrition(record);
+      return {
+        ok: Boolean(res?.ok),
+        synced: Boolean(res?.ok),
+        message:
+          res?.message ||
+          (res?.ok
+            ? "Comida sincronizada con Google Health Connect."
+            : "No se pudo sincronizar con Google Health Connect."),
+      };
+    }
+
+    return {
+      ok: false,
+      synced: false,
+      message: "El puente nativo no soporta escritura de nutrición.",
     };
   } catch (err) {
     return {
@@ -124,21 +353,108 @@ export async function syncNutritionToHealthConnect(
       message:
         err instanceof Error
           ? err.message
-          : "Error al sincronizar con Google Health Connect.",
+          : "Error al sincronizar nutrición con Google Health Connect.",
     };
   }
 }
 
 /**
- * Lee peso y % de grasa corporal desde el puente nativo de Google Health Connect.
+ * Escribe hidratación (`HydrationRecord`) en Google Health Connect.
  */
-export async function readBodyMetricsFromHealthConnect(): Promise<{
+export async function syncHydrationToHealthConnect(
+  volumeMl: number,
+  timestampIso?: string
+): Promise<{ ok: boolean; synced: boolean; message: string }> {
+  if (!Number.isFinite(volumeMl) || volumeMl <= 0) {
+    return { ok: false, synced: false, message: "Volumen de agua inválido." };
+  }
+
+  const cap = getCapacitorBridge();
+  const legacy = getLegacyBridge();
+
+  if (!cap && !legacy) {
+    return {
+      ok: false,
+      synced: false,
+      message:
+        "La sincronización de hidratación requiere la app Android con Google Health Connect.",
+    };
+  }
+
+  const startTime = timestampIso || new Date().toISOString();
+  const endDate = new Date(new Date(startTime).getTime() + 60 * 1000);
+  const endTime = Number.isNaN(endDate.getTime())
+    ? startTime
+    : endDate.toISOString();
+
+  try {
+    if (cap?.writeHydration) {
+      const res = await cap.writeHydration({
+        volumeMl: Math.round(volumeMl),
+        startTime,
+        endTime,
+      });
+      const ok = Boolean(res?.ok ?? res?.synced ?? true);
+      return {
+        ok,
+        synced: ok,
+        message:
+          res?.message ||
+          (ok
+            ? "Hidratación sincronizada con Google Health Connect."
+            : "No se pudo sincronizar la hidratación."),
+      };
+    }
+
+    if (legacy?.syncHydration) {
+      const res = await legacy.syncHydration({
+        volumeMl: Math.round(volumeMl),
+        startTime,
+        endTime,
+      });
+      return {
+        ok: Boolean(res?.ok),
+        synced: Boolean(res?.ok),
+        message:
+          res?.message ||
+          (res?.ok
+            ? "Hidratación sincronizada con Google Health Connect."
+            : "No se pudo sincronizar la hidratación."),
+      };
+    }
+
+    return {
+      ok: false,
+      synced: false,
+      message: "El puente nativo no soporta escritura de hidratación.",
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      synced: false,
+      message:
+        err instanceof Error
+          ? err.message
+          : "Error al sincronizar hidratación con Google Health Connect.",
+    };
+  }
+}
+
+/**
+ * Lee peso (`WeightRecord`) y % grasa corporal (`BodyFatRecord`) de los últimos `daysBack` días
+ * desde Google Health Connect (básculas inteligentes y otras apps de salud).
+ */
+export async function readBodyMetricsFromHealthConnect(
+  daysBack = 30
+): Promise<{
   ok: boolean;
   metrics: HealthConnectBodyMetric[];
   message: string;
 }> {
-  const bridge = getNativeBridge();
-  if (!bridge?.readBodyMetrics) {
+  const cap = getCapacitorBridge();
+  const legacy = getLegacyBridge();
+
+  if (!cap && !legacy) {
     return {
       ok: false,
       metrics: [],
@@ -148,11 +464,42 @@ export async function readBodyMetricsFromHealthConnect(): Promise<{
   }
 
   try {
-    const metrics = await bridge.readBodyMetrics();
+    let rawList: HealthConnectBodyMetric[] = [];
+    if (cap?.readBodyMetrics) {
+      const res = await cap.readBodyMetrics({ daysBack });
+      rawList = Array.isArray(res) ? res : res?.metrics ?? [];
+    } else if (legacy?.readBodyMetrics) {
+      const res = await legacy.readBodyMetrics(daysBack);
+      rawList = Array.isArray(res) ? res : [];
+    }
+
+    const normalized: HealthConnectBodyMetric[] = rawList
+      .filter((m) => m && typeof m.date === "string" && m.date.trim().length > 0)
+      .map((m) => {
+        const fat = m.bodyFatPct ?? m.bodyFatPercent;
+        return {
+          date: m.date.slice(0, 10),
+          ...(m.weightKg && m.weightKg > 0
+            ? { weightKg: Math.round(m.weightKg * 10) / 10 }
+            : {}),
+          ...(fat && fat > 0
+            ? {
+                bodyFatPct: Math.round(fat * 10) / 10,
+                bodyFatPercent: Math.round(fat * 10) / 10,
+              }
+            : {}),
+          source: m.source || "health_connect",
+        };
+      })
+      .sort((a, b) => a.date.localeCompare(b.date));
+
     return {
       ok: true,
-      metrics: Array.isArray(metrics) ? metrics : [],
-      message: `Leídos ${metrics?.length ?? 0} registros corporales desde Google Health Connect.`,
+      metrics: normalized,
+      message:
+        normalized.length > 0
+          ? `Sincronizados ${normalized.length} registros corporales desde Google Health Connect.`
+          : "No se encontraron registros recientes de peso o grasa corporal en Google Health Connect.",
     };
   } catch (err) {
     return {
@@ -281,6 +628,7 @@ export function parseHealthConnectBodyImport(
         );
         const bodyFatPercent = parseOptionalNumber(
           rec.bodyFatPercent ??
+            rec.bodyFatPct ??
             rec.body_fat_pct ??
             rec.bodyFat ??
             rec.percentage ??
@@ -288,12 +636,20 @@ export function parseHealthConnectBodyImport(
         );
 
         if (weightKg || bodyFatPercent) {
-          const prev = byDate.get(dateStr) ?? { date: dateStr, source: "health_connect" };
+          const prev = byDate.get(dateStr) ?? {
+            date: dateStr,
+            source: "health_connect",
+          };
           byDate.set(dateStr, {
             ...prev,
-            ...(weightKg && weightKg >= 25 && weightKg <= 300 ? { weightKg: Math.round(weightKg * 10) / 10 } : {}),
+            ...(weightKg && weightKg >= 25 && weightKg <= 300
+              ? { weightKg: Math.round(weightKg * 10) / 10 }
+              : {}),
             ...(bodyFatPercent && bodyFatPercent >= 3 && bodyFatPercent <= 70
-              ? { bodyFatPercent: Math.round(bodyFatPercent * 10) / 10 }
+              ? {
+                  bodyFatPct: Math.round(bodyFatPercent * 10) / 10,
+                  bodyFatPercent: Math.round(bodyFatPercent * 10) / 10,
+                }
               : {}),
           });
         }
@@ -337,14 +693,20 @@ export function parseHealthConnectBodyImport(
       fatIdx >= 0 ? parseOptionalNumber(cols[fatIdx]) : undefined;
 
     if (weightKg || bodyFatPercent) {
-      const prev = byDate.get(dateStr) ?? { date: dateStr, source: "csv_import" };
+      const prev = byDate.get(dateStr) ?? {
+        date: dateStr,
+        source: "csv_import",
+      };
       byDate.set(dateStr, {
         ...prev,
         ...(weightKg && weightKg >= 25 && weightKg <= 300
           ? { weightKg: Math.round(weightKg * 10) / 10 }
           : {}),
         ...(bodyFatPercent && bodyFatPercent >= 3 && bodyFatPercent <= 70
-          ? { bodyFatPercent: Math.round(bodyFatPercent * 10) / 10 }
+          ? {
+              bodyFatPct: Math.round(bodyFatPercent * 10) / 10,
+              bodyFatPercent: Math.round(bodyFatPercent * 10) / 10,
+            }
           : {}),
       });
     }

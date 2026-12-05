@@ -29,8 +29,6 @@ import {
   exportNutritionForHealthConnect,
   isNativeHealthConnectAvailable,
   parseHealthConnectBodyImport,
-  readBodyMetricsFromHealthConnect,
-  syncNutritionToHealthConnect,
 } from "@/lib/healthConnect";
 import {
   getSupabaseBrowserClient,
@@ -83,7 +81,10 @@ function CuentaPageContent() {
     refreshSubscriptionStatus,
     signOutAndResetSession,
     setDailyWeight,
-    selectedDate,
+    healthConnectConnected,
+    connectHealthConnect,
+    disconnectHealthConnect,
+    syncBodyFromHealthConnect,
     exportBackupJson,
     importBackupJson,
   } = useNutritionStore();
@@ -577,58 +578,72 @@ function CuentaPageContent() {
     }
   }
 
-  async function handleNativeHealthSyncNutrition() {
+  async function handleConnectHealthConnect() {
     setHealthBusy(true);
     setHealthMessage(null);
     try {
-      const todayMeals = dailyLogs[selectedDate]?.meals ?? [];
-      if (todayMeals.length === 0) {
+      const res = await connectHealthConnect();
+      if (res && typeof res === "object" && "ok" in res) {
         setHealthMessage({
-          type: "error",
-          text: "No hay comidas registradas hoy para sincronizar con Google Health Connect.",
+          type: res.ok ? "ok" : "error",
+          text:
+            res.message ||
+            (res.ok
+              ? "Google Health Connect conectado. Sincronización automática activa."
+              : "No se concedieron los permisos de Google Health Connect."),
         });
-        return;
+      } else {
+        setHealthMessage({
+          type: "ok",
+          text: "Google Health Connect conectado. Sincronización automática activa.",
+        });
       }
-      let syncedCount = 0;
-      for (const meal of todayMeals) {
-        const res = await syncNutritionToHealthConnect(meal);
-        if (res.ok && res.synced) syncedCount += 1;
-      }
+    } catch {
       setHealthMessage({
-        type: "ok",
-        text: `Sincronizadas ${syncedCount} de ${todayMeals.length} comidas con Google Health Connect.`,
+        type: "error",
+        text: "No se pudo conectar con Google Health Connect.",
       });
     } finally {
       setHealthBusy(false);
     }
   }
 
-  async function handleNativeHealthReadMetrics() {
+  async function handleSyncBodyNow() {
     setHealthBusy(true);
     setHealthMessage(null);
     try {
-      const res = await readBodyMetricsFromHealthConnect();
-      if (!res.ok) {
-        setHealthMessage({ type: "error", text: res.message });
-        return;
+      const res = await syncBodyFromHealthConnect();
+      if (res && typeof res === "object" && "ok" in res) {
+        setHealthMessage({
+          type: res.ok ? "ok" : "error",
+          text:
+            res.message ||
+            (res.ok
+              ? "Peso y % grasa sincronizados desde Google Health Connect."
+              : "No se encontraron nuevos registros en Google Health Connect."),
+        });
+      } else {
+        setHealthMessage({
+          type: "ok",
+          text: "Sincronización de peso y % grasa completada.",
+        });
       }
-      let imported = 0;
-      for (const m of res.metrics) {
-        if (typeof m.weightKg === "number") {
-          setDailyWeight(m.weightKg, m.date);
-          imported += 1;
-        }
-      }
+    } catch {
       setHealthMessage({
-        type: "ok",
-        text:
-          imported > 0
-            ? `Importados ${imported} registros de peso desde Google Health Connect.`
-            : res.message,
+        type: "error",
+        text: "Error al sincronizar peso y % grasa desde Google Health Connect.",
       });
     } finally {
       setHealthBusy(false);
     }
+  }
+
+  function handleDisconnectHealthConnect() {
+    disconnectHealthConnect();
+    setHealthMessage({
+      type: "ok",
+      text: "Sincronización automática con Google Health Connect desconectada.",
+    });
   }
 
   function handleExportHealthConnectJson() {
@@ -1119,67 +1134,93 @@ function CuentaPageContent() {
                     Google Health Connect (Android)
                   </h2>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      nativeHealthAvailable
+                    className={`rounded-full px-3 py-0.5 text-xs font-semibold ${
+                      nativeHealthAvailable && healthConnectConnected
                         ? "bg-primary text-on-primary"
-                        : "bg-surface-container text-on-surface-variant"
+                        : nativeHealthAvailable
+                          ? "bg-primary-soft text-on-primary-soft"
+                          : "bg-surface-container text-on-surface-variant"
                     }`}
                   >
-                    {nativeHealthAvailable
-                      ? "Puente nativo activo"
-                      : "Importación y exportación listas"}
+                    {nativeHealthAvailable && healthConnectConnected
+                      ? "Conectado · Sincronización automática activa"
+                      : nativeHealthAvailable
+                        ? "Listo para conectar en Android"
+                        : "Importación y exportación listas"}
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-on-surface-variant leading-relaxed">
-                  {nativeHealthAvailable
-                    ? "Puente nativo detectado en Android. Puedes sincronizar tus calorías y macros hacia Health Connect o importar tu peso directamente."
-                    : "La sincronización automática en segundo plano requiere actualizar el paquete Android con el puente nativo de Google Health Connect. Mientras tanto, ya puedes importar peso y % grasa desde archivos CSV/JSON de Health Connect o tu báscula y exportar tus comidas en formato compatible."}
+                  {nativeHealthAvailable && healthConnectConnected
+                    ? "Tus comidas y tu agua suben automáticamente a Google Health Connect, y tu peso y % de grasa corporal bajan solos desde tus apps o báscula."
+                    : nativeHealthAvailable
+                      ? "Conecta Nutrievolution con Google Health Connect para enviar tus calorías, macros e hidratación y recibir tu peso y % grasa automáticamente."
+                      : "La sincronización automática en segundo plano requiere la app Android con el puente nativo de Google Health Connect. Desde el navegador ya puedes importar peso y % grasa desde archivos CSV/JSON de Health Connect o tu báscula y exportar tus comidas en formato compatible."}
                 </p>
               </div>
             </div>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            {nativeHealthAvailable && (
+            {nativeHealthAvailable ? (
+              healthConnectConnected ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={healthBusy}
+                    onClick={handleSyncBodyNow}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs sm:text-sm font-semibold text-on-primary transition hover:bg-primary-container disabled:opacity-50 cursor-pointer"
+                  >
+                    <RefreshCw
+                      className={`h-4 w-4 ${healthBusy ? "animate-spin" : ""}`}
+                      aria-hidden="true"
+                    />
+                    Sincronizar peso y grasa ahora
+                  </button>
+                  <button
+                    type="button"
+                    disabled={healthBusy}
+                    onClick={handleDisconnectHealthConnect}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-outline-variant bg-surface-low px-4 py-2.5 text-xs sm:text-sm font-semibold text-on-surface transition hover:bg-surface-container disabled:opacity-50 cursor-pointer"
+                  >
+                    Desconectar
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={healthBusy}
+                  onClick={handleConnectHealthConnect}
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-on-primary shadow-sm transition hover:bg-primary-container disabled:opacity-50 cursor-pointer"
+                >
+                  {healthBusy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Activity className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  Conectar con Google Health Connect
+                </button>
+              )
+            ) : (
               <>
                 <button
                   type="button"
-                  disabled={healthBusy}
-                  onClick={handleNativeHealthSyncNutrition}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs sm:text-sm font-semibold text-on-primary transition hover:bg-primary-container disabled:opacity-50 cursor-pointer"
+                  onClick={() => healthFileInputRef.current?.click()}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs sm:text-sm font-semibold text-on-primary transition hover:bg-primary-container cursor-pointer"
                 >
-                  <Activity className="h-4 w-4" aria-hidden="true" />
-                  Sincronizar nutrición de hoy
+                  <Upload className="h-4 w-4" aria-hidden="true" />
+                  Importar peso / grasa (CSV o JSON)
                 </button>
+
                 <button
                   type="button"
-                  disabled={healthBusy}
-                  onClick={handleNativeHealthReadMetrics}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-outline-variant bg-surface-low px-4 py-2.5 text-xs sm:text-sm font-semibold text-on-surface transition hover:bg-surface-container disabled:opacity-50 cursor-pointer"
+                  onClick={handleExportHealthConnectJson}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-outline-variant bg-surface-low px-4 py-2.5 text-xs sm:text-sm font-semibold text-on-surface transition hover:bg-surface-container cursor-pointer"
                 >
-                  <RefreshCw className="h-4 w-4 text-primary" aria-hidden="true" />
-                  Importar peso desde Health Connect
+                  <Download className="h-4 w-4 text-primary" aria-hidden="true" />
+                  Exportar nutrición (Health Connect JSON)
                 </button>
               </>
             )}
-
-            <button
-              type="button"
-              onClick={() => healthFileInputRef.current?.click()}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs sm:text-sm font-semibold text-on-primary transition hover:bg-primary-container cursor-pointer"
-            >
-              <Upload className="h-4 w-4" aria-hidden="true" />
-              Importar peso / grasa (CSV o JSON)
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExportHealthConnectJson}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-outline-variant bg-surface-low px-4 py-2.5 text-xs sm:text-sm font-semibold text-on-surface transition hover:bg-surface-container cursor-pointer"
-            >
-              <Download className="h-4 w-4 text-primary" aria-hidden="true" />
-              Exportar nutrición (Health Connect JSON)
-            </button>
 
             <input
               ref={healthFileInputRef}

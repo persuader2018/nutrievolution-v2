@@ -1,0 +1,9 @@
+node_modules/
+*.keystore
+*.jks
+signing-key-info.txt
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/

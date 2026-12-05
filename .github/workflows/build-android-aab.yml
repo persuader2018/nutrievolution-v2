@@ -1,0 +1,96 @@
+name: Build Android AAB (Google Health Connect)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "Código de versión Android (entero mayor que el anterior en Google Play)"
+        required: false
+        default: "10"
+      version_name:
+        description: "Nombre visible de versión (ej. 3.0.0)"
+        required: false
+        default: "3.0.0"
+
+jobs:
+  build-aab:
+    name: Compilar y firmar app-release.aab
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Configurar Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar dependencias de Capacitor
+        working-directory: android-app
+        run: npm install
+
+      - name: Sincronizar proyecto Android con Capacitor
+        working-directory: android-app
+        run: npx cap sync android
+
+      - name: Actualizar versionCode y versionName si se indicaron
+        working-directory: android-app/android/app
+        env:
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          if [ -n "$INPUT_VERSION_CODE" ]; then
+            sed -i "s/versionCode [0-9]\+/versionCode $INPUT_VERSION_CODE/" build.gradle
+          fi
+          if [ -n "$INPUT_VERSION_NAME" ]; then
+            sed -i "s/versionName \"[^\"]*\"/versionName \"$INPUT_VERSION_NAME\"/" build.gradle
+          fi
+
+      - name: Preparar keystore de firma (desde GitHub Secrets, nunca en el repo)
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            KEYSTORE_FILE="$RUNNER_TEMP/release-signing.keystore"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
+            echo "keystore_path=$KEYSTORE_FILE" >> "$GITHUB_OUTPUT"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "keystore_path=" >> "$GITHUB_OUTPUT"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "Aviso: ANDROID_KEYSTORE_BASE64 no configurado; se generará un AAB sin firmar."
+          fi
+
+      - name: Compilar Android App Bundle (bundleRelease)
+        working-directory: android-app/android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew bundleRelease --no-daemon
+
+      - name: Limpiar keystore temporal
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release-signing.keystore"
+
+      - name: Subir artefacto Nutrievolution-HealthConnect-AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nutrievolution-HealthConnect-AAB
+          path: android-app/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30

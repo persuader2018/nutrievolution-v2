@@ -30,8 +30,17 @@ import {
 } from "@/lib/billing";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase";
 import { SPANISH_FOODS } from "@/data/spanish-foods";
+import {
+  isNativeHealthConnectAvailable,
+  readBodyMetricsFromHealthConnect,
+  requestHealthConnectPermissions,
+  syncHydrationToHealthConnect,
+  syncNutritionToHealthConnect,
+  type HealthConnectBodyMetric,
+} from "@/lib/healthConnect";
 
 const STORAGE_KEY_META = "nutrievolution_meta_v3";
+const STORAGE_KEY_HC = "nutrievo_hc_connected_v1";
 const IDB_NAME = "nutrievolution-db";
 const IDB_VERSION = 1;
 const IDB_STORE_KV = "kv";
@@ -581,6 +590,18 @@ export interface NutritionStoreContextValue {
   canUseAi: boolean;
   remainingAiAnalyses: number;
 
+  healthConnectConnected: boolean;
+  connectHealthConnect: () => Promise<{ ok: boolean; message: string }>;
+  disconnectHealthConnect: () => void;
+  syncBodyFromHealthConnect: (daysBack?: number) => Promise<{
+    ok: boolean;
+    count: number;
+    latestWeightKg?: number;
+    latestBodyFatPct?: number;
+    metrics: HealthConnectBodyMetric[];
+    message: string;
+  }>;
+
   updateProfile: (
     patch: Partial<UserProfile>,
     recalculateGoals?: boolean
@@ -660,6 +681,7 @@ export function NutritionProvider({
   const [hydrated, setHydrated] = useState(false);
   const [cloudUserEmail, setCloudUserEmail] = useState<string | null>(null);
   const [cloudUserId, setCloudUserId] = useState<string | null>(null);
+  const [healthConnectConnected, setHealthConnectConnected] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string>(() =>
     formatDateKey(new Date())
   );
@@ -689,6 +711,11 @@ export function NutritionProvider({
 
     async function hydrate() {
       try {
+        const hcFlag = window.localStorage.getItem(STORAGE_KEY_HC);
+        if (hcFlag === "true" && active) {
+          setHealthConnectConnected(true);
+        }
+
         const rawMeta = window.localStorage.getItem(STORAGE_KEY_META);
         if (rawMeta) {
           const parsed = JSON.parse(rawMeta) as Partial<PersistedMeta>;
@@ -1146,9 +1173,13 @@ export function NutritionProvider({
         );
       }
 
+      if (healthConnectConnected && isNativeHealthConnectAvailable()) {
+        void syncNutritionToHealthConnect(created).catch(() => {});
+      }
+
       return created;
     },
-    [selectedDate, goals.waterMl]
+    [selectedDate, goals.waterMl, healthConnectConnected]
   );
 
   const updateMealEntry = useCallback(
@@ -1234,8 +1265,11 @@ export function NutritionProvider({
           },
         };
       });
+      if (amountMl > 0 && healthConnectConnected && isNativeHealthConnectAvailable()) {
+        void syncHydrationToHealthConnect(amountMl, nowIso).catch(() => {});
+      }
     },
-    [selectedDate, goals.waterMl]
+    [selectedDate, goals.waterMl, healthConnectConnected]
   );
 
   const resetWater = useCallback(
@@ -1384,6 +1418,109 @@ export function NutritionProvider({
         : [foodId, ...prev]
     );
   }, []);
+
+  // Sincronización bidireccional con Google Health Connect
+  const syncBodyFromHealthConnect = useCallback(
+    async (daysBack = 30) => {
+      const res = await readBodyMetricsFromHealthConnect(daysBack);
+      if (!res.ok || res.metrics.length === 0) {
+        return {
+          ok: res.ok,
+          count: 0,
+          metrics: res.metrics,
+          message: res.message,
+        };
+      }
+
+      const nowIso = new Date().toISOString();
+      let latestWeightKg: number | undefined;
+      let latestBodyFatPct: number | undefined;
+
+      setDailyLogs((prev) => {
+        const next = { ...prev };
+        for (const metric of res.metrics) {
+          if (!metric.date) continue;
+          const existing =
+            next[metric.date] ?? createEmptyDailyLog(metric.date, goals.waterMl);
+          if (metric.weightKg && metric.weightKg > 0) {
+            latestWeightKg = metric.weightKg;
+            next[metric.date] = {
+              ...existing,
+              weightKg: metric.weightKg,
+              updatedAt: nowIso,
+            };
+          }
+          const fat = metric.bodyFatPct ?? metric.bodyFatPercent;
+          if (fat && fat > 0) {
+            latestBodyFatPct = fat;
+          }
+        }
+        return next;
+      });
+
+      if (latestWeightKg !== undefined) {
+        const w = latestWeightKg;
+        setProfile((prev) => ({
+          ...prev,
+          weightKg: w,
+          updatedAt: nowIso,
+        }));
+      }
+
+      return {
+        ok: true,
+        count: res.metrics.length,
+        latestWeightKg,
+        latestBodyFatPct,
+        metrics: res.metrics,
+        message: res.message,
+      };
+    },
+    [goals.waterMl]
+  );
+
+  const connectHealthConnect = useCallback(async () => {
+    const perm = await requestHealthConnectPermissions();
+    if (!perm.granted) {
+      return {
+        ok: false,
+        message:
+          perm.message ||
+          "No se concedieron los permisos de Google Health Connect.",
+      };
+    }
+
+    setHealthConnectConnected(true);
+    try {
+      window.localStorage.setItem(STORAGE_KEY_HC, "true");
+    } catch {
+      // ignorar
+    }
+
+    void syncBodyFromHealthConnect(30);
+    return {
+      ok: true,
+      message:
+        perm.message ||
+        "Google Health Connect conectado. Sincronización automática activada.",
+    };
+  }, [syncBodyFromHealthConnect]);
+
+  const disconnectHealthConnect = useCallback(() => {
+    setHealthConnectConnected(false);
+    try {
+      window.localStorage.removeItem(STORAGE_KEY_HC);
+    } catch {
+      // ignorar
+    }
+  }, []);
+
+  // Al arrancar la app, si Health Connect está conectado, sincronizar peso y grasa de los últimos 30 días
+  useEffect(() => {
+    if (!hydrated || !healthConnectConnected) return;
+    if (!isNativeHealthConnectAvailable()) return;
+    void syncBodyFromHealthConnect(30);
+  }, [hydrated, healthConnectConnected, syncBodyFromHealthConnect]);
 
   // Datos de ejemplo, backup JSON y borrado total
   const loadSampleData = useCallback(() => {
@@ -1572,6 +1709,10 @@ export function NutritionProvider({
       streak,
       canUseAi,
       remainingAiAnalyses,
+      healthConnectConnected,
+      connectHealthConnect,
+      disconnectHealthConnect,
+      syncBodyFromHealthConnect,
       updateProfile,
       updateGoals,
       updateSubscription,
@@ -1622,6 +1763,10 @@ export function NutritionProvider({
       streak,
       canUseAi,
       remainingAiAnalyses,
+      healthConnectConnected,
+      connectHealthConnect,
+      disconnectHealthConnect,
+      syncBodyFromHealthConnect,
       updateProfile,
       updateGoals,
       updateSubscription,
