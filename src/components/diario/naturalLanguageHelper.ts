@@ -1,4 +1,9 @@
-import type { AiAnalysisResult, AiDetectedItem } from "@/types/nutrition";
+import type {
+  AiAnalysisResult,
+  AiDetectedItem,
+  MealType,
+} from "@/types/nutrition";
+import { getSupabaseAccessToken } from "@/lib/cloudSync";
 
 export interface ParsedNaturalLanguageItem {
   name: string;
@@ -26,6 +31,7 @@ interface RawAnalyzeResponse extends RawAnalyzeSource {
   result?: RawAnalyzeSource;
   analysis?: RawAnalyzeSource;
   error?: string;
+  code?: string;
 }
 
 function round1(n: number): number {
@@ -103,4 +109,104 @@ export function extractAiItemsFromResponse(
     items: [{ name: label, grams, calories, protein, carbs, fat }],
     totalCalories: calories,
   };
+}
+
+/**
+ * Envía una frase en lenguaje natural a POST /api/ai/analyze-dish con el token de Supabase
+ * y devuelve los alimentos parseados o un mensaje claro en español si falta sesión (401)
+ * o se agotó la cuota mensual gratuita (403).
+ */
+export async function analyzeNaturalLanguageMeal(
+  text: string,
+  mealType?: MealType
+): Promise<{
+  ok: boolean;
+  items: ParsedNaturalLanguageItem[];
+  totalCalories: number;
+  error?: string;
+  code?: string;
+}> {
+  const cleanText = text.trim();
+  if (!cleanText) {
+    return {
+      ok: false,
+      items: [],
+      totalCalories: 0,
+      error: "Escribe primero qué has comido.",
+    };
+  }
+
+  try {
+    const token = await getSupabaseAccessToken();
+    const res = await fetch("/api/ai/analyze-dish", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        mode: "natural_language",
+        text: cleanText,
+        ...(mealType ? { mealType } : {}),
+      }),
+    });
+
+    const data = (await res.json().catch(() => ({}))) as RawAnalyzeResponse;
+
+    if (res.status === 401) {
+      return {
+        ok: false,
+        items: [],
+        totalCalories: 0,
+        code: data.code || "AUTH_REQUIRED",
+        error:
+          data.error ||
+          "Inicia sesión (cuenta gratis en 10 segundos) para usar tus 5 análisis IA gratis al mes.",
+      };
+    }
+
+    if (res.status === 403) {
+      return {
+        ok: false,
+        items: [],
+        totalCalories: 0,
+        code: data.code || "QUOTA_EXCEEDED",
+        error:
+          data.error ||
+          "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (0,99 €/mes los 3 primeros meses) para análisis ilimitados.",
+      };
+    }
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        items: [],
+        totalCalories: 0,
+        error: data.error || "No pudimos analizar esa comida ahora mismo.",
+      };
+    }
+
+    const extracted = extractAiItemsFromResponse(data, cleanText);
+    if (extracted.items.length === 0) {
+      return {
+        ok: false,
+        items: [],
+        totalCalories: 0,
+        error: "No se detectaron alimentos válidos en la descripción.",
+      };
+    }
+
+    return {
+      ok: true,
+      items: extracted.items,
+      totalCalories: extracted.totalCalories,
+    };
+  } catch {
+    return {
+      ok: false,
+      items: [],
+      totalCalories: 0,
+      error: "Error de conexión al analizar la comida. Inténtalo de nuevo.",
+    };
+  }
 }

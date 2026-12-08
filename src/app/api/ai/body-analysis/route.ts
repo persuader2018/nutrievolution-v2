@@ -9,6 +9,7 @@ import {
   parseImageBase64,
   type GeminiPart,
 } from "@/lib/gemini";
+import { checkServerAiQuota, recordServerAiUsage } from "@/lib/aiQuota";
 import type { BodyAnalysisResult } from "@/types/nutrition";
 
 export const maxDuration = 60;
@@ -76,6 +77,20 @@ const BODY_ANALYSIS_RESPONSE_SCHEMA = {
 type RawBodyAnalysis = Omit<BodyAnalysisResult, "modelUsed">;
 
 export async function POST(req: NextRequest) {
+  const quotaCheck = await checkServerAiQuota(req);
+  if (!quotaCheck.allowed) {
+    return NextResponse.json(
+      {
+        error: quotaCheck.error,
+        code: quotaCheck.code,
+        used: quotaCheck.used,
+        limit: quotaCheck.limit,
+        remaining: quotaCheck.remaining,
+      },
+      { status: quotaCheck.status }
+    );
+  }
+
   const ip = extractClientIp(req);
   const rl = checkRateLimit(`ai-body:${ip}`, 10, 15 * 60 * 1000);
   if (!rl.allowed) {
@@ -203,7 +218,16 @@ export async function POST(req: NextRequest) {
       modelUsed,
     };
 
-    return NextResponse.json(result, { status: 200 });
+    const quota = await recordServerAiUsage({
+      userId: quotaCheck.userId,
+      actionType: "label_scan",
+      modelUsed,
+      isPro: quotaCheck.isPro,
+      previousUsed: quotaCheck.used,
+      month: quotaCheck.month,
+    });
+
+    return NextResponse.json({ ...result, quota }, { status: 200 });
   } catch (err) {
     const msg =
       err instanceof Error

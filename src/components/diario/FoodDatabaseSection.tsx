@@ -31,6 +31,7 @@ import {
 } from "@/data/spanish-foods";
 import { calculateMacrosForGrams } from "@/lib/metabolic";
 import { extractAiItemsFromResponse } from "@/components/diario/naturalLanguageHelper";
+import { getSupabaseAccessToken } from "@/lib/cloudSync";
 
 type DisplayFoodItem = FoodItem & { imageUrl?: string };
 
@@ -569,9 +570,21 @@ export default function FoodDatabaseSection({
     setNlLoading(true);
     setNlFeedback(null);
     try {
+      const token = await getSupabaseAccessToken();
+      if (!token) {
+        setNlFeedback({
+          tone: "error",
+          text: "Inicia sesión (cuenta gratis en 10 segundos en Cuenta) para usar tus 5 análisis IA gratis al mes.",
+        });
+        return;
+      }
+
       const res = await fetch("/api/ai/analyze-dish", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           mode: "natural_language",
           text,

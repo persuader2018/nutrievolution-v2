@@ -9,6 +9,7 @@ import {
   parseImageBase64,
   type GeminiPart,
 } from "@/lib/gemini";
+import { checkServerAiQuota, recordServerAiUsage } from "@/lib/aiQuota";
 import type { AiAnalysisResult, AiDetectedItem } from "@/types/nutrition";
 
 export const maxDuration = 60;
@@ -137,6 +138,20 @@ function buildPrompt(
 }
 
 export async function POST(req: NextRequest) {
+  const quotaCheck = await checkServerAiQuota(req);
+  if (!quotaCheck.allowed) {
+    return NextResponse.json(
+      {
+        error: quotaCheck.error,
+        code: quotaCheck.code,
+        used: quotaCheck.used,
+        limit: quotaCheck.limit,
+        remaining: quotaCheck.remaining,
+      },
+      { status: quotaCheck.status }
+    );
+  }
+
   const ip = extractClientIp(req);
   const rl = checkRateLimit(`ai-dish:${ip}`, 25, 15 * 60 * 1000);
   if (!rl.allowed) {
@@ -322,7 +337,16 @@ export async function POST(req: NextRequest) {
       mode,
     };
 
-    return NextResponse.json(result, { status: 200 });
+    const quota = await recordServerAiUsage({
+      userId: quotaCheck.userId,
+      actionType: mode === "nutrition_label" ? "label_scan" : "analyze_dish",
+      modelUsed,
+      isPro: quotaCheck.isPro,
+      previousUsed: quotaCheck.used,
+      month: quotaCheck.month,
+    });
+
+    return NextResponse.json({ ...result, quota }, { status: 200 });
   } catch (err) {
     const message =
       err instanceof Error

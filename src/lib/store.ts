@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import type {
@@ -38,6 +39,13 @@ import {
   syncNutritionToHealthConnect,
   type HealthConnectBodyMetric,
 } from "@/lib/healthConnect";
+import {
+  getSupabaseAccessToken,
+  listCloudDailyBackups,
+  loadCloudBackup,
+  saveCloudBackup,
+  type CloudDailyBackupItem,
+} from "@/lib/cloudSync";
 
 const STORAGE_KEY_META = "nutrievolution_meta_v3";
 const STORAGE_KEY_HC = "nutrievo_hc_connected_v1";
@@ -590,6 +598,24 @@ export interface NutritionStoreContextValue {
   canUseAi: boolean;
   remainingAiAnalyses: number;
 
+  cloudSyncStatus: "idle" | "syncing" | "saving" | "synced" | "error";
+  lastCloudSyncAt: string | null;
+  cloudDailyBackups: CloudDailyBackupItem[];
+  syncNowToCloud: () => Promise<{
+    ok: boolean;
+    updatedAt?: string;
+    error?: string;
+  }>;
+  restoreFromCloudBackup: (
+    backupKey?: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  refreshAiQuota: () => Promise<{
+    used: number;
+    limit: number | null;
+    remaining: number | null;
+    isPro: boolean;
+  } | null>;
+
   healthConnectConnected: boolean;
   connectHealthConnect: () => Promise<{ ok: boolean; message: string }>;
   disconnectHealthConnect: () => void;
@@ -682,6 +708,15 @@ export function NutritionProvider({
   const [cloudUserEmail, setCloudUserEmail] = useState<string | null>(null);
   const [cloudUserId, setCloudUserId] = useState<string | null>(null);
   const [healthConnectConnected, setHealthConnectConnected] = useState(false);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<
+    "idle" | "syncing" | "saving" | "synced" | "error"
+  >("idle");
+  const [lastCloudSyncAt, setLastCloudSyncAt] = useState<string | null>(null);
+  const [cloudDailyBackups, setCloudDailyBackups] = useState<
+    CloudDailyBackupItem[]
+  >([]);
+  const cloudLoadedForUserRef = useRef<string | null>(null);
+  const cloudSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(() =>
     formatDateKey(new Date())
   );
@@ -976,6 +1011,14 @@ export function NutritionProvider({
     setCloudUserEmail(null);
     setCloudUserId(null);
     setSubscription(DEFAULT_FREE_PLAN);
+    setCloudSyncStatus("idle");
+    setLastCloudSyncAt(null);
+    setCloudDailyBackups([]);
+    cloudLoadedForUserRef.current = null;
+    if (cloudSyncTimerRef.current) {
+      clearTimeout(cloudSyncTimerRef.current);
+      cloudSyncTimerRef.current = null;
+    }
     clearCachedSubscriptionFromStorage();
 
     const supabase = getSupabaseBrowserClient();
@@ -1522,6 +1565,227 @@ export function NutritionProvider({
     void syncBodyFromHealthConnect(30);
   }, [hydrated, healthConnectConnected, syncBodyFromHealthConnect]);
 
+  // =========================================================================
+  // Cuota mensual compartida de IA en servidor + Sincronización en la nube
+  // =========================================================================
+  const isProActiveNow =
+    Boolean(cloudUserId || cloudUserEmail) &&
+    subscription.tier === "pro" &&
+    (subscription.status === "active" || subscription.status === "trialing");
+
+  const refreshAiQuota = useCallback(async () => {
+    const token = await getSupabaseAccessToken();
+    if (!token) return null;
+    try {
+      const res = await fetch("/api/ai/quota", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as {
+        used?: number;
+        limit?: number | null;
+        remaining?: number | null;
+        isPro?: boolean;
+        month?: string;
+      };
+      const monthKey = data.month || getCurrentMonthKey();
+      const used = Math.max(0, Number(data.used ?? 0));
+      setAiUsage({ monthKey, count: used });
+      return {
+        used,
+        limit: data.limit ?? null,
+        remaining: data.remaining ?? null,
+        isPro: Boolean(data.isPro),
+      };
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const syncNowToCloud = useCallback(async () => {
+    if (!cloudUserId) {
+      return { ok: false, error: "Inicia sesión para guardar tu copia en la nube." };
+    }
+    setCloudSyncStatus("saving");
+    const res = await saveCloudBackup(
+      cloudUserId,
+      {
+        version: 3,
+        updatedAt: new Date().toISOString(),
+        profile,
+        goals,
+        dailyLogs,
+        progressPhotos,
+        savedRecipes,
+        customFoods,
+        favoriteFoodIds,
+        recentFoodIds,
+        savedFoodsCatalog,
+      },
+      { isPro: isProActiveNow }
+    );
+    if (res.ok) {
+      setCloudSyncStatus("synced");
+      setLastCloudSyncAt(res.updatedAt || new Date().toISOString());
+      const backups = await listCloudDailyBackups(cloudUserId);
+      setCloudDailyBackups(backups);
+      return { ok: true, updatedAt: res.updatedAt };
+    }
+    setCloudSyncStatus("error");
+    return { ok: false, error: res.error };
+  }, [
+    cloudUserId,
+    isProActiveNow,
+    profile,
+    goals,
+    dailyLogs,
+    progressPhotos,
+    savedRecipes,
+    customFoods,
+    favoriteFoodIds,
+    recentFoodIds,
+    savedFoodsCatalog,
+  ]);
+
+  const restoreFromCloudBackup = useCallback(
+    async (backupKey = "live") => {
+      if (!cloudUserId) {
+        return { ok: false, error: "Inicia sesión para restaurar tu copia en la nube." };
+      }
+      setCloudSyncStatus("syncing");
+      const res = await loadCloudBackup(cloudUserId, backupKey, {
+        isPro: isProActiveNow,
+      });
+      if (!res.ok || !res.payload) {
+        setCloudSyncStatus("error");
+        return { ok: false, error: res.error || "No se encontró copia en la nube." };
+      }
+      const p = res.payload;
+      if (p.profile) setProfile(p.profile);
+      if (p.goals) setGoals(p.goals);
+      if (p.dailyLogs) setDailyLogs(p.dailyLogs);
+      if (Array.isArray(p.savedRecipes)) setSavedRecipes(p.savedRecipes);
+      if (Array.isArray(p.customFoods)) setCustomFoods(p.customFoods);
+      if (Array.isArray(p.favoriteFoodIds)) setFavoriteFoodIds(p.favoriteFoodIds);
+      if (Array.isArray(p.recentFoodIds)) setRecentFoodIds(p.recentFoodIds);
+      if (p.savedFoodsCatalog && typeof p.savedFoodsCatalog === "object") {
+        setSavedFoodsCatalog(p.savedFoodsCatalog);
+      }
+      if (Array.isArray(p.hydratedPhotos) && p.hydratedPhotos.length > 0) {
+        setProgressPhotos(p.hydratedPhotos);
+      }
+      setCloudSyncStatus("synced");
+      setLastCloudSyncAt(res.updatedAt || new Date().toISOString());
+      return { ok: true };
+    },
+    [cloudUserId, isProActiveNow]
+  );
+
+  // Al iniciar sesión: descargar snapshot "live" si el dispositivo está vacío/desactualizado + cargar copias diarias + cuota IA
+  useEffect(() => {
+    if (!hydrated || !cloudUserId) return;
+    if (cloudLoadedForUserRef.current === cloudUserId) return;
+
+    let cancelled = false;
+    async function initCloudForUser(uid: string) {
+      await refreshAiQuota();
+      const backups = await listCloudDailyBackups(uid);
+      if (!cancelled) setCloudDailyBackups(backups);
+
+      const loaded = await loadCloudBackup(uid, "live", {
+        isPro: isProActiveNow,
+      });
+      if (cancelled) return;
+
+      if (loaded.ok && loaded.payload) {
+        const localDaysCount = Object.keys(dailyLogs).length;
+        const cloudDaysCount = Object.keys(loaded.payload.dailyLogs || {}).length;
+        // Restaurar si el dispositivo está vacío o si la nube tiene más historial
+        if (localDaysCount === 0 || cloudDaysCount > localDaysCount) {
+          const p = loaded.payload;
+          if (p.profile) setProfile(p.profile);
+          if (p.goals) setGoals(p.goals);
+          if (p.dailyLogs) {
+            setDailyLogs((prev) => ({ ...p.dailyLogs, ...prev }));
+          }
+          if (Array.isArray(p.savedRecipes) && p.savedRecipes.length > 0) {
+            setSavedRecipes((prev) => (prev.length > 0 ? prev : p.savedRecipes));
+          }
+          if (Array.isArray(p.customFoods) && p.customFoods.length > 0) {
+            setCustomFoods((prev) => (prev.length > 0 ? prev : p.customFoods));
+          }
+          if (Array.isArray(p.favoriteFoodIds) && p.favoriteFoodIds.length > 0) {
+            setFavoriteFoodIds((prev) =>
+              Array.from(new Set([...prev, ...p.favoriteFoodIds]))
+            );
+          }
+          if (Array.isArray(p.recentFoodIds) && p.recentFoodIds.length > 0) {
+            setRecentFoodIds((prev) =>
+              Array.from(new Set([...prev, ...p.recentFoodIds])).slice(0, 40)
+            );
+          }
+          if (p.savedFoodsCatalog && typeof p.savedFoodsCatalog === "object") {
+            setSavedFoodsCatalog((prev) => ({
+              ...p.savedFoodsCatalog,
+              ...prev,
+            }));
+          }
+          if (Array.isArray(p.hydratedPhotos) && p.hydratedPhotos.length > 0) {
+            setProgressPhotos((prev) =>
+              prev.length > 0 ? prev : p.hydratedPhotos!
+            );
+          }
+        }
+        setLastCloudSyncAt(loaded.updatedAt || null);
+        setCloudSyncStatus("synced");
+      }
+
+      cloudLoadedForUserRef.current = uid;
+    }
+
+    void initCloudForUser(cloudUserId);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, cloudUserId]);
+
+  // Guardado automático con debounce de ~2s en Supabase ("live" + copia diaria de hoy)
+  useEffect(() => {
+    if (!hydrated || !cloudUserId) return;
+    if (cloudLoadedForUserRef.current !== cloudUserId) return;
+
+    if (cloudSyncTimerRef.current) {
+      clearTimeout(cloudSyncTimerRef.current);
+    }
+
+    cloudSyncTimerRef.current = setTimeout(() => {
+      void syncNowToCloud();
+    }, 2000);
+
+    return () => {
+      if (cloudSyncTimerRef.current) {
+        clearTimeout(cloudSyncTimerRef.current);
+      }
+    };
+  }, [
+    hydrated,
+    cloudUserId,
+    isProActiveNow,
+    profile,
+    goals,
+    dailyLogs,
+    progressPhotos,
+    savedRecipes,
+    customFoods,
+    favoriteFoodIds,
+    recentFoodIds,
+    savedFoodsCatalog,
+    syncNowToCloud,
+  ]);
+
   // Datos de ejemplo, backup JSON y borrado total
   const loadSampleData = useCallback(() => {
     const sample = buildSampleDataset(goals.waterMl);
@@ -1709,6 +1973,12 @@ export function NutritionProvider({
       streak,
       canUseAi,
       remainingAiAnalyses,
+      cloudSyncStatus,
+      lastCloudSyncAt,
+      cloudDailyBackups,
+      syncNowToCloud,
+      restoreFromCloudBackup,
+      refreshAiQuota,
       healthConnectConnected,
       connectHealthConnect,
       disconnectHealthConnect,
@@ -1763,6 +2033,12 @@ export function NutritionProvider({
       streak,
       canUseAi,
       remainingAiAnalyses,
+      cloudSyncStatus,
+      lastCloudSyncAt,
+      cloudDailyBackups,
+      syncNowToCloud,
+      restoreFromCloudBackup,
+      refreshAiQuota,
       healthConnectConnected,
       connectHealthConnect,
       disconnectHealthConnect,

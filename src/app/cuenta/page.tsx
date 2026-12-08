@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
   CheckCircle2,
+  Clock,
   Cloud,
   CloudOff,
   CreditCard,
@@ -13,6 +14,7 @@ import {
   ExternalLink,
   HardDrive,
   HeartPulse,
+  History,
   Loader2,
   LogIn,
   LogOut,
@@ -85,6 +87,11 @@ function CuentaPageContent() {
     connectHealthConnect,
     disconnectHealthConnect,
     syncBodyFromHealthConnect,
+    cloudSyncStatus,
+    lastCloudSyncAt,
+    cloudDailyBackups,
+    syncNowToCloud,
+    restoreFromCloudBackup,
     exportBackupJson,
     importBackupJson,
   } = useNutritionStore();
@@ -136,6 +143,14 @@ function CuentaPageContent() {
   // Backup state
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [backupMessage, setBackupMessage] = useState<{
+    type: "ok" | "error";
+    text: string;
+  } | null>(null);
+
+  // Cloud backup UI state
+  const [cloudActionBusy, setCloudActionBusy] = useState(false);
+  const [confirmRestoreKey, setConfirmRestoreKey] = useState<string | null>(null);
+  const [cloudBackupMessage, setCloudBackupMessage] = useState<{
     type: "ok" | "error";
     text: string;
   } | null>(null);
@@ -576,6 +591,79 @@ function CuentaPageContent() {
     } finally {
       e.target.value = "";
     }
+  }
+
+  async function handleCloudSaveNow() {
+    setCloudActionBusy(true);
+    setCloudBackupMessage(null);
+    try {
+      const res = await syncNowToCloud();
+      if (res && typeof res === "object" && "ok" in res) {
+        setCloudBackupMessage({
+          type: res.ok ? "ok" : "error",
+          text:
+            ("message" in res && typeof res.message === "string" && res.message) ||
+            (res.ok
+              ? "Copia guardada en la nube correctamente."
+              : "No se pudo guardar la copia en la nube."),
+        });
+      } else {
+        setCloudBackupMessage({
+          type: "ok",
+          text: "Copia guardada en la nube correctamente.",
+        });
+      }
+    } catch {
+      setCloudBackupMessage({
+        type: "error",
+        text: "Error al guardar la copia en la nube. Inténtalo de nuevo.",
+      });
+    } finally {
+      setCloudActionBusy(false);
+    }
+  }
+
+  async function handleCloudRestore(backupKey: string) {
+    setCloudActionBusy(true);
+    setCloudBackupMessage(null);
+    setConfirmRestoreKey(null);
+    try {
+      const res = await restoreFromCloudBackup(backupKey);
+      if (res && typeof res === "object" && "ok" in res) {
+        setCloudBackupMessage({
+          type: res.ok ? "ok" : "error",
+          text:
+            ("message" in res && typeof res.message === "string" && res.message) ||
+            (res.ok
+              ? `Copia del ${backupKey} restaurada correctamente.`
+              : "No se pudo restaurar esa copia."),
+        });
+      } else {
+        setCloudBackupMessage({
+          type: "ok",
+          text: `Copia del ${backupKey} restaurada correctamente.`,
+        });
+      }
+    } catch {
+      setCloudBackupMessage({
+        type: "error",
+        text: "Error al restaurar la copia desde la nube.",
+      });
+    } finally {
+      setCloudActionBusy(false);
+    }
+  }
+
+  function formatSyncTimestamp(iso: string | null | undefined): string {
+    if (!iso) return "Aún sin sincronizar";
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return iso;
+    return new Intl.DateTimeFormat("es-ES", {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(dt);
   }
 
   async function handleConnectHealthConnect() {
@@ -1245,7 +1333,175 @@ function CuentaPageContent() {
           )}
         </section>
 
-        {/* Copia de seguridad y Restauración */}
+        {/* Copia de seguridad automática en la nube */}
+        <section className="rounded-3xl bg-surface-lowest p-5 shadow-[var(--shadow-card)] ring-1 ring-outline-variant/60 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+                <Cloud className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-lg font-bold text-on-surface">
+                    Copia de seguridad automática en la nube
+                  </h2>
+                  {cloudUserEmail ? (
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        cloudSyncStatus === "syncing"
+                          ? "bg-accent-container text-on-accent-container"
+                          : cloudSyncStatus === "error"
+                            ? "bg-error-container text-on-error-container"
+                            : "bg-primary-soft text-on-primary-soft"
+                      }`}
+                    >
+                      {cloudSyncStatus === "syncing"
+                        ? "Guardando..."
+                        : cloudSyncStatus === "error"
+                          ? "Pendiente de sincronizar"
+                          : "Sincronizado"}
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-surface-container px-2.5 py-0.5 text-xs font-semibold text-on-surface-variant">
+                      Inicia sesión para activar
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-sm text-on-surface-variant leading-relaxed">
+                  Tus comidas, peso, metas, favoritos y alimentos propios se
+                  guardan automáticamente cada día. Con PRO también se respaldan
+                  tus fotos de progreso en la nube.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {!cloudUserEmail ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface-low p-4">
+              <p className="text-sm text-on-surface-variant">
+                Inicia sesión o crea tu cuenta gratis arriba para guardar tus
+                datos automáticamente en la nube y recuperarlos en cualquier
+                dispositivo.
+              </p>
+              <button
+                type="button"
+                onClick={focusAuthForm}
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs sm:text-sm font-semibold text-on-primary hover:bg-primary-container transition cursor-pointer"
+              >
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                Iniciar sesión
+              </button>
+            </div>
+          ) : (
+            <div className="mt-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface-low p-3.5">
+                <div className="flex items-center gap-2 text-xs sm:text-sm text-on-surface-variant">
+                  <Clock className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+                  <span>
+                    Última sincronización:{" "}
+                    <strong className="text-on-surface">
+                      {formatSyncTimestamp(lastCloudSyncAt)}
+                    </strong>
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={cloudActionBusy || cloudSyncStatus === "syncing"}
+                  onClick={handleCloudSaveNow}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs sm:text-sm font-semibold text-on-primary transition hover:bg-primary-container disabled:opacity-50 cursor-pointer"
+                >
+                  {cloudActionBusy || cloudSyncStatus === "syncing" ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  Guardar copia ahora
+                </button>
+              </div>
+
+              {/* Listado de copias diarias automáticas (últimos 7 días) */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                  <History className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>Copias diarias automáticas (últimos 7 días)</span>
+                </div>
+
+                {cloudDailyBackups.length === 0 ? (
+                  <p className="rounded-xl bg-surface-low/60 px-4 py-3 text-xs sm:text-sm text-on-surface-variant">
+                    Tu primera copia diaria aparecerá aquí en cuanto guardes tus
+                    datos o pulses «Guardar copia ahora».
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-outline-variant/50 rounded-2xl border border-outline-variant/60 bg-surface-low/50 overflow-hidden">
+                    {cloudDailyBackups.map((item) => {
+                      const isConfirming = confirmRestoreKey === item.backupKey;
+                      return (
+                        <li
+                          key={item.backupKey}
+                          className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
+                        >
+                          <div>
+                            <span className="font-mono font-semibold text-on-surface">
+                              {item.backupKey}
+                            </span>
+                            <span className="ml-2 text-xs text-on-surface-variant">
+                              Actualizada {formatSyncTimestamp(item.updatedAt)}
+                            </span>
+                          </div>
+
+                          {isConfirming ? (
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={cloudActionBusy}
+                                onClick={() => handleCloudRestore(item.backupKey)}
+                                className="min-h-[36px] rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-on-primary cursor-pointer"
+                              >
+                                Confirmar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmRestoreKey(null)}
+                                className="min-h-[36px] rounded-lg border border-outline-variant bg-surface-lowest px-2.5 py-1 text-xs font-semibold text-on-surface cursor-pointer"
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={cloudActionBusy}
+                              onClick={() => setConfirmRestoreKey(item.backupKey)}
+                              className="min-h-[36px] rounded-lg border border-outline-variant bg-surface-lowest px-3 py-1 text-xs font-semibold text-primary hover:bg-primary-soft transition cursor-pointer"
+                            >
+                              Restaurar
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+
+          {cloudBackupMessage && (
+            <div
+              role="status"
+              className={`mt-4 rounded-2xl px-4 py-3 text-xs sm:text-sm font-medium ${
+                cloudBackupMessage.type === "ok"
+                  ? "bg-primary-soft text-on-primary-soft"
+                  : "bg-error-container text-on-error-container"
+              }`}
+            >
+              {cloudBackupMessage.text}
+            </div>
+          )}
+        </section>
+
+        {/* Copia de seguridad y Restauración local (JSON) */}
         <section className="rounded-3xl bg-surface-lowest p-5 shadow-[var(--shadow-card)] ring-1 ring-outline-variant/60 sm:p-6">
           <h2 className="font-display text-lg font-bold text-on-surface">
             Copia de seguridad y restauración

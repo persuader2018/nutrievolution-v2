@@ -1,15 +1,18 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
   Calendar,
   Camera,
   ChevronLeft,
   ChevronRight,
+  Crown,
   FileText,
   Image as ImageIcon,
   Loader2,
+  LogIn,
   MessageSquareText,
   ScanLine,
   Sparkles,
@@ -25,6 +28,7 @@ import {
   type CompressedImagePayload,
 } from "@/components/ia/imageUtils";
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
+import { getSupabaseAccessToken } from "@/lib/cloudSync";
 import { formatDateKey, useNutritionStore } from "@/lib/store";
 import type { AiAnalysisResult, MealType } from "@/types/nutrition";
 
@@ -172,10 +176,18 @@ export default function IaPremiumPage() {
   const {
     selectedDate,
     setSelectedDate,
+    cloudUserEmail,
+    subscription,
     canUseAi,
     remainingAiAnalyses,
     incrementAiUsage,
+    refreshAiQuota,
   } = useNutritionStore();
+
+  const isProActive =
+    Boolean(cloudUserEmail) &&
+    subscription.tier === "pro" &&
+    (subscription.status === "active" || subscription.status === "trialing");
 
   const [mode, setMode] = useState<AnalyzerMode>("dish");
   const [mealType, setMealType] = useState<MealType>("lunch");
@@ -228,9 +240,16 @@ export default function IaPremiumPage() {
 
     setErrorMsg(null);
 
-    if (!canUseAi) {
+    if (!cloudUserEmail) {
       setErrorMsg(
-        "Has alcanzado tus 5 análisis gratuitos este mes. Activa Nutrievolution PRO para análisis ilimitados."
+        "Inicia sesión gratis en 10 segundos en Cuenta para usar tus 5 análisis IA gratis al mes."
+      );
+      return;
+    }
+
+    if (!isProActive && !canUseAi) {
+      setErrorMsg(
+        "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (0,99 €/mes los 3 primeros meses) para análisis ilimitados."
       );
       return;
     }
@@ -258,9 +277,17 @@ export default function IaPremiumPage() {
 
     setAnalyzing(true);
     try {
+      const token = await getSupabaseAccessToken();
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
       const response = await fetch("/api/ai/analyze-dish", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           mode: activeMode,
           text: activeText || undefined,
@@ -272,6 +299,9 @@ export default function IaPremiumPage() {
 
       const json = (await response.json()) as Record<string, unknown>;
       if (!response.ok) {
+        if (response.status === 403) {
+          void refreshAiQuota();
+        }
         throw new Error(
           String(
             json.error ||
@@ -284,6 +314,7 @@ export default function IaPremiumPage() {
       const normalized = normalizeApiResult(json);
       setResult(normalized);
       incrementAiUsage();
+      void refreshAiQuota();
     } catch (err) {
       setErrorMsg(
         err instanceof Error
@@ -383,17 +414,63 @@ export default function IaPremiumPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-end">
-              <div className="glass-dark inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold">
-                <Sparkles className="w-3.5 h-3.5 text-[#FDE68A]" aria-hidden="true" />
-                <span className="font-mono tabular-nums text-white">
-                  {Number.isFinite(remainingAiAnalyses)
-                    ? `${remainingAiAnalyses} análisis gratis este mes`
-                    : "PRO · Análisis ilimitados"}
-                </span>
-              </div>
+              {!cloudUserEmail ? (
+                <Link
+                  href="/cuenta"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold shadow-sm hover:brightness-105 transition"
+                >
+                  <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Inicia sesión · 5 análisis IA gratis/mes</span>
+                </Link>
+              ) : isProActive ? (
+                <div className="glass-dark inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold">
+                  <Crown className="w-3.5 h-3.5 text-[#FDE68A]" aria-hidden="true" />
+                  <span className="text-white">PRO · Análisis IA ilimitados</span>
+                </div>
+              ) : (
+                <div className="glass-dark inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold">
+                  <Sparkles className="w-3.5 h-3.5 text-[#FDE68A]" aria-hidden="true" />
+                  <span className="font-mono tabular-nums text-white">
+                    {remainingAiAnalyses} / 5 restantes (Platos, Coach y Físico)
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </section>
+
+        {/* Banner informativo de sesión o cuota agotada */}
+        {!cloudUserEmail ? (
+          <div className="rounded-2xl bg-primary-soft border border-primary/25 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-sm font-medium text-on-primary-soft">
+              Inicia sesión gratis en 10 segundos para usar tus{" "}
+              <strong>5 análisis IA gratis al mes</strong> (compartidos entre
+              Platos, Coach semanal y Análisis físico).
+            </p>
+            <Link
+              href="/cuenta"
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-primary text-on-primary text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 hover:bg-primary-container transition-colors"
+            >
+              <LogIn className="w-4 h-4" aria-hidden="true" />
+              <span>Ir a Cuenta</span>
+            </Link>
+          </div>
+        ) : !isProActive && remainingAiAnalyses === 0 ? (
+          <div className="rounded-2xl bg-accent-container/80 border border-accent/25 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-sm font-medium text-on-accent-container">
+              Has completado tus <strong>5 análisis IA gratis</strong> de este
+              mes. Activa <strong>Nutrievolution PRO</strong> (0,99 €/mes los 3
+              primeros meses) para análisis ilimitados.
+            </p>
+            <Link
+              href="/cuenta"
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-primary text-on-primary text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 hover:bg-primary-container transition-colors"
+            >
+              <Sparkles className="w-4 h-4 text-[#FDE68A]" aria-hidden="true" />
+              <span>Activar PRO</span>
+            </Link>
+          </div>
+        ) : null}
 
         {/* Grid 2 columnas escritorio (7/5) / 1 columna móvil */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

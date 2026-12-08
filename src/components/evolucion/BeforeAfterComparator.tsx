@@ -13,11 +13,13 @@ import {
   HeartPulse,
   Loader2,
   Lock,
+  LogIn,
   SlidersHorizontal,
   Sparkles,
   Target,
 } from "lucide-react";
 import { useNutritionStore } from "@/lib/store";
+import { getSupabaseAccessToken } from "@/lib/cloudSync";
 import { formatSpanishDateFull } from "./evolutionUtils";
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
 
@@ -51,8 +53,14 @@ function stripDataUrlPrefix(dataUrl: string): string {
 }
 
 export default function BeforeAfterComparator() {
-  const { progressPhotos, cloudUserEmail, subscription, profile } =
-    useNutritionStore();
+  const {
+    progressPhotos,
+    cloudUserEmail,
+    subscription,
+    profile,
+    remainingAiAnalyses,
+    refreshAiQuota,
+  } = useNutritionStore();
 
   const sortedPhotos = useMemo(() => {
     return progressPhotos
@@ -78,6 +86,9 @@ export default function BeforeAfterComparator() {
     Boolean(cloudUserEmail) &&
     subscription.tier === "pro" &&
     (subscription.status === "active" || subscription.status === "trialing");
+
+  const canRunBodyAi =
+    isProActive || (Boolean(cloudUserEmail) && remainingAiAnalyses > 0);
 
   const effectiveBefore = useMemo(() => {
     if (sortedPhotos.length < 2) return null;
@@ -120,9 +131,17 @@ export default function BeforeAfterComparator() {
         goal: profile.goal,
       };
 
+      const token = await getSupabaseAccessToken();
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
       const res = await fetch("/api/ai/body-analysis", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(payload),
       });
 
@@ -131,6 +150,9 @@ export default function BeforeAfterComparator() {
       };
 
       if (!res.ok) {
+        if (res.status === 403) {
+          void refreshAiQuota();
+        }
         throw new Error(
           json.error || "No se pudo completar el análisis físico con IA."
         );
@@ -151,6 +173,8 @@ export default function BeforeAfterComparator() {
         ),
         modelUsed: json.modelUsed,
       });
+
+      void refreshAiQuota();
     } catch (err) {
       setAnalysisError(
         err instanceof Error
@@ -454,10 +478,23 @@ export default function BeforeAfterComparator() {
               <Sparkles className="w-6 h-6" aria-hidden="true" />
             </div>
             <div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F59E0B]/25 border border-[#F59E0B]/40 text-[#FDE68A] text-xs font-bold uppercase tracking-wider">
-                <Crown className="w-3.5 h-3.5" aria-hidden="true" />
-                Exclusivo Nutrievolution PRO
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {isProActive ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold">
+                    <Crown className="w-3.5 h-3.5" aria-hidden="true" />
+                    PRO · Análisis IA ilimitados
+                  </span>
+                ) : cloudUserEmail ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[#E2F2E9] text-xs font-semibold font-mono tabular-nums">
+                    {remainingAiAnalyses} / 5 restantes (Platos, Coach y Físico)
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F59E0B]/25 border border-[#F59E0B]/40 text-[#FDE68A] text-xs font-bold uppercase tracking-wider">
+                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                    Incluido en tus 5 análisis IA gratis/mes
+                  </span>
+                )}
+              </div>
               <h2
                 id="body-ai-heading"
                 className="font-display text-2xl sm:text-3xl font-semibold text-white mt-1.5 leading-tight"
@@ -473,7 +510,7 @@ export default function BeforeAfterComparator() {
             </div>
           </div>
 
-          {isProActive && effectiveAfter && (
+          {canRunBodyAi && effectiveAfter && (
             <button
               type="button"
               onClick={handleRunBodyAnalysis}
@@ -499,8 +536,8 @@ export default function BeforeAfterComparator() {
           )}
         </div>
 
-        {/* Vista bloqueada si NO es PRO */}
-        {!isProActive && (
+        {/* Vista sin sesión o con cuota gratis agotada */}
+        {!canRunBodyAi && (
           <div className="relative glass-dark rounded-2xl p-5 sm:p-6 flex flex-col gap-5">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="rounded-2xl bg-white/8 border border-white/10 p-4 flex flex-col gap-1.5">
@@ -535,32 +572,50 @@ export default function BeforeAfterComparator() {
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-white/15">
-              <div>
-                <p className="font-display text-lg font-semibold text-white">
-                  Desbloquéalo con{" "}
-                  <span className="italic text-[#FDE68A]">
-                    Nutrievolution PRO
-                  </span>
-                </p>
-                <p className="text-xs sm:text-sm text-[#C8E7D4]">
-                  Oferta de lanzamiento: 0,99 €/mes los 3 primeros meses ·
-                  Cancelación gratuita en cualquier momento.
-                </p>
+            {!cloudUserEmail ? (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-white/15">
+                <div>
+                  <p className="font-display text-lg font-semibold text-white">
+                    Inicia sesión gratis en 10 segundos
+                  </p>
+                  <p className="text-xs sm:text-sm text-[#C8E7D4]">
+                    Tendrás 5 análisis IA gratis al mes compartidos entre
+                    Platos, Coach semanal y Análisis físico corporal.
+                  </p>
+                </div>
+                <Link
+                  href="/cuenta"
+                  className="min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm sm:text-base shadow-lg hover:brightness-105 transition-all inline-flex items-center justify-center gap-2 shrink-0"
+                >
+                  <LogIn className="w-4 h-4" aria-hidden="true" />
+                  <span>Iniciar sesión gratis</span>
+                </Link>
               </div>
-              <Link
-                href="/cuenta"
-                className="min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm sm:text-base shadow-lg hover:brightness-105 transition-all inline-flex items-center justify-center gap-2 shrink-0"
-              >
-                <Sparkles className="w-4 h-4" aria-hidden="true" />
-                <span>Activar PRO (0,99 €/mes)</span>
-              </Link>
-            </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-white/15">
+                <div>
+                  <p className="font-display text-lg font-semibold text-white">
+                    Has usado tus 5 análisis IA gratis este mes
+                  </p>
+                  <p className="text-xs sm:text-sm text-[#C8E7D4]">
+                    Activa Nutrievolution PRO (0,99 €/mes los 3 primeros meses ·
+                    cancelación gratuita) para análisis ilimitados.
+                  </p>
+                </div>
+                <Link
+                  href="/cuenta"
+                  className="min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm sm:text-base shadow-lg hover:brightness-105 transition-all inline-flex items-center justify-center gap-2 shrink-0"
+                >
+                  <Sparkles className="w-4 h-4" aria-hidden="true" />
+                  <span>Activar PRO (0,99 €/mes)</span>
+                </Link>
+              </div>
+            )}
           </div>
         )}
 
-        {/* Si es PRO pero no hay ninguna foto todavía */}
-        {isProActive && !effectiveAfter && (
+        {/* Si tiene cuota disponible pero no hay ninguna foto todavía */}
+        {canRunBodyAi && !effectiveAfter && (
           <div className="relative glass-dark rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p className="text-sm text-[#E2F2E9]">
               Sube al menos una foto de progreso corporal en Evolución para

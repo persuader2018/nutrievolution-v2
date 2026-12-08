@@ -1,16 +1,20 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
   CheckCircle2,
   Compass,
+  Crown,
   Loader2,
+  LogIn,
   Sparkles,
   Target,
 } from "lucide-react";
 import type { PeriodAnalytics } from "./evolutionUtils";
 import { useNutritionStore } from "@/lib/store";
+import { getSupabaseAccessToken } from "@/lib/cloudSync";
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
 
 interface WeeklyCoachResponse {
@@ -25,13 +29,44 @@ interface WeeklyCoachCardProps {
 }
 
 export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
-  const { goals, profile, streak, loadSampleData } = useNutritionStore();
+  const {
+    goals,
+    profile,
+    streak,
+    cloudUserEmail,
+    subscription,
+    remainingAiAnalyses,
+    refreshAiQuota,
+    loadSampleData,
+  } = useNutritionStore();
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [coachData, setCoachData] = useState<WeeklyCoachResponse | null>(null);
 
+  const isProActive =
+    Boolean(cloudUserEmail) &&
+    subscription.tier === "pro" &&
+    (subscription.status === "active" || subscription.status === "trialing");
+
+  const hasFreeQuota = Boolean(cloudUserEmail) && remainingAiAnalyses > 0;
+  const canRunCoach = isProActive || hasFreeQuota;
+
   async function handleGenerateCoach() {
     setErrorMsg(null);
+
+    if (!cloudUserEmail) {
+      setErrorMsg(
+        "Inicia sesión gratis en 10 segundos para usar tus 5 análisis IA gratis al mes."
+      );
+      return;
+    }
+
+    if (!canRunCoach) {
+      setErrorMsg(
+        "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (0,99 €/mes los 3 primeros meses) para análisis ilimitados."
+      );
+      return;
+    }
 
     if (analytics.loggedDaysCount === 0) {
       setErrorMsg(
@@ -61,9 +96,17 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
           ? weightPoints[weightPoints.length - 1].weightKg
           : undefined;
 
+      const token = await getSupabaseAccessToken();
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
       const res = await fetch("/api/ai/weekly-coach", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           daysLogged: Math.max(0, Math.min(31, analytics.loggedDaysCount)),
           avgCalories: Math.max(0, analytics.avgCalories),
@@ -85,6 +128,9 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
 
       const json = (await res.json()) as Record<string, unknown>;
       if (!res.ok) {
+        if (res.status === 403) {
+          void refreshAiQuota();
+        }
         throw new Error(
           String(
             json.error ||
@@ -112,6 +158,8 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
           : [],
         focusNextWeek: String(payload.focusNextWeek || ""),
       });
+
+      void refreshAiQuota();
     } catch (err) {
       setErrorMsg(
         err instanceof Error
@@ -126,7 +174,7 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
   return (
     <section
       aria-labelledby="weekly-coach-title"
-      className="relative overflow-hidden rounded-3xl p-6 sm:p-7 bg-gradient-to-br from-[#002D1E] via-[#00422B] to-[#005538] text-white shadow-botanical-elevated border border-white/10 flex flex-col gap-6"
+      className="relative overflow-hidden rounded-3xl p-6 sm:p-7 bg-gradient-to-br from-[#002D1E] via-[#00422B] to-[#005538] text-white shadow-botanical-elevated border border-white/10 flex flex-col gap-5"
     >
       <BotanicalCornerOrnament className="pointer-events-none absolute -top-4 -right-4 w-44 h-44 text-[#D9F2E4]/15" />
       <div
@@ -140,9 +188,21 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
             <Sparkles className="w-6 h-6" aria-hidden="true" />
           </div>
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#FDE68A]">
-              Inteligencia nutricional personalizada
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#FDE68A]">
+                Coach nutricional IA
+              </span>
+              {isProActive ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FDE68A] text-[#002D1E] text-[11px] font-bold">
+                  <Crown className="w-3 h-3" aria-hidden="true" />
+                  PRO · Análisis IA ilimitados
+                </span>
+              ) : cloudUserEmail ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 text-[#E2F2E9] text-[11px] font-semibold font-mono tabular-nums">
+                  {remainingAiAnalyses} / 5 restantes este mes
+                </span>
+              ) : null}
+            </div>
             <h2
               id="weekly-coach-title"
               className="font-display text-2xl sm:text-3xl font-semibold text-white mt-0.5 leading-tight"
@@ -157,32 +217,66 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleGenerateCoach}
-          disabled={loading}
-          className="min-h-[48px] px-6 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm shadow-lg hover:brightness-105 transition-all duration-150 active:scale-[0.98] disabled:opacity-60 inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
-        >
-          {loading ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              <span>Analizando periodo...</span>
-            </>
-          ) : (
-            <>
-              <Sparkles className="w-4 h-4" aria-hidden="true" />
-              <span>
-                {coachData ? "Actualizar informe" : "Generar informe IA"}
-              </span>
-            </>
-          )}
-        </button>
+        {!cloudUserEmail ? (
+          <Link
+            href="/cuenta"
+            className="min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm shadow-lg hover:brightness-105 transition-all inline-flex items-center justify-center gap-2 shrink-0"
+          >
+            <LogIn className="w-4 h-4" aria-hidden="true" />
+            <span>Inicia sesión gratis (5 análisis/mes)</span>
+          </Link>
+        ) : !canRunCoach ? (
+          <Link
+            href="/cuenta"
+            className="min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm shadow-lg hover:brightness-105 transition-all inline-flex items-center justify-center gap-2 shrink-0"
+          >
+            <Sparkles className="w-4 h-4" aria-hidden="true" />
+            <span>Activar PRO · 0,99 €/mes</span>
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={handleGenerateCoach}
+            disabled={loading}
+            className="min-h-[48px] px-6 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm shadow-lg hover:brightness-105 transition-all duration-150 active:scale-[0.98] disabled:opacity-60 inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <span>Analizando periodo...</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-4 h-4" aria-hidden="true" />
+                <span>
+                  {coachData ? "Actualizar informe" : "Generar informe IA"}
+                </span>
+              </>
+            )}
+          </button>
+        )}
       </div>
+
+      {!cloudUserEmail ? (
+        <p className="relative text-xs sm:text-sm text-[#D5EAE0] glass-dark rounded-2xl px-4 py-3">
+          Inicia sesión gratis en 10 segundos para usar tus{" "}
+          <strong className="text-white">5 análisis IA gratis al mes</strong>{" "}
+          (compartidos entre Platos, Coach semanal y Análisis físico).
+        </p>
+      ) : !isProActive && remainingAiAnalyses === 0 ? (
+        <p className="relative text-xs sm:text-sm text-[#FEF3C7] glass-dark rounded-2xl px-4 py-3">
+          Has gastado tus 5 análisis IA gratis este mes. Pasa a{" "}
+          <strong className="text-[#FDE68A]">
+            Nutrievolution PRO (0,99 €/mes los 3 primeros meses)
+          </strong>{" "}
+          para análisis ilimitados y cancelación gratuita en cualquier momento.
+        </p>
+      ) : null}
 
       {errorMsg && (
         <div
           role="alert"
-          className="relative glass-dark rounded-2xl px-4 py-3.5 text-xs text-white flex flex-wrap items-center justify-between gap-3"
+          className="relative glass-dark rounded-2xl px-4 py-3.5 text-xs sm:text-sm text-white flex flex-wrap items-center justify-between gap-3"
         >
           <div className="flex items-start gap-2">
             <AlertCircle
@@ -208,7 +302,6 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
 
       {coachData && (
         <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-4 animate-fade-up">
-          {/* Diagnóstico editorial en Fraunces + Logros */}
           <div className="lg:col-span-5 glass-light text-on-surface rounded-2xl p-5 flex flex-col gap-3.5">
             <span className="text-[11px] font-bold text-primary uppercase tracking-wider">
               Diagnóstico del periodo
@@ -234,7 +327,6 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
             )}
           </div>
 
-          {/* 3 acciones prácticas numeradas + Foco */}
           <div className="lg:col-span-7 glass-dark rounded-2xl p-5 flex flex-col gap-3.5">
             <div className="flex items-center gap-2">
               <Compass

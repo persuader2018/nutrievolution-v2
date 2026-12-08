@@ -30,6 +30,7 @@ import GoalsEditorModal from "@/components/diario/GoalsEditorModal";
 import StoriesShareModal from "@/components/diario/StoriesShareModal";
 import PhotoZoomModal from "@/components/diario/PhotoZoomModal";
 import { extractAiItemsFromResponse } from "@/components/diario/naturalLanguageHelper";
+import { getSupabaseAccessToken } from "@/lib/cloudSync";
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
 import { formatDateKey, useNutritionStore } from "@/lib/store";
 import { sumMealEntries } from "@/lib/metabolic";
@@ -222,9 +223,21 @@ export default function DiarioPage() {
     setNlLoading(true);
     setNlFeedback(null);
     try {
+      const token = await getSupabaseAccessToken();
+      if (!token) {
+        setNlFeedback({
+          tone: "error",
+          text: "Inicia sesión (cuenta gratis en 10 segundos en Cuenta) para usar tus 5 análisis IA gratis al mes.",
+        });
+        return;
+      }
+
       const res = await fetch("/api/ai/analyze-dish", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           mode: "natural_language",
           text,

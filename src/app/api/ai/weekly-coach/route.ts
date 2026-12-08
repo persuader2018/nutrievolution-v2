@@ -7,6 +7,7 @@ import {
   GEMINI_FAST_MODEL,
   GEMINI_PRIMARY_MODEL,
 } from "@/lib/gemini";
+import { checkServerAiQuota, recordServerAiUsage } from "@/lib/aiQuota";
 
 export const maxDuration = 60;
 
@@ -59,6 +60,20 @@ const GOAL_LABELS: Record<"cut" | "maintain" | "bulk", string> = {
 };
 
 export async function POST(req: NextRequest) {
+  const quotaCheck = await checkServerAiQuota(req);
+  if (!quotaCheck.allowed) {
+    return NextResponse.json(
+      {
+        error: quotaCheck.error,
+        code: quotaCheck.code,
+        used: quotaCheck.used,
+        limit: quotaCheck.limit,
+        remaining: quotaCheck.remaining,
+      },
+      { status: quotaCheck.status }
+    );
+  }
+
   const ip = extractClientIp(req);
   const rl = checkRateLimit(`ai-coach:${ip}`, 12, 15 * 60 * 1000);
   if (!rl.allowed) {
@@ -113,12 +128,22 @@ export async function POST(req: NextRequest) {
       timeoutMs: 25000,
     });
 
+    const quota = await recordServerAiUsage({
+      userId: quotaCheck.userId,
+      actionType: "weekly_coach",
+      modelUsed,
+      isPro: quotaCheck.isPro,
+      previousUsed: quotaCheck.used,
+      month: quotaCheck.month,
+    });
+
     return NextResponse.json({
       summary: data.summary,
       highlights: (data.highlights || []).slice(0, 4),
       recommendations: (data.recommendations || []).slice(0, 4),
       focusNextWeek: data.focusNextWeek,
       modelUsed,
+      quota,
     });
   } catch (err) {
     const message =
