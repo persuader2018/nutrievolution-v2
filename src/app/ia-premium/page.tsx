@@ -22,6 +22,7 @@ import {
 import AppShell from "@/components/AppShell";
 import AiResultCard, { type AnalyzerMode } from "@/components/ia/AiResultCard";
 import ProPlanCard from "@/components/ia/ProPlanCard";
+import CameraCaptureModal from "@/components/shared/CameraCaptureModal";
 import {
   compressImageFile,
   fetchLocalImageAsBase64,
@@ -196,10 +197,10 @@ export default function IaPremiumPage() {
     useState<CompressedImagePayload | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [loadingExample, setLoadingExample] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<AiAnalysisResult | null>(null);
 
-  const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
 
   function handleModeChange(nextMode: AnalyzerMode) {
@@ -224,6 +225,17 @@ export default function IaPremiumPage() {
           : "No se pudo procesar la imagen seleccionada."
       );
     }
+  }
+
+  function handleCameraCapture(dataUrl: string) {
+    setErrorMsg(null);
+    const commaIdx = dataUrl.indexOf(",");
+    const base64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
+    setImagePayload({
+      dataUrl,
+      base64,
+      mimeType: "image/jpeg",
+    });
   }
 
   async function runAnalysis(overrides?: {
@@ -532,16 +544,7 @@ export default function IaPremiumPage() {
               </button>
             </div>
 
-            {/* Inputs ocultos de cámara y galería */}
-            <input
-              ref={cameraInputRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={handleFileSelected}
-              className="hidden"
-              aria-label="Hacer foto con la cámara"
-            />
+            {/* Input oculto de galería */}
             <input
               ref={galleryInputRef}
               type="file"
@@ -658,7 +661,7 @@ export default function IaPremiumPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
-                    onClick={() => cameraInputRef.current?.click()}
+                    onClick={() => setCameraOpen(true)}
                     className="min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-low text-on-surface border border-outline-variant font-semibold text-sm hover:bg-surface-container transition-all duration-150 active:scale-[0.98] cursor-pointer"
                   >
                     <Camera className="w-4 h-4 text-primary" aria-hidden="true" />
@@ -810,6 +813,19 @@ export default function IaPremiumPage() {
           </div>
         </div>
       </div>
+
+      <CameraCaptureModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={handleCameraCapture}
+        defaultFacingMode="environment"
+        maxDimension={800}
+        title={
+          mode === "nutrition_label"
+            ? "Fotografiar etiqueta nutricional"
+            : "Fotografiar tu plato"
+        }
+      />
     </AppShell>
   );
 }

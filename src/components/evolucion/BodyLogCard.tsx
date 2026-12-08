@@ -20,6 +20,7 @@ import { compressImageFile } from "@/components/ia/imageUtils";
 import { BodyEvolutionIllustration } from "@/components/illustrations/BotanicalArt";
 import StoriesShareModal from "@/components/diario/StoriesShareModal";
 import PhotoZoomModal from "@/components/diario/PhotoZoomModal";
+import CameraCaptureModal from "@/components/shared/CameraCaptureModal";
 import { formatSpanishDateFull } from "./evolutionUtils";
 import type { MacroTotals } from "@/types/nutrition";
 
@@ -72,8 +73,8 @@ export default function BodyLogCard() {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [storiesOpen, setStoriesOpen] = useState(false);
   const [zoomUrl, setZoomUrl] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
 
-  const cameraRef = useRef<HTMLInputElement | null>(null);
   const galleryRef = useRef<HTMLInputElement | null>(null);
 
   function handleDateChange(nextDate: string) {
@@ -117,6 +118,27 @@ export default function BodyLogCard() {
     setTimeout(() => setSavedFeedback(null), 2600);
   }
 
+  function saveCapturedBodyPhoto(dataUrl: string) {
+    setPhotoError(null);
+    const parsedWeight = parseDecimal(weightInput);
+    const parsedFat = parseDecimal(bodyFatInput);
+
+    if (parsedWeight !== null) {
+      setDailyWeight(parsedWeight, logDate);
+    }
+
+    addProgressPhoto({
+      date: logDate,
+      imageDataUrl: dataUrl,
+      weightKg: parsedWeight ?? dayLog?.weightKg,
+      bodyFatPercent: parsedFat ?? undefined,
+      label: "frontal",
+    });
+
+    setSavedFeedback("Foto de progreso guardada");
+    setTimeout(() => setSavedFeedback(null), 2600);
+  }
+
   async function handlePhotoSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -125,23 +147,7 @@ export default function BodyLogCard() {
     setPhotoError(null);
     try {
       const compressed = await compressImageFile(file, 900, 0.86);
-      const parsedWeight = parseDecimal(weightInput);
-      const parsedFat = parseDecimal(bodyFatInput);
-
-      if (parsedWeight !== null) {
-        setDailyWeight(parsedWeight, logDate);
-      }
-
-      addProgressPhoto({
-        date: logDate,
-        imageDataUrl: compressed.dataUrl,
-        weightKg: parsedWeight ?? dayLog?.weightKg,
-        bodyFatPercent: parsedFat ?? undefined,
-        label: "frontal",
-      });
-
-      setSavedFeedback("Foto de progreso guardada");
-      setTimeout(() => setSavedFeedback(null), 2600);
+      saveCapturedBodyPhoto(compressed.dataUrl);
     } catch (err) {
       setPhotoError(
         err instanceof Error
@@ -320,15 +326,6 @@ export default function BodyLogCard() {
           {/* Columna derecha: Foto corporal de progreso */}
           <div className="lg:col-span-6 flex flex-col gap-3.5">
             <input
-              ref={cameraRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={handlePhotoSelected}
-              className="hidden"
-              aria-label="Hacer foto corporal con la cámara"
-            />
-            <input
               ref={galleryRef}
               type="file"
               accept="image/*"
@@ -384,7 +381,7 @@ export default function BodyLogCard() {
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => cameraRef.current?.click()}
+                onClick={() => setCameraOpen(true)}
                 className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-low text-on-surface border-2 border-[#005036]/25 text-sm sm:text-base font-semibold hover:bg-surface-container transition-all cursor-pointer"
               >
                 <Camera className="w-4 h-4 text-primary" aria-hidden="true" />
@@ -436,6 +433,15 @@ export default function BodyLogCard() {
         imageUrl={zoomUrl}
         title={`Progreso corporal · ${formatSpanishDateFull(logDate)}`}
         onClose={() => setZoomUrl(null)}
+      />
+
+      <CameraCaptureModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={saveCapturedBodyPhoto}
+        defaultFacingMode="environment"
+        maxDimension={900}
+        title="Foto corporal de progreso"
       />
     </>
   );
