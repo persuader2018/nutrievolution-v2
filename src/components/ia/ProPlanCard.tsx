@@ -23,6 +23,8 @@ import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt
 
 export default function ProPlanCard() {
   const {
+    hydrated,
+    authHydrated,
     cloudUserEmail,
     cloudUserId,
     subscription,
@@ -37,8 +39,10 @@ export default function ProPlanCard() {
     text: string;
   } | null>(null);
 
+  const authReady = hydrated && authHydrated;
+  const isLoggedIn = Boolean(cloudUserEmail || cloudUserId);
   const isProActive =
-    Boolean(cloudUserEmail) &&
+    isLoggedIn &&
     subscription.tier === "pro" &&
     (subscription.status === "active" || subscription.status === "trialing");
 
@@ -278,7 +282,12 @@ export default function ProPlanCard() {
         </div>
       )}
 
-      {isProActive ? (
+      {!authReady ? (
+        <div className="relative w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/10 text-white/85 text-sm font-semibold">
+          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          <span>Comprobando estado de tu cuenta...</span>
+        </div>
+      ) : isProActive ? (
         <button
           type="button"
           onClick={handleManageBilling}
@@ -292,7 +301,7 @@ export default function ProPlanCard() {
           )}
           <span>Gestionar o cancelar suscripción</span>
         </button>
-      ) : !cloudUserEmail ? (
+      ) : !isLoggedIn ? (
         <div className="relative flex flex-col gap-2">
           <Link
             href="/cuenta"

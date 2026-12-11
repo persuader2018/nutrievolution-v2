@@ -29,7 +29,7 @@ import {
   type CompressedImagePayload,
 } from "@/components/ia/imageUtils";
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
-import { getSupabaseAccessToken } from "@/lib/cloudSync";
+import { fetchWithAuth } from "@/lib/cloudSync";
 import { formatDateKey, useNutritionStore } from "@/lib/store";
 import type { AiAnalysisResult, MealType } from "@/types/nutrition";
 
@@ -175,9 +175,12 @@ function normalizeApiResult(raw: unknown): AiAnalysisResult {
 
 export default function IaPremiumPage() {
   const {
+    hydrated,
+    authHydrated,
     selectedDate,
     setSelectedDate,
     cloudUserEmail,
+    cloudUserId,
     subscription,
     canUseAi,
     remainingAiAnalyses,
@@ -185,8 +188,10 @@ export default function IaPremiumPage() {
     refreshAiQuota,
   } = useNutritionStore();
 
+  const authReady = hydrated && authHydrated;
+  const isLoggedIn = Boolean(cloudUserEmail || cloudUserId);
   const isProActive =
-    Boolean(cloudUserEmail) &&
+    isLoggedIn &&
     subscription.tier === "pro" &&
     (subscription.status === "active" || subscription.status === "trialing");
 
@@ -252,7 +257,7 @@ export default function IaPremiumPage() {
 
     setErrorMsg(null);
 
-    if (!cloudUserEmail) {
+    if (authReady && !isLoggedIn) {
       setErrorMsg(
         "Inicia sesión gratis en 10 segundos en Cuenta para usar tus 5 análisis IA gratis al mes."
       );
@@ -289,17 +294,9 @@ export default function IaPremiumPage() {
 
     setAnalyzing(true);
     try {
-      const token = await getSupabaseAccessToken();
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
-      }
-
-      const response = await fetch("/api/ai/analyze-dish", {
+      const response = await fetchWithAuth("/api/ai/analyze-dish", {
         method: "POST",
-        headers,
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: activeMode,
           text: activeText || undefined,
@@ -426,7 +423,12 @@ export default function IaPremiumPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-end">
-              {!cloudUserEmail ? (
+              {!authReady ? (
+                <div className="glass-dark inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold text-white/85">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  <span>Comprobando sesión...</span>
+                </div>
+              ) : !isLoggedIn ? (
                 <Link
                   href="/cuenta"
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold shadow-sm hover:brightness-105 transition"
@@ -451,8 +453,8 @@ export default function IaPremiumPage() {
           </div>
         </section>
 
-        {/* Banner informativo de sesión o cuota agotada */}
-        {!cloudUserEmail ? (
+        {/* Banner informativo de sesión o cuota agotada (solo tras hidratar) */}
+        {authReady && !isLoggedIn ? (
           <div className="rounded-2xl bg-primary-soft border border-primary/25 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p className="text-sm font-medium text-on-primary-soft">
               Inicia sesión gratis en 10 segundos para usar tus{" "}
@@ -467,7 +469,7 @@ export default function IaPremiumPage() {
               <span>Ir a Cuenta</span>
             </Link>
           </div>
-        ) : !isProActive && remainingAiAnalyses === 0 ? (
+        ) : authReady && !isProActive && remainingAiAnalyses === 0 ? (
           <div className="rounded-2xl bg-accent-container/80 border border-accent/25 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p className="text-sm font-medium text-on-accent-container">
               Has completado tus <strong>5 análisis IA gratis</strong> de este

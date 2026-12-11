@@ -29,8 +29,7 @@ import AppShell from "@/components/AppShell";
 import GoalsEditorModal from "@/components/diario/GoalsEditorModal";
 import StoriesShareModal from "@/components/diario/StoriesShareModal";
 import PhotoZoomModal from "@/components/diario/PhotoZoomModal";
-import { extractAiItemsFromResponse } from "@/components/diario/naturalLanguageHelper";
-import { getSupabaseAccessToken } from "@/lib/cloudSync";
+import { analyzeNaturalLanguageMeal } from "@/components/diario/naturalLanguageHelper";
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
 import { formatDateKey, useNutritionStore } from "@/lib/store";
 import { sumMealEntries } from "@/lib/metabolic";
@@ -118,7 +117,6 @@ export default function DiarioPage() {
     dailyLogs,
     progressPhotos,
     streak,
-    canUseAi,
     updateProfile,
     updateGoals,
     incrementAiUsage,
@@ -200,7 +198,7 @@ export default function DiarioPage() {
     showToast(`Copiadas ${prevLog.meals.length} comidas del día anterior.`);
   };
 
-  // Barra rápida IA en lenguaje natural (validación + parseo robusto + confirmación verde)
+  // Barra rápida IA en lenguaje natural (usa analyzeNaturalLanguageMeal con auto-refresh JWT)
   const handleNaturalLanguageSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = nlText.trim();
@@ -212,59 +210,22 @@ export default function DiarioPage() {
       nlInputRef.current?.focus();
       return;
     }
-    if (!canUseAi) {
-      setNlFeedback({
-        tone: "error",
-        text: "Has alcanzado el límite de 5 análisis gratuitos este mes. Activa PRO en Cuenta.",
-      });
-      return;
-    }
 
     setNlLoading(true);
     setNlFeedback(null);
     try {
-      const token = await getSupabaseAccessToken();
-      if (!token) {
-        setNlFeedback({
-          tone: "error",
-          text: "Inicia sesión (cuenta gratis en 10 segundos en Cuenta) para usar tus 5 análisis IA gratis al mes.",
-        });
-        return;
-      }
-
-      const res = await fetch("/api/ai/analyze-dish", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          mode: "natural_language",
-          text,
-          mealType: nlMealType,
-        }),
-      });
-      const raw = (await res.json()) as { error?: string };
-      if (!res.ok) {
+      const result = await analyzeNaturalLanguageMeal(text, nlMealType);
+      if (!result.ok || result.items.length === 0) {
         setNlFeedback({
           tone: "error",
           text:
-            raw.error ||
+            result.error ||
             "No pudimos analizar esa comida ahora. Inténtalo de nuevo.",
         });
         return;
       }
 
-      const { items, totalCalories } = extractAiItemsFromResponse(raw, text);
-      if (items.length === 0) {
-        setNlFeedback({
-          tone: "error",
-          text: "No pudimos identificar alimentos concretos. Prueba indicando cantidades.",
-        });
-        return;
-      }
-
-      for (const item of items) {
+      for (const item of result.items) {
         addMealEntry(
           {
             date: selectedDate,
@@ -286,7 +247,7 @@ export default function DiarioPage() {
       setNlText("");
       setNlFeedback({
         tone: "success",
-        text: `¡Añadido a ${MEAL_LABELS[nlMealType]}! ${items.length} ${items.length === 1 ? "alimento" : "alimentos"} (+${totalCalories} kcal).`,
+        text: `¡Añadido a ${MEAL_LABELS[nlMealType]}! ${result.items.length} ${result.items.length === 1 ? "alimento" : "alimentos"} (+${result.totalCalories} kcal).`,
       });
     } catch {
       setNlFeedback({

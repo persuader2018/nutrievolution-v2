@@ -81,6 +81,7 @@ function CuentaPageContent() {
     updateSubscription,
     activateProSubscription,
     refreshSubscriptionStatus,
+    refreshAiQuota,
     signOutAndResetSession,
     setDailyWeight,
     healthConnectConnected,
@@ -304,8 +305,9 @@ function CuentaPageContent() {
     }, 250);
   }
 
+  const isLoggedIn = Boolean(cloudUserEmail || cloudUserId);
   const isPro =
-    Boolean(cloudUserEmail) &&
+    isLoggedIn &&
     subscription.tier === "pro" &&
     (subscription.status === "active" || subscription.status === "trialing");
 
@@ -341,11 +343,20 @@ function CuentaPageContent() {
         if (error) {
           setAuthFeedback({ type: "error", text: error.message });
         } else {
-          updateProfile({ email: data.user?.email || email.trim() });
+          const signedInEmail = data.user?.email || email.trim();
+          const signedInId = data.user?.id;
+          updateProfile({ email: signedInEmail });
           setPassword("");
+          const subRes = await refreshSubscriptionStatus(
+            signedInEmail,
+            signedInId
+          );
+          await refreshAiQuota();
           setAuthFeedback({
             type: "ok",
-            text: "Sesión iniciada correctamente. Tu cuenta ya está vinculada.",
+            text: subRes?.active
+              ? "Sesión iniciada correctamente. ¡Nutrievolution PRO detectado y activo!"
+              : "Sesión iniciada correctamente. Tu cuenta ya está vinculada.",
           });
         }
       } else {

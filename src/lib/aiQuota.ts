@@ -1,6 +1,10 @@
 import type { NextRequest } from "next/server";
 import Stripe from "stripe";
-import { getSupabaseAdminClient } from "@/lib/supabase";
+import {
+  getSupabaseAdminClient,
+  getSupabaseServerAnonClient,
+  verifySupabaseAccessToken,
+} from "@/lib/supabase";
 
 export const FREE_MONTHLY_AI_LIMIT = 5;
 
@@ -49,17 +53,59 @@ export function getCurrentUsageMonth(date: Date = new Date()): string {
 
 async function checkIsUserPro(
   userId: string,
-  email: string | null
+  email: string | null,
+  accessToken: string
 ): Promise<boolean> {
   const admin = getSupabaseAdminClient();
+  const dbReader = admin ?? getSupabaseServerAnonClient(accessToken);
   const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
 
-  // 1. Si Stripe está configurado y tenemos email, comprobar en el modo activo actual
+  // 1. Consultar primero public.subscriptions en Supabase
+  let supabaseProRow: {
+    plan?: string | null;
+    status?: string | null;
+    provider?: string | null;
+  } | null = null;
+
+  if (dbReader) {
+    try {
+      const { data: sub } = await dbReader
+        .from("subscriptions")
+        .select("plan, status, provider")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (sub) {
+        supabaseProRow = sub;
+      }
+    } catch {
+      // Silencioso
+    }
+  }
+
+  const hasActiveSupabasePro = Boolean(
+    supabaseProRow &&
+      supabaseProRow.plan &&
+      supabaseProRow.plan !== "free" &&
+      (supabaseProRow.status === "active" ||
+        supabaseProRow.status === "trialing")
+  );
+
+  // Respetar siempre suscripciones PRO concedidas manualmente o por Google Play
+  if (
+    hasActiveSupabasePro &&
+    (supabaseProRow?.provider === "manual" ||
+      supabaseProRow?.provider === "google_play")
+  ) {
+    return true;
+  }
+
+  // 2. Comprobar Stripe en el modo activo actual por email (case-insensitive)
   if (secretKey && email) {
     try {
       const stripe = new Stripe(secretKey);
+      const normalizedEmail = email.trim().toLowerCase();
       const customers = await stripe.customers.list({
-        email: email.toLowerCase(),
+        email: normalizedEmail,
         limit: 5,
       });
 
@@ -100,57 +146,23 @@ async function checkIsUserPro(
           return true;
         }
       }
-      return false;
     } catch {
-      // Caer a Supabase si Stripe falla temporalmente
+      // Si Stripe falla temporalmente, respetar el estado activo en Supabase
+      if (hasActiveSupabasePro) return true;
     }
   }
 
-  // 2. Respaldo: tabla public.subscriptions en Supabase
-  if (admin) {
-    try {
-      const { data: sub } = await admin
-        .from("subscriptions")
-        .select("plan, status")
-        .eq("user_id", userId)
-        .maybeSingle();
-
-      if (
-        sub &&
-        sub.plan !== "free" &&
-        (sub.status === "active" || sub.status === "trialing")
-      ) {
-        return true;
-      }
-    } catch {
-      // Silencioso
-    }
-  }
-
-  return false;
+  // 3. Si Stripe no encontró coincidencia pero el usuario tiene PRO activo en Supabase
+  // (p. ej. activado por webhook, cuenta migrada o proveedor distinto), respetarlo.
+  return hasActiveSupabasePro;
 }
 
 export async function checkServerAiQuota(
   req: NextRequest
 ): Promise<AiQuotaCheckResult> {
   const month = getCurrentUsageMonth();
-  const admin = getSupabaseAdminClient();
   const authHeader = req.headers.get("authorization") || "";
   const token = authHeader.replace(/^Bearer\s+/i, "").trim();
-
-  if (!admin) {
-    return {
-      allowed: false,
-      status: 503,
-      code: "SERVICE_UNAVAILABLE",
-      error: "El servicio de cuentas aún no está configurado en el servidor.",
-      used: 0,
-      limit: FREE_MONTHLY_AI_LIMIT,
-      remaining: 0,
-      isPro: false,
-      month,
-    };
-  }
 
   if (!token) {
     return {
@@ -167,14 +179,14 @@ export async function checkServerAiQuota(
     };
   }
 
-  const { data: userData, error: userErr } = await admin.auth.getUser(token);
-  if (userErr || !userData?.user) {
+  const { user } = await verifySupabaseAccessToken(token);
+  if (!user) {
     return {
       allowed: false,
       status: 401,
       code: "AUTH_REQUIRED",
       error:
-        "Inicia sesión (cuenta gratis en 10 segundos) para usar tus 5 análisis IA gratis al mes.",
+        "Tu sesión ha caducado o no es válida. Inicia sesión de nuevo para usar los módulos de IA.",
       used: 0,
       limit: FREE_MONTHLY_AI_LIMIT,
       remaining: 0,
@@ -183,17 +195,26 @@ export async function checkServerAiQuota(
     };
   }
 
-  const userId = userData.user.id;
-  const email = userData.user.email ?? null;
-  const isPro = await checkIsUserPro(userId, email);
+  const userId = user.id;
+  const email = user.email ?? null;
+  const isPro = await checkIsUserPro(userId, email, token);
 
-  const { count } = await admin
-    .from("ai_usage")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .eq("usage_month", month);
+  const dbReader =
+    getSupabaseAdminClient() ?? getSupabaseServerAnonClient(token);
+  let used = 0;
 
-  const used = count ?? 0;
+  if (dbReader) {
+    try {
+      const { count } = await dbReader
+        .from("ai_usage")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .eq("usage_month", month);
+      used = count ?? 0;
+    } catch {
+      used = 0;
+    }
+  }
 
   if (isPro) {
     return {

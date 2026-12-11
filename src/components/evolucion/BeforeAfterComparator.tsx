@@ -19,7 +19,7 @@ import {
   Target,
 } from "lucide-react";
 import { useNutritionStore } from "@/lib/store";
-import { getSupabaseAccessToken } from "@/lib/cloudSync";
+import { fetchWithAuth } from "@/lib/cloudSync";
 import { formatSpanishDateFull } from "./evolutionUtils";
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
 
@@ -54,8 +54,11 @@ function stripDataUrlPrefix(dataUrl: string): string {
 
 export default function BeforeAfterComparator() {
   const {
+    hydrated,
+    authHydrated,
     progressPhotos,
     cloudUserEmail,
+    cloudUserId,
     subscription,
     profile,
     remainingAiAnalyses,
@@ -82,13 +85,15 @@ export default function BeforeAfterComparator() {
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [report, setReport] = useState<BodyAnalysisReport | null>(null);
 
+  const authReady = hydrated && authHydrated;
+  const isLoggedIn = Boolean(cloudUserEmail || cloudUserId);
   const isProActive =
-    Boolean(cloudUserEmail) &&
+    isLoggedIn &&
     subscription.tier === "pro" &&
     (subscription.status === "active" || subscription.status === "trialing");
 
   const canRunBodyAi =
-    isProActive || (Boolean(cloudUserEmail) && remainingAiAnalyses > 0);
+    isProActive || (isLoggedIn && remainingAiAnalyses > 0);
 
   const effectiveBefore = useMemo(() => {
     if (sortedPhotos.length < 2) return null;
@@ -131,17 +136,9 @@ export default function BeforeAfterComparator() {
         goal: profile.goal,
       };
 
-      const token = await getSupabaseAccessToken();
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
-      }
-
-      const res = await fetch("/api/ai/body-analysis", {
+      const res = await fetchWithAuth("/api/ai/body-analysis", {
         method: "POST",
-        headers,
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
 
@@ -479,12 +476,17 @@ export default function BeforeAfterComparator() {
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                {isProActive ? (
+                {!authReady ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[#E2F2E9] text-xs font-semibold">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    Comprobando sesión...
+                  </span>
+                ) : isProActive ? (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold">
                     <Crown className="w-3.5 h-3.5" aria-hidden="true" />
                     PRO · Análisis IA ilimitados
                   </span>
-                ) : cloudUserEmail ? (
+                ) : isLoggedIn ? (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[#E2F2E9] text-xs font-semibold font-mono tabular-nums">
                     {remainingAiAnalyses} / 5 restantes (Platos, Coach y Físico)
                   </span>
@@ -536,8 +538,8 @@ export default function BeforeAfterComparator() {
           )}
         </div>
 
-        {/* Vista sin sesión o con cuota gratis agotada */}
-        {!canRunBodyAi && (
+        {/* Vista sin sesión o con cuota gratis agotada (solo tras hidratar) */}
+        {authReady && !canRunBodyAi && (
           <div className="relative glass-dark rounded-2xl p-5 sm:p-6 flex flex-col gap-5">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="rounded-2xl bg-white/8 border border-white/10 p-4 flex flex-col gap-1.5">
@@ -572,7 +574,7 @@ export default function BeforeAfterComparator() {
               </div>
             </div>
 
-            {!cloudUserEmail ? (
+            {!isLoggedIn ? (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-white/15">
                 <div>
                   <p className="font-display text-lg font-semibold text-white">

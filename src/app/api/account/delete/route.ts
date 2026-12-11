@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseAdminClient } from "@/lib/supabase";
+import {
+  getSupabaseAdminClient,
+  verifySupabaseAccessToken,
+} from "@/lib/supabase";
 
 /**
  * Eliminación inmediata de cuenta y todos los datos asociados (RGPD / Google Play Data Safety).
@@ -23,15 +26,15 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { data: userData, error: userErr } = await admin.auth.getUser(token);
-    if (userErr || !userData.user) {
+    const { user } = await verifySupabaseAccessToken(token);
+    if (!user) {
       return NextResponse.json(
         { error: "Sesión no válida o caducada. Inicia sesión de nuevo para confirmar la baja." },
         { status: 401 }
       );
     }
 
-    const userId = userData.user.id;
+    const userId = user.id;
 
     // 1. Eliminar fotos en el bucket privado progress-photos/<userId>/*
     const { data: files } = await admin.storage

@@ -251,10 +251,12 @@ export default function StoriesShareModal({
 
   useEffect(() => {
     if (!open) return;
-    setShareMsg(null);
     let active = true;
 
     async function fetchPhraseAndDraw() {
+      await Promise.resolve();
+      if (!active) return;
+      setShareMsg(null);
       setLoadingPhrase(true);
       let nextPhrase = "Constancia diaria, resultados reales.";
       try {
@@ -262,10 +264,14 @@ export default function StoriesShareModal({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            calories: totals.calories,
-            goalCalories: goals.calories,
-            protein: totals.protein,
-            weightKg,
+            calories: Math.max(0, Number(totals.calories) || 0),
+            targetCalories: Math.max(1, Number(goals.calories) || 2100),
+            protein: Math.max(0, Number(totals.protein) || 0),
+            targetProtein: Math.max(1, Number(goals.proteinGrams) || 150),
+            carbs: Math.max(0, Number(totals.carbs) || 0),
+            fat: Math.max(0, Number(totals.fat) || 0),
+            ...(weightKg && weightKg > 0 ? { weightKg } : {}),
+            ...(bodyFatPercent && bodyFatPercent > 0 ? { bodyFatPercent } : {}),
           }),
         });
         if (res.ok) {
@@ -287,7 +293,18 @@ export default function StoriesShareModal({
     return () => {
       active = false;
     };
-  }, [open, goals.calories, renderCanvas, totals.calories, totals.protein, weightKg]);
+  }, [
+    open,
+    bodyFatPercent,
+    goals.calories,
+    goals.proteinGrams,
+    renderCanvas,
+    totals.calories,
+    totals.carbs,
+    totals.fat,
+    totals.protein,
+    weightKg,
+  ]);
 
   if (!open) return null;
 

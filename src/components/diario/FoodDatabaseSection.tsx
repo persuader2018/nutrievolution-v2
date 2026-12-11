@@ -30,8 +30,7 @@ import {
   normalizeSearchText,
 } from "@/data/spanish-foods";
 import { calculateMacrosForGrams } from "@/lib/metabolic";
-import { extractAiItemsFromResponse } from "@/components/diario/naturalLanguageHelper";
-import { getSupabaseAccessToken } from "@/lib/cloudSync";
+import { analyzeNaturalLanguageMeal } from "@/components/diario/naturalLanguageHelper";
 
 type DisplayFoodItem = FoodItem & { imageUrl?: string };
 
@@ -338,7 +337,6 @@ export default function FoodDatabaseSection({
   recentFoods,
   savedRecipes,
   selectedMealType,
-  canUseAi = true,
   onChangeMealType,
   onAddFood,
   onAddAiItems,
@@ -559,61 +557,24 @@ export default function FoodDatabaseSection({
       nlInputRef.current?.focus();
       return;
     }
-    if (!canUseAi) {
-      setNlFeedback({
-        tone: "error",
-        text: "Has alcanzado los 5 análisis gratis este mes. Activa PRO en Cuenta.",
-      });
-      return;
-    }
 
     setNlLoading(true);
     setNlFeedback(null);
     try {
-      const token = await getSupabaseAccessToken();
-      if (!token) {
+      const result = await analyzeNaturalLanguageMeal(text, selectedMealType);
+      if (!result.ok || result.items.length === 0) {
         setNlFeedback({
           tone: "error",
-          text: "Inicia sesión (cuenta gratis en 10 segundos en Cuenta) para usar tus 5 análisis IA gratis al mes.",
+          text: result.error || "No pudimos analizar esa comida ahora.",
         });
         return;
       }
 
-      const res = await fetch("/api/ai/analyze-dish", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          mode: "natural_language",
-          text,
-          mealType: selectedMealType,
-        }),
-      });
-      const raw = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setNlFeedback({
-          tone: "error",
-          text: raw.error || "No pudimos analizar esa comida ahora.",
-        });
-        return;
-      }
-
-      const { items, totalCalories } = extractAiItemsFromResponse(raw, text);
-      if (items.length === 0) {
-        setNlFeedback({
-          tone: "error",
-          text: "No se detectaron alimentos concretos. Prueba indicando cantidades.",
-        });
-        return;
-      }
-
-      onAddAiItems?.(items, selectedMealType);
+      onAddAiItems?.(result.items, selectedMealType);
       setNlText("");
       setNlFeedback({
         tone: "success",
-        text: `¡Añadido! ${items.length} ${items.length === 1 ? "alimento" : "alimentos"} (+${totalCalories} kcal).`,
+        text: `¡Añadido! ${result.items.length} ${result.items.length === 1 ? "alimento" : "alimentos"} (+${result.totalCalories} kcal).`,
       });
     } catch {
       setNlFeedback({

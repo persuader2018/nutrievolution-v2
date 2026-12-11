@@ -19,8 +19,47 @@ export async function GET(req: NextRequest) {
 
   const admin = getSupabaseAdminClient();
 
-  // 1. Cuando Stripe está configurado y tenemos email, el estado real en Stripe (en el modo activo: Test o Live) es la fuente de verdad.
-  // Esto evita que un pago Live antiguo contamine el Modo Prueba (o viceversa) y refleja cancelaciones al instante.
+  // 0. Comprobar si en Supabase tiene PRO concedido manualmente o por Google Play (no sobrescribir con Stripe)
+  let supabaseSubRow: {
+    plan?: string | null;
+    status?: string | null;
+    provider?: string | null;
+    provider_customer_id?: string | null;
+  } | null = null;
+
+  if (admin && userId) {
+    try {
+      const { data: subRow } = await admin
+        .from("subscriptions")
+        .select("plan, status, provider, provider_customer_id")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (subRow) {
+        supabaseSubRow = subRow;
+        const isActiveInDb =
+          subRow.plan !== "free" &&
+          (subRow.status === "active" || subRow.status === "trialing");
+
+        if (
+          isActiveInDb &&
+          (subRow.provider === "manual" || subRow.provider === "google_play")
+        ) {
+          return NextResponse.json({
+            active: true,
+            tier: "pro",
+            status: subRow.status,
+            customerId: subRow.provider_customer_id || undefined,
+            testMode: false,
+          });
+        }
+      }
+    } catch {
+      // Continuar con comprobación Stripe
+    }
+  }
+
+  // 1. Cuando Stripe está configurado y tenemos email, el estado real en Stripe (en el modo activo: Test o Live) manda para suscripciones Stripe.
   if (secretKey && email) {
     try {
       const stripe = new Stripe(secretKey);
@@ -76,8 +115,8 @@ export async function GET(req: NextRequest) {
         }
       }
 
-      // No tiene suscripción activa en el modo actual de Stripe -> sincronizar a free en Supabase si procede
-      if (admin && userId) {
+      // Solo revertir a free en Supabase si la fila existente era de provider "stripe"
+      if (admin && userId && supabaseSubRow?.provider === "stripe") {
         try {
           await admin
             .from("subscriptions")
@@ -103,31 +142,19 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // 2. Respaldo en Supabase si Stripe no está configurado o no llegó email
-  if (admin && userId) {
-    try {
-      const { data: subRow } = await admin
-        .from("subscriptions")
-        .select("plan, status, provider_customer_id")
-        .eq("user_id", userId)
-        .maybeSingle();
-
-      if (
-        subRow &&
-        (subRow.status === "active" || subRow.status === "trialing") &&
-        subRow.plan !== "free"
-      ) {
-        return NextResponse.json({
-          active: true,
-          tier: "pro",
-          status: subRow.status,
-          customerId: subRow.provider_customer_id || undefined,
-          testMode: isTestKey,
-        });
-      }
-    } catch {
-      // Silencioso
-    }
+  // 2. Respaldo en Supabase si Stripe no está configurado, falló o no llegó email
+  if (
+    supabaseSubRow &&
+    (supabaseSubRow.status === "active" || supabaseSubRow.status === "trialing") &&
+    supabaseSubRow.plan !== "free"
+  ) {
+    return NextResponse.json({
+      active: true,
+      tier: "pro",
+      status: supabaseSubRow.status,
+      customerId: supabaseSubRow.provider_customer_id || undefined,
+      testMode: isTestKey,
+    });
   }
 
   return NextResponse.json({

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import FoodDatabaseSection from "@/components/diario/FoodDatabaseSection";
@@ -57,17 +57,13 @@ function AlimentosContent() {
     logRecipeToDay,
   } = store;
 
-  const [selectedMealType, setSelectedMealType] = useState<MealType>("lunch");
+  const [selectedMealType, setSelectedMealType] = useState<MealType>(() => {
+    const param = searchParams.get("meal")?.toLowerCase().trim();
+    return param && QUERY_TO_MEAL[param] ? QUERY_TO_MEAL[param] : "lunch";
+  });
   const [scannerOpen, setScannerOpen] = useState(false);
   const [customFoodOpen, setCustomFoodOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-
-  useEffect(() => {
-    const param = searchParams.get("meal")?.toLowerCase().trim();
-    if (param && QUERY_TO_MEAL[param]) {
-      setSelectedMealType(QUERY_TO_MEAL[param]);
-    }
-  }, [searchParams]);
 
   const showToast = (msg: string) => {
     setToast(msg);

@@ -37,17 +37,73 @@ export interface CloudDailyBackupItem {
 const PROGRESS_PHOTOS_BUCKET = "progress-photos";
 
 /**
- * Obtiene el JWT access_token de la sesión actual de Supabase (o null si no hay sesión).
+ * Obtiene un JWT `access_token` fresco de la sesión actual de Supabase (o null si no hay sesión).
+ * Si el token está caducado o a menos de 90s de caducar (o `forceRefresh: true`),
+ * refresca automáticamente la sesión con `supabase.auth.refreshSession()`.
  */
-export async function getSupabaseAccessToken(): Promise<string | null> {
+export async function getSupabaseAccessToken(options?: {
+  forceRefresh?: boolean;
+}): Promise<string | null> {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) return null;
   try {
     const { data } = await supabase.auth.getSession();
-    return data.session?.access_token ?? null;
+    const session = data.session;
+
+    const nowMs = Date.now();
+    const expiresAtMs =
+      typeof session?.expires_at === "number" ? session.expires_at * 1000 : 0;
+    const isExpiringSoon =
+      !session?.access_token || !expiresAtMs || expiresAtMs <= nowMs + 90_000;
+
+    if (options?.forceRefresh || isExpiringSoon) {
+      const { data: refreshed, error } = await supabase.auth.refreshSession();
+      if (!error && refreshed.session?.access_token) {
+        return refreshed.session.access_token;
+      }
+    }
+
+    return session?.access_token ?? null;
   } catch {
     return null;
   }
+}
+
+/**
+ * Envuelve `fetch` adjuntando `Authorization: Bearer <token>` fresco.
+ * Si el servidor responde `401`, refresca la sesión de Supabase y reintenta 1 vez automáticamente.
+ */
+export async function fetchWithAuth(
+  input: RequestInfo | URL,
+  init: RequestInit = {}
+): Promise<Response> {
+  const buildHeaders = (token: string | null): Headers => {
+    const headers = new Headers(init.headers);
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+    return headers;
+  };
+
+  const token = await getSupabaseAccessToken();
+  const firstRes = await fetch(input, {
+    ...init,
+    headers: buildHeaders(token),
+  });
+
+  if (firstRes.status !== 401) {
+    return firstRes;
+  }
+
+  const freshToken = await getSupabaseAccessToken({ forceRefresh: true });
+  if (!freshToken || freshToken === token) {
+    return firstRes;
+  }
+
+  return fetch(input, {
+    ...init,
+    headers: buildHeaders(freshToken),
+  });
 }
 
 function dataUrlToBlob(dataUrl: string): Blob | null {

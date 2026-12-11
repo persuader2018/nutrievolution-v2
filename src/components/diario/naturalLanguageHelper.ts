@@ -3,7 +3,7 @@ import type {
   AiDetectedItem,
   MealType,
 } from "@/types/nutrition";
-import { getSupabaseAccessToken } from "@/lib/cloudSync";
+import { fetchWithAuth } from "@/lib/cloudSync";
 
 export interface ParsedNaturalLanguageItem {
   name: string;
@@ -137,12 +137,10 @@ export async function analyzeNaturalLanguageMeal(
   }
 
   try {
-    const token = await getSupabaseAccessToken();
-    const res = await fetch("/api/ai/analyze-dish", {
+    const res = await fetchWithAuth("/api/ai/analyze-dish", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({
         mode: "natural_language",

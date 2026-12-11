@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import type { PeriodAnalytics } from "./evolutionUtils";
 import { useNutritionStore } from "@/lib/store";
-import { getSupabaseAccessToken } from "@/lib/cloudSync";
+import { fetchWithAuth } from "@/lib/cloudSync";
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
 
 interface WeeklyCoachResponse {
@@ -30,10 +30,13 @@ interface WeeklyCoachCardProps {
 
 export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
   const {
+    hydrated,
+    authHydrated,
     goals,
     profile,
     streak,
     cloudUserEmail,
+    cloudUserId,
     subscription,
     remainingAiAnalyses,
     refreshAiQuota,
@@ -43,18 +46,20 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [coachData, setCoachData] = useState<WeeklyCoachResponse | null>(null);
 
+  const authReady = hydrated && authHydrated;
+  const isLoggedIn = Boolean(cloudUserEmail || cloudUserId);
   const isProActive =
-    Boolean(cloudUserEmail) &&
+    isLoggedIn &&
     subscription.tier === "pro" &&
     (subscription.status === "active" || subscription.status === "trialing");
 
-  const hasFreeQuota = Boolean(cloudUserEmail) && remainingAiAnalyses > 0;
+  const hasFreeQuota = isLoggedIn && remainingAiAnalyses > 0;
   const canRunCoach = isProActive || hasFreeQuota;
 
   async function handleGenerateCoach() {
     setErrorMsg(null);
 
-    if (!cloudUserEmail) {
+    if (authReady && !isLoggedIn) {
       setErrorMsg(
         "Inicia sesión gratis en 10 segundos para usar tus 5 análisis IA gratis al mes."
       );
@@ -96,17 +101,9 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
           ? weightPoints[weightPoints.length - 1].weightKg
           : undefined;
 
-      const token = await getSupabaseAccessToken();
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
-      }
-
-      const res = await fetch("/api/ai/weekly-coach", {
+      const res = await fetchWithAuth("/api/ai/weekly-coach", {
         method: "POST",
-        headers,
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           daysLogged: Math.max(0, Math.min(31, analytics.loggedDaysCount)),
           avgCalories: Math.max(0, analytics.avgCalories),
@@ -217,7 +214,12 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
           </div>
         </div>
 
-        {!cloudUserEmail ? (
+        {!authReady ? (
+          <div className="min-h-[48px] px-5 py-3 rounded-xl bg-white/10 text-white/85 text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0">
+            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            <span>Comprobando sesión...</span>
+          </div>
+        ) : !isLoggedIn ? (
           <Link
             href="/cuenta"
             className="min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm shadow-lg hover:brightness-105 transition-all inline-flex items-center justify-center gap-2 shrink-0"
@@ -257,13 +259,13 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
         )}
       </div>
 
-      {!cloudUserEmail ? (
+      {authReady && !isLoggedIn ? (
         <p className="relative text-xs sm:text-sm text-[#D5EAE0] glass-dark rounded-2xl px-4 py-3">
           Inicia sesión gratis en 10 segundos para usar tus{" "}
           <strong className="text-white">5 análisis IA gratis al mes</strong>{" "}
           (compartidos entre Platos, Coach semanal y Análisis físico).
         </p>
-      ) : !isProActive && remainingAiAnalyses === 0 ? (
+      ) : authReady && !isProActive && remainingAiAnalyses === 0 ? (
         <p className="relative text-xs sm:text-sm text-[#FEF3C7] glass-dark rounded-2xl px-4 py-3">
           Has gastado tus 5 análisis IA gratis este mes. Pasa a{" "}
           <strong className="text-[#FDE68A]">

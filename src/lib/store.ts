@@ -40,7 +40,7 @@ import {
   type HealthConnectBodyMetric,
 } from "@/lib/healthConnect";
 import {
-  getSupabaseAccessToken,
+  fetchWithAuth,
   listCloudDailyBackups,
   loadCloudBackup,
   saveCloudBackup,
@@ -574,6 +574,7 @@ function computeStreakStats(dailyLogs: Record<string, DailyLog>): StreakStats {
 
 export interface NutritionStoreContextValue {
   hydrated: boolean;
+  authHydrated: boolean;
   isCloudConnected: boolean;
   cloudUserEmail: string | null;
   cloudUserId: string | null;
@@ -705,6 +706,9 @@ export function NutritionProvider({
   children: React.ReactNode;
 }) {
   const [hydrated, setHydrated] = useState(false);
+  const [authHydrated, setAuthHydrated] = useState(
+    () => !isSupabaseConfigured()
+  );
   const [cloudUserEmail, setCloudUserEmail] = useState<string | null>(null);
   const [cloudUserId, setCloudUserId] = useState<string | null>(null);
   const [healthConnectConnected, setHealthConnectConnected] = useState(false);
@@ -823,9 +827,23 @@ export function NutritionProvider({
     if (supabase) {
       supabase.auth
         .getSession()
-        .then(({ data }) => {
+        .then(async ({ data }) => {
           if (!active) return;
-          const user = data.session?.user;
+          let session = data.session;
+          // Si el token guardado está caducado o a punto de caducar, refrescarlo proactivamente
+          if (
+            session?.expires_at &&
+            session.expires_at * 1000 <= Date.now() + 90_000
+          ) {
+            try {
+              const { data: refreshed } = await supabase.auth.refreshSession();
+              if (refreshed.session) session = refreshed.session;
+            } catch {
+              // Mantener sesión actual si no hay red
+            }
+          }
+          if (!active) return;
+          const user = session?.user;
           if (user) {
             setCloudUserEmail(user.email ?? null);
             setCloudUserId(user.id ?? null);
@@ -837,8 +855,11 @@ export function NutritionProvider({
             setSubscription(DEFAULT_FREE_PLAN);
             clearCachedSubscriptionFromStorage();
           }
+          setAuthHydrated(true);
         })
-        .catch(() => {});
+        .catch(() => {
+          if (active) setAuthHydrated(true);
+        });
 
       const {
         data: { subscription: authSub },
@@ -854,8 +875,13 @@ export function NutritionProvider({
           setCloudUserEmail(user.email ?? null);
           setCloudUserId(user.id ?? null);
           const cached = readCachedSubscriptionForUser(user.id, user.email);
-          setSubscription(cached ?? DEFAULT_FREE_PLAN);
+          setSubscription((prev) => {
+            // Conservar PRO activo si ya pertenecía a este mismo usuario
+            if (prev.tier === "pro" && cached?.tier === "pro") return prev;
+            return cached ?? DEFAULT_FREE_PLAN;
+          });
         }
+        setAuthHydrated(true);
       });
 
       return () => {
@@ -1574,12 +1600,9 @@ export function NutritionProvider({
     (subscription.status === "active" || subscription.status === "trialing");
 
   const refreshAiQuota = useCallback(async () => {
-    const token = await getSupabaseAccessToken();
-    if (!token) return null;
     try {
-      const res = await fetch("/api/ai/quota", {
+      const res = await fetchWithAuth("/api/ai/quota", {
         method: "GET",
-        headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",
       });
       if (!res.ok) return null;
@@ -1593,6 +1616,13 @@ export function NutritionProvider({
       const monthKey = data.month || getCurrentMonthKey();
       const used = Math.max(0, Number(data.used ?? 0));
       setAiUsage({ monthKey, count: used });
+      if (data.isPro && (cloudUserId || cloudUserEmail)) {
+        activateProSubscription({
+          status: "active",
+          email: cloudUserEmail ?? undefined,
+          userId: cloudUserId ?? undefined,
+        });
+      }
       return {
         used,
         limit: data.limit ?? null,
@@ -1602,7 +1632,7 @@ export function NutritionProvider({
     } catch {
       return null;
     }
-  }, []);
+  }, [cloudUserId, cloudUserEmail, activateProSubscription]);
 
   const syncNowToCloud = useCallback(async () => {
     if (!cloudUserId) {
@@ -1952,6 +1982,7 @@ export function NutritionProvider({
   const value: NutritionStoreContextValue = useMemo(
     () => ({
       hydrated,
+      authHydrated,
       isCloudConnected: isSupabaseConfigured() && Boolean(cloudUserEmail),
       cloudUserEmail,
       cloudUserId,
@@ -2014,6 +2045,7 @@ export function NutritionProvider({
     }),
     [
       hydrated,
+      authHydrated,
       cloudUserEmail,
       cloudUserId,
       selectedDate,
