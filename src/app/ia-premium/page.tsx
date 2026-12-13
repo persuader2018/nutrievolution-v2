@@ -4,10 +4,7 @@ import React, { useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
-  Calendar,
   Camera,
-  ChevronLeft,
-  ChevronRight,
   Crown,
   FileText,
   Image as ImageIcon,
@@ -31,7 +28,7 @@ import {
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
 import { fetchWithAuth } from "@/lib/cloudSync";
 import { useIsNativeAndroidApp } from "@/lib/platform";
-import { formatDateKey, useNutritionStore } from "@/lib/store";
+import { useNutritionStore } from "@/lib/store";
 import type { AiAnalysisResult, MealType } from "@/types/nutrition";
 
 const MEAL_OPTIONS: Array<{ value: MealType; label: string }> = [
@@ -66,25 +63,6 @@ const QUICK_TEXT_EXAMPLES = [
     mealType: "snack" as MealType,
   },
 ];
-
-function shiftDateKey(dateKey: string, deltaDays: number): string {
-  const [y, m, d] = dateKey.split("-").map(Number);
-  const dt = new Date(y, (m || 1) - 1, d || 1);
-  dt.setDate(dt.getDate() + deltaDays);
-  return formatDateKey(dt);
-}
-
-function formatReadableDate(dateKey: string): string {
-  const today = formatDateKey(new Date());
-  const [y, m, d] = dateKey.split("-").map(Number);
-  const dt = new Date(y, (m || 1) - 1, d || 1);
-  const formatted = new Intl.DateTimeFormat("es-ES", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(dt);
-  return dateKey === today ? `Hoy, ${formatted}` : formatted;
-}
 
 function normalizeApiResult(raw: unknown): AiAnalysisResult {
   const root =
@@ -178,8 +156,6 @@ export default function IaPremiumPage() {
   const {
     hydrated,
     authHydrated,
-    selectedDate,
-    setSelectedDate,
     cloudUserEmail,
     cloudUserId,
     subscription,
@@ -368,33 +344,8 @@ export default function IaPremiumPage() {
     }
   }
 
-  const headerActions = (
-    <div className="flex items-center gap-1 bg-surface-lowest border border-outline-variant rounded-full px-1.5 py-1 shadow-botanical">
-      <button
-        type="button"
-        aria-label="Día anterior"
-        onClick={() => setSelectedDate(shiftDateKey(selectedDate, -1))}
-        className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-low transition-colors cursor-pointer shrink-0"
-      >
-        <ChevronLeft className="w-4 h-4" />
-      </button>
-      <Calendar className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-      <span className="text-xs font-semibold text-on-surface px-1 tabular-nums whitespace-nowrap">
-        {formatReadableDate(selectedDate)}
-      </span>
-      <button
-        type="button"
-        aria-label="Día siguiente"
-        onClick={() => setSelectedDate(shiftDateKey(selectedDate, 1))}
-        className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-low transition-colors cursor-pointer shrink-0"
-      >
-        <ChevronRight className="w-4 h-4" />
-      </button>
-    </div>
-  );
-
   return (
-    <AppShell activeTab="ia-premium" headerActions={headerActions}>
+    <AppShell activeTab="ia-premium">
       <div
         className={`max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 flex flex-col ${
           isNativeApp

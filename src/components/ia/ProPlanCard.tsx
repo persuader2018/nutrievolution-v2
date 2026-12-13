@@ -243,8 +243,8 @@ export default function ProPlanCard() {
       />
 
       {/* Cabecera del plan */}
-      <div className="relative flex items-start justify-between gap-3">
-        <div>
+      <div className="relative flex flex-wrap items-start justify-between gap-2.5">
+        <div className="min-w-0">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F59E0B]/25 border border-[#F59E0B]/40 text-[#FDE68A] text-xs font-bold uppercase tracking-wider">
             <Crown className="w-3.5 h-3.5" aria-hidden="true" />
             {isProActive
@@ -262,9 +262,9 @@ export default function ProPlanCard() {
         </div>
 
         {isProActive && (
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold shrink-0 shadow-xs">
-            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            Nutrievolution PRO Activo
+          <span className="inline-flex max-w-full items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold shadow-xs">
+            <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>PRO Activo</span>
           </span>
         )}
       </div>
