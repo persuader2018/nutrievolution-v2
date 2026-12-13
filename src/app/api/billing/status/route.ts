@@ -19,37 +19,101 @@ export async function GET(req: NextRequest) {
 
   const admin = getSupabaseAdminClient();
 
-  // 0. Comprobar si en Supabase tiene PRO concedido manualmente o por Google Play (no sobrescribir con Stripe)
+  let trialUsed = false;
+  let trialEndsAt: string | undefined;
+
+  // 0. Comprobar si en Supabase tiene PRO concedido manualmente (incl. prueba 90 días) o por Google Play
   let supabaseSubRow: {
     plan?: string | null;
     status?: string | null;
     provider?: string | null;
     provider_customer_id?: string | null;
+    provider_subscription_id?: string | null;
+    current_period_start?: string | null;
+    current_period_end?: string | null;
+    cancel_at_period_end?: boolean | null;
   } | null = null;
 
   if (admin && userId) {
     try {
-      const { data: subRow } = await admin
-        .from("subscriptions")
-        .select("plan, status, provider, provider_customer_id")
-        .eq("user_id", userId)
-        .maybeSingle();
+      const [{ data: subRow }, { data: adminUserData }] = await Promise.all([
+        admin
+          .from("subscriptions")
+          .select(
+            "plan, status, provider, provider_customer_id, provider_subscription_id, current_period_start, current_period_end, cancel_at_period_end"
+          )
+          .eq("user_id", userId)
+          .maybeSingle(),
+        admin.auth.admin.getUserById(userId),
+      ]);
+
+      const appMeta = (adminUserData?.user?.app_metadata ?? {}) as Record<
+        string,
+        unknown
+      >;
+      if (appMeta.pro_trial_used === true) {
+        trialUsed = true;
+      }
+      if (typeof appMeta.pro_trial_ends_at === "string") {
+        trialEndsAt = appMeta.pro_trial_ends_at;
+      }
 
       if (subRow) {
         supabaseSubRow = subRow;
+        if (
+          subRow.provider_subscription_id === "free_trial_90d" ||
+          subRow.current_period_start !== null
+        ) {
+          trialUsed = true;
+        }
+        if (subRow.current_period_end) {
+          trialEndsAt = subRow.current_period_end;
+        }
+
+        // Comprobar si la prueba gratuita manual de 90 días ha caducado
+        if (
+          subRow.provider === "manual" &&
+          subRow.status === "trialing" &&
+          subRow.current_period_end
+        ) {
+          const endMs = new Date(subRow.current_period_end).getTime();
+          if (Number.isFinite(endMs) && endMs <= Date.now()) {
+            await admin
+              .from("subscriptions")
+              .update({
+                plan: "free",
+                status: "inactive",
+                cancel_at_period_end: false,
+              })
+              .eq("user_id", userId);
+            supabaseSubRow = {
+              ...subRow,
+              plan: "free",
+              status: "inactive",
+              cancel_at_period_end: false,
+            };
+          }
+        }
+
         const isActiveInDb =
-          subRow.plan !== "free" &&
-          (subRow.status === "active" || subRow.status === "trialing");
+          supabaseSubRow.plan !== "free" &&
+          (supabaseSubRow.status === "active" ||
+            supabaseSubRow.status === "trialing");
 
         if (
           isActiveInDb &&
-          (subRow.provider === "manual" || subRow.provider === "google_play")
+          (supabaseSubRow.provider === "manual" ||
+            supabaseSubRow.provider === "google_play")
         ) {
           return NextResponse.json({
             active: true,
             tier: "pro",
-            status: subRow.status,
-            customerId: subRow.provider_customer_id || undefined,
+            status: supabaseSubRow.status,
+            provider: supabaseSubRow.provider,
+            trialUsed,
+            trialEndsAt,
+            cancelAtPeriodEnd: Boolean(supabaseSubRow.cancel_at_period_end),
+            customerId: supabaseSubRow.provider_customer_id || undefined,
             testMode: false,
           });
         }
@@ -109,6 +173,9 @@ export async function GET(req: NextRequest) {
             active: true,
             tier: "pro",
             status: mappedStatus,
+            provider: "stripe",
+            trialUsed: true,
+            cancelAtPeriodEnd: Boolean(matchedSub.cancel_at_period_end),
             customerId: customer.id,
             testMode: !matchedSub.livemode,
           });
@@ -135,6 +202,8 @@ export async function GET(req: NextRequest) {
         active: false,
         tier: "free",
         status: "inactive",
+        trialUsed,
+        trialEndsAt,
         testMode: isTestKey,
       });
     } catch {
@@ -152,6 +221,10 @@ export async function GET(req: NextRequest) {
       active: true,
       tier: "pro",
       status: supabaseSubRow.status,
+      provider: supabaseSubRow.provider || "manual",
+      trialUsed,
+      trialEndsAt,
+      cancelAtPeriodEnd: Boolean(supabaseSubRow.cancel_at_period_end),
       customerId: supabaseSubRow.provider_customer_id || undefined,
       testMode: isTestKey,
     });
@@ -161,6 +234,8 @@ export async function GET(req: NextRequest) {
     active: false,
     tier: "free",
     status: "inactive",
+    trialUsed,
+    trialEndsAt,
     testMode: isTestKey,
   });
 }

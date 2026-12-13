@@ -65,17 +65,43 @@ async function checkIsUserPro(
     plan?: string | null;
     status?: string | null;
     provider?: string | null;
+    current_period_end?: string | null;
   } | null = null;
 
   if (dbReader) {
     try {
       const { data: sub } = await dbReader
         .from("subscriptions")
-        .select("plan, status, provider")
+        .select("plan, status, provider, current_period_end")
         .eq("user_id", userId)
         .maybeSingle();
       if (sub) {
         supabaseProRow = sub;
+        // Si es prueba gratuita manual y ya caducó, revertir a free en BD
+        if (
+          sub.provider === "manual" &&
+          sub.status === "trialing" &&
+          sub.current_period_end
+        ) {
+          const endMs = new Date(sub.current_period_end).getTime();
+          if (Number.isFinite(endMs) && endMs <= Date.now()) {
+            if (admin) {
+              await admin
+                .from("subscriptions")
+                .update({
+                  plan: "free",
+                  status: "inactive",
+                  cancel_at_period_end: false,
+                })
+                .eq("user_id", userId);
+            }
+            supabaseProRow = {
+              ...sub,
+              plan: "free",
+              status: "inactive",
+            };
+          }
+        }
       }
     } catch {
       // Silencioso
@@ -235,7 +261,7 @@ export async function checkServerAiQuota(
       status: 403,
       code: "QUOTA_EXCEEDED",
       error:
-        "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (0,99 €/mes los 3 primeros meses) para análisis ilimitados.",
+        "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (3 meses gratis sin tarjeta; luego 2,99 €/mes) para análisis ilimitados.",
       used,
       limit: FREE_MONTHLY_AI_LIMIT,
       remaining: 0,

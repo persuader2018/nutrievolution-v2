@@ -68,7 +68,7 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
 
     if (!canRunCoach) {
       setErrorMsg(
-        "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (0,99 €/mes los 3 primeros meses) para análisis ilimitados."
+        "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (3 meses gratis a 0 € sin tarjeta; luego 2,99 €/mes) para análisis ilimitados."
       );
       return;
     }
@@ -233,7 +233,7 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
             className="min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm shadow-lg hover:brightness-105 transition-all inline-flex items-center justify-center gap-2 shrink-0"
           >
             <Sparkles className="w-4 h-4" aria-hidden="true" />
-            <span>Activar PRO · 0,99 €/mes</span>
+            <span>Activar 3 meses PRO gratis</span>
           </Link>
         ) : (
           <button
@@ -269,7 +269,7 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
         <p className="relative text-xs sm:text-sm text-[#FEF3C7] glass-dark rounded-2xl px-4 py-3">
           Has gastado tus 5 análisis IA gratis este mes. Pasa a{" "}
           <strong className="text-[#FDE68A]">
-            Nutrievolution PRO (0,99 €/mes los 3 primeros meses)
+            Nutrievolution PRO (3 meses gratis a 0 € sin tarjeta)
           </strong>{" "}
           para análisis ilimitados y cancelación gratuita en cualquier momento.
         </p>

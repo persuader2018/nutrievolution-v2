@@ -1,3 +1,6 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -7,9 +10,16 @@ import {
   Check,
   Droplets,
   TrendingUp,
+  UserCircle2,
+  UserPlus,
+  Crown,
+  Flame,
 } from "lucide-react";
 import { LEGAL_CONFIG } from "@/config/legal";
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
+import { useIsNativeAndroidApp } from "@/lib/platform";
+import { formatDateKey, useNutritionStore } from "@/lib/store";
+import { sumMealEntries } from "@/lib/metabolic";
 
 const MEAL_SHOWCASE = [
   {
@@ -43,6 +53,48 @@ const MEAL_SHOWCASE = [
 ];
 
 export default function HomePage() {
+  const isNativeApp = useIsNativeAndroidApp();
+  const {
+    hydrated,
+    cloudUserEmail,
+    cloudUserId,
+    profile,
+    goals,
+    subscription,
+    streak,
+    getDailyLog,
+  } = useNutritionStore();
+
+  const todayKey = formatDateKey(new Date());
+  const todayLog = getDailyLog(todayKey);
+  const todayTotals = useMemo(
+    () => sumMealEntries(todayLog.meals),
+    [todayLog.meals]
+  );
+
+  const realKcalPct = Math.min(
+    100,
+    Math.round((todayTotals.calories / Math.max(1, goals.calories)) * 100)
+  );
+  const realRingOffset = Math.round(
+    264 * (1 - Math.min(1, todayTotals.calories / Math.max(1, goals.calories)))
+  );
+
+  const isLoggedIn = Boolean(cloudUserEmail || cloudUserId);
+  const isProActive =
+    isLoggedIn &&
+    subscription.tier === "pro" &&
+    (subscription.status === "active" || subscription.status === "trialing");
+
+  const [nowMs] = useState(() => Date.now());
+
+  const trialDaysLeft = useMemo(() => {
+    if (!subscription.trialEndsAt) return null;
+    const diff = new Date(subscription.trialEndsAt).getTime() - nowMs;
+    if (!Number.isFinite(diff) || diff <= 0) return 0;
+    return Math.ceil(diff / 86400000);
+  }, [subscription.trialEndsAt, nowMs]);
+
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--on-background)]">
       {/* HERO A PANTALLA COMPLETA CON FOTO EDITORIAL */}
@@ -113,13 +165,15 @@ export default function HomePage() {
             </Link>
           </nav>
 
-          <Link
-            href="/diario"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[14px] font-semibold text-[#003825] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E6F4EC] active:scale-[0.98]"
-          >
-            <span>Abrir diario</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+          {!isNativeApp && (
+            <Link
+              href="/diario"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[14px] font-semibold text-[#003825] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E6F4EC] active:scale-[0.98]"
+            >
+              <span>Abrir diario</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          )}
         </header>
 
         {/* Contenido Hero */}
@@ -193,14 +247,16 @@ export default function HomePage() {
                       style={
                         {
                           "--ring-circumference": "264",
-                          "--ring-offset": "58",
+                          "--ring-offset": String(
+                            isNativeApp && hydrated ? realRingOffset : 58
+                          ),
                         } as React.CSSProperties
                       }
                       className="animate-ring-draw"
                     />
                   </svg>
                   <span className="absolute font-display text-[17px] font-bold text-[#005036] tabular-nums">
-                    78%
+                    {isNativeApp && hydrated ? `${realKcalPct}%` : "78%"}
                   </span>
                 </div>
 
@@ -208,47 +264,140 @@ export default function HomePage() {
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">
                     Resumen del día
                   </p>
-                  <p className="font-display text-[24px] font-bold leading-tight text-[var(--on-surface)] tabular-nums">
-                    1.640{" "}
-                    <span className="text-[13px] font-medium text-[var(--on-surface-variant)]">
-                      / 2.100 kcal
-                    </span>
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2 font-mono text-[11px] font-semibold tabular-nums">
-                    <span className="rounded-full bg-[#0F766E]/12 px-2 py-0.5 text-[#0F766E]">
-                      P 128g
-                    </span>
-                    <span className="rounded-full bg-[#B45309]/12 px-2 py-0.5 text-[#B45309]">
-                      C 162g
-                    </span>
-                    <span className="rounded-full bg-[#914847]/12 px-2 py-0.5 text-[#914847]">
-                      G 54g
-                    </span>
-                  </div>
+                  {isNativeApp && hydrated ? (
+                    <>
+                      <p className="font-display text-[24px] font-bold leading-tight text-[var(--on-surface)] tabular-nums">
+                        {todayTotals.calories}{" "}
+                        <span className="text-[13px] font-medium text-[var(--on-surface-variant)]">
+                          / {goals.calories} kcal
+                        </span>
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2 font-mono text-[11px] font-semibold tabular-nums">
+                        <span className="rounded-full bg-[#0F766E]/12 px-2 py-0.5 text-[#0F766E]">
+                          P {todayTotals.protein}g
+                        </span>
+                        <span className="rounded-full bg-[#B45309]/12 px-2 py-0.5 text-[#B45309]">
+                          C {todayTotals.carbs}g
+                        </span>
+                        <span className="rounded-full bg-[#914847]/12 px-2 py-0.5 text-[#914847]">
+                          G {todayTotals.fat}g
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-display text-[24px] font-bold leading-tight text-[var(--on-surface)] tabular-nums">
+                        1.640{" "}
+                        <span className="text-[13px] font-medium text-[var(--on-surface-variant)]">
+                          / 2.100 kcal
+                        </span>
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2 font-mono text-[11px] font-semibold tabular-nums">
+                        <span className="rounded-full bg-[#0F766E]/12 px-2 py-0.5 text-[#0F766E]">
+                          P 128g
+                        </span>
+                        <span className="rounded-full bg-[#B45309]/12 px-2 py-0.5 text-[#B45309]">
+                          C 162g
+                        </span>
+                        <span className="rounded-full bg-[#914847]/12 px-2 py-0.5 text-[#914847]">
+                          G 54g
+                        </span>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* Tarjeta flotante plato IA */}
-            <div className="glass-dark flex items-center gap-3.5 rounded-[22px] p-4 sm:ml-8">
-              <img
-                src="/images/dish-salmon-bowl.png"
-                alt="Bol de salmón, quinoa y aguacate"
-                className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-1 ring-white/25"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>Detectado en 3 segundos</span>
+            {/* Tarjeta flotante: en app Android muestra estado de cuenta / alta; en web mantiene ejemplo plato IA */}
+            {isNativeApp ? (
+              isLoggedIn ? (
+                <Link
+                  href="/cuenta"
+                  className="glass-dark flex items-center gap-3.5 rounded-[22px] p-4 transition-colors hover:bg-white/15 sm:ml-8"
+                >
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-[#C8E7D4] ring-1 ring-white/25">
+                    <UserCircle2 className="h-6 w-6" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                          isProActive
+                            ? "bg-[#FDE68A] text-[#002D1E]"
+                            : "bg-white/15 text-emerald-100"
+                        }`}
+                      >
+                        {isProActive && <Crown className="h-3 w-3" />}
+                        {isProActive
+                          ? subscription.provider === "manual" &&
+                            trialDaysLeft !== null
+                            ? `PRO · ${trialDaysLeft}d gratis`
+                            : "PRO Activo"
+                          : "Plan Gratis"}
+                      </span>
+                      {streak.currentStreak > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-[#FDE68A] tabular-nums">
+                          <Flame className="h-3 w-3" />
+                          {streak.currentStreak}d
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 truncate font-display text-[17px] font-semibold text-white">
+                      {profile.name && profile.name !== "Invitado"
+                        ? profile.name
+                        : cloudUserEmail}
+                    </p>
+                    <p className="truncate text-[12px] text-emerald-100/85">
+                      {cloudUserEmail} · Toca para abrir Cuenta
+                    </p>
+                  </div>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-emerald-100" />
+                </Link>
+              ) : (
+                <Link
+                  href="/cuenta"
+                  className="glass-dark flex items-center gap-3.5 rounded-[22px] p-4 transition-colors hover:bg-white/15 sm:ml-8"
+                >
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FDE68A] text-[#002D1E] shadow-md">
+                    <UserPlus className="h-6 w-6" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#FDE68A]">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>3 meses PRO gratis sin tarjeta</span>
+                    </div>
+                    <p className="truncate font-display text-[17px] font-semibold text-white">
+                      Crea tu cuenta o inicia sesión
+                    </p>
+                    <p className="text-[12px] text-emerald-100/85">
+                      Guarda tu progreso y activa todas las funciones PRO
+                    </p>
+                  </div>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[#FDE68A]" />
+                </Link>
+              )
+            ) : (
+              <div className="glass-dark flex items-center gap-3.5 rounded-[22px] p-4 sm:ml-8">
+                <img
+                  src="/images/dish-salmon-bowl.png"
+                  alt="Bol de salmón, quinoa y aguacate"
+                  className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-1 ring-white/25"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>Detectado en 3 segundos</span>
+                  </div>
+                  <p className="truncate font-display text-[17px] font-semibold text-white">
+                    Bol de salmón y quinoa
+                  </p>
+                  <p className="font-mono text-[12px] text-emerald-100/85 tabular-nums">
+                    645 kcal · 43g P · 50g C · 29g G
+                  </p>
                 </div>
-                <p className="truncate font-display text-[17px] font-semibold text-white">
-                  Bol de salmón y quinoa
-                </p>
-                <p className="font-mono text-[12px] text-emerald-100/85 tabular-nums">
-                  645 kcal · 43g P · 50g C · 29g G
-                </p>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </section>
@@ -465,10 +614,10 @@ export default function HomePage() {
 
                   <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     <span className="font-display text-[40px] font-bold text-[var(--on-surface)] tabular-nums">
-                      0,99 €
+                      0 €
                     </span>
                     <span className="text-[14px] font-semibold text-[var(--on-surface-variant)]">
-                      / mes los 3 primeros meses
+                      los 3 primeros meses (sin tarjeta)
                     </span>
                   </div>
                   <p className="mt-1 text-[13px] font-semibold text-[var(--primary)]">
@@ -494,7 +643,7 @@ export default function HomePage() {
                   href="/cuenta"
                   className="mt-8 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[var(--primary)] px-5 text-[14px] font-semibold text-white transition-all hover:bg-[var(--primary-container)]"
                 >
-                  <span>Aprovechar oferta de 0,99 €/mes</span>
+                  <span>Activar 3 meses gratis (0 €)</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

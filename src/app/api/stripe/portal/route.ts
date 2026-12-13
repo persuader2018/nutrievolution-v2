@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
     try {
       const session = await stripe.billingPortal.sessions.create({
         customer: resolvedCustomerId,
-        return_url: `${appUrl}/cuenta`,
+        return_url: `${appUrl}/cuenta?portal=returned`,
       });
       return NextResponse.json({ url: session.url });
     } catch (portalErr) {
@@ -126,7 +126,7 @@ export async function POST(req: NextRequest) {
         const session = await stripe.billingPortal.sessions.create({
           customer: resolvedCustomerId,
           configuration: config.id,
-          return_url: `${appUrl}/cuenta`,
+          return_url: `${appUrl}/cuenta?portal=returned`,
         });
         return NextResponse.json({ url: session.url });
       }

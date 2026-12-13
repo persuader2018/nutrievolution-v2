@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -14,6 +14,7 @@ import {
   Flame,
 } from "lucide-react";
 import { useNutritionStore } from "@/lib/store";
+import { useIsNativeAndroidApp } from "@/lib/platform";
 
 export type AppShellTab =
   | "diario"
@@ -165,20 +166,7 @@ export function AppShell({
   const { isCloudConnected, cloudUserEmail, subscription, streak } =
     useNutritionStore();
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const isNativeCapacitor = Boolean(
-      (
-        window as unknown as {
-          Capacitor?: { isNativePlatform?: () => boolean };
-        }
-      ).Capacitor?.isNativePlatform?.()
-    );
-    const isAndroidWebView = navigator.userAgent.includes("wv");
-    if (isNativeCapacitor || isAndroidWebView) {
-      document.documentElement.classList.add("is-native-app");
-    }
-  }, []);
+  const isNativeApp = useIsNativeAndroidApp();
 
   const resolvedTitle = pageTitle ?? DEFAULT_TITLES[activeTab].title;
   const resolvedShortTitle = pageTitle ?? DEFAULT_TITLES[activeTab].shortTitle;
@@ -369,7 +357,11 @@ export function AppShell({
         </header>
 
         {/* Contenido principal */}
-        <main className="mx-auto w-full max-w-[1220px] flex-1 px-3.5 pb-28 pt-4 sm:px-6 sm:pt-5 lg:px-8 lg:pb-12 lg:pt-7">
+        <main
+          className={`mx-auto w-full max-w-[1220px] flex-1 px-3.5 pb-28 sm:px-6 sm:pt-5 lg:px-8 lg:pb-12 lg:pt-7 ${
+            isNativeApp ? "pt-2.5" : "pt-4"
+          }`}
+        >
           {children}
         </main>
       </div>

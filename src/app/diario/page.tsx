@@ -24,6 +24,7 @@ import {
   TrendingUp,
   CheckCircle2,
   AlertCircle,
+  X,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import GoalsEditorModal from "@/components/diario/GoalsEditorModal";
@@ -31,6 +32,7 @@ import StoriesShareModal from "@/components/diario/StoriesShareModal";
 import PhotoZoomModal from "@/components/diario/PhotoZoomModal";
 import { analyzeNaturalLanguageMeal } from "@/components/diario/naturalLanguageHelper";
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
+import { useIsNativeAndroidApp } from "@/lib/platform";
 import { formatDateKey, useNutritionStore } from "@/lib/store";
 import { sumMealEntries } from "@/lib/metabolic";
 import type { MealEntry, MealType } from "@/types/nutrition";
@@ -127,9 +129,11 @@ export default function DiarioPage() {
     loadSampleData,
   } = useNutritionStore();
 
+  const isNativeApp = useIsNativeAndroidApp();
   const [nlMealType, setNlMealType] = useState<MealType>("lunch");
   const [nlText, setNlText] = useState("");
   const [nlLoading, setNlLoading] = useState(false);
+  const [nlModalOpen, setNlModalOpen] = useState(false);
   const [nlFeedback, setNlFeedback] = useState<{
     tone: "success" | "error";
     text: string;
@@ -304,9 +308,13 @@ export default function DiarioPage() {
         </div>
       )}
 
-      <div className="space-y-8">
+      <div className={isNativeApp ? "space-y-3.5" : "space-y-8"}>
         {/* CABECERA EDITORIAL CON FOTO DE FONDO */}
-        <section className="animate-fade-up relative overflow-hidden rounded-[28px] bg-[#002E1F] text-white shadow-xl">
+        <section
+          className={`animate-fade-up relative overflow-hidden bg-[#002E1F] text-white shadow-xl ${
+            isNativeApp ? "rounded-[22px]" : "rounded-[28px]"
+          }`}
+        >
           <img
             src="/images/bg-botanical-hero.png"
             alt="Fondo botánico mediterráneo"
@@ -315,20 +323,32 @@ export default function DiarioPage() {
           <div className="hero-scrim absolute inset-0" />
           <BotanicalCornerOrnament className="pointer-events-none absolute right-0 top-0 h-44 w-44 text-white/15" />
 
-          <div className="relative z-10 flex flex-col justify-between gap-4 p-5 sm:p-8 lg:flex-row lg:items-end">
-            <div className="space-y-1.5">
+          <div
+            className={`relative z-10 flex flex-col justify-between lg:flex-row lg:items-end ${
+              isNativeApp ? "gap-2.5 p-3.5 sm:p-6" : "gap-4 p-5 sm:p-8"
+            }`}
+          >
+            <div className="space-y-1">
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-200 sm:text-xs">
                 {formatReadableDate(selectedDate)}
               </p>
-              <h2 className="font-display text-[26px] font-semibold leading-tight tracking-tight sm:text-[38px]">
+              <h2
+                className={`font-display font-semibold leading-tight tracking-tight ${
+                  isNativeApp
+                    ? "text-[22px] sm:text-[32px]"
+                    : "text-[26px] sm:text-[38px]"
+                }`}
+              >
                 Tu diario{" "}
                 <span className="italic text-[#C8E7D4]">nutricional</span>
               </h2>
-              <p className="text-[13px] text-emerald-100/95 sm:text-[15px]">
-                {dayLog.meals.length === 0
-                  ? "Empieza añadiendo tu primera comida o carga un día de ejemplo."
-                  : `${dayLog.meals.length} ${dayLog.meals.length === 1 ? "alimento registrado" : "alimentos registrados"} hoy · ${totals.calories} kcal acumuladas.`}
-              </p>
+              {!isNativeApp && (
+                <p className="text-[13px] text-emerald-100/95 sm:text-[15px]">
+                  {dayLog.meals.length === 0
+                    ? "Empieza añadiendo tu primera comida o carga un día de ejemplo."
+                    : `${dayLog.meals.length} ${dayLog.meals.length === 1 ? "alimento registrado" : "alimentos registrados"} hoy · ${totals.calories} kcal acumuladas.`}
+                </p>
+              )}
             </div>
 
             {/* Selector de fecha estilizado + acciones calibradas para 360px */}
@@ -383,17 +403,19 @@ export default function DiarioPage() {
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  loadSampleData();
-                  showToast("Día de ejemplo cargado con comidas y recetas.");
-                }}
-                className="glass-dark inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-white hover:bg-white/20"
-              >
-                <Database className="h-3.5 w-3.5 text-emerald-200" />
-                <span>Ejemplo</span>
-              </button>
+              {!isNativeApp && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    loadSampleData();
+                    showToast("Día de ejemplo cargado con comidas y recetas.");
+                  }}
+                  className="glass-dark inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-white hover:bg-white/20"
+                >
+                  <Database className="h-3.5 w-3.5 text-emerald-200" />
+                  <span>Ejemplo</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -401,20 +423,30 @@ export default function DiarioPage() {
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-3.5 text-[12.5px] font-semibold text-[#003825] shadow-md transition-transform hover:-translate-y-0.5 hover:bg-[#E6F4EC]"
               >
                 <Share2 className="h-3.5 w-3.5" />
-                <span>Stories 9:16</span>
+                <span>{isNativeApp ? "Compartir" : "Stories 9:16"}</span>
               </button>
             </div>
           </div>
         </section>
 
         {/* BLOQUE 1 — RESUMEN DE HOY (PROTAGONISTA) */}
-        <section className="animate-fade-up-delay-1 relative overflow-hidden rounded-[28px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-6 shadow-lg sm:p-7">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <section
+          className={`animate-fade-up-delay-1 relative overflow-hidden border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] shadow-lg ${
+            isNativeApp ? "rounded-[22px] p-3.5 sm:p-6" : "rounded-[28px] p-6 sm:p-7"
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
-                Balance energético
-              </p>
-              <h3 className="font-display text-[26px] font-semibold text-[var(--on-surface)] sm:text-[30px]">
+              {!isNativeApp && (
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
+                  Balance energético
+                </p>
+              )}
+              <h3
+                className={`font-display font-semibold text-[var(--on-surface)] ${
+                  isNativeApp ? "text-[20px] sm:text-[26px]" : "text-[26px] sm:text-[30px]"
+                }`}
+              >
                 Resumen de{" "}
                 <span className="italic text-[var(--primary)]">hoy</span>
               </h3>
@@ -423,20 +455,34 @@ export default function DiarioPage() {
             <button
               type="button"
               onClick={() => setGoalsModalOpen(true)}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-[#005036]/25 bg-[var(--surface-container-low)] px-4 text-sm font-semibold text-[var(--primary)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--primary-soft)]"
+              className={`inline-flex items-center gap-1.5 rounded-full border-2 border-[#005036]/25 bg-[var(--surface-container-low)] font-semibold text-[var(--primary)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] ${
+                isNativeApp ? "min-h-[36px] px-3 text-xs" : "min-h-[44px] px-4 text-sm"
+              }`}
             >
-              <SlidersHorizontal className="h-4 w-4" />
+              <SlidersHorizontal className="h-3.5 w-3.5" />
               <span>Ajustar metas</span>
             </button>
           </div>
 
-          <div className="mt-6 grid grid-cols-1 items-center gap-7 lg:grid-cols-12">
+          <div
+            className={`grid grid-cols-1 items-center lg:grid-cols-12 ${
+              isNativeApp ? "mt-2.5 gap-3" : "mt-6 gap-7"
+            }`}
+          >
             {/* Anillo SVG grande con cifras en Fraunces */}
-            <div className="flex flex-col items-center gap-5 sm:flex-row lg:col-span-5">
-              <div className="relative flex h-40 w-40 shrink-0 items-center justify-center">
+            <div
+              className={`flex items-center lg:col-span-5 ${
+                isNativeApp ? "flex-row gap-3.5" : "flex-col gap-5 sm:flex-row"
+              }`}
+            >
+              <div
+                className={`relative flex shrink-0 items-center justify-center ${
+                  isNativeApp ? "h-24 w-24 sm:h-32 sm:w-32" : "h-40 w-40"
+                }`}
+              >
                 <svg
                   viewBox="0 0 120 120"
-                  className="h-40 w-40 -rotate-90"
+                  className="-rotate-90 h-full w-full"
                   aria-hidden="true"
                 >
                   <circle
@@ -463,21 +509,31 @@ export default function DiarioPage() {
                   />
                 </svg>
                 <div className="absolute text-center">
-                  <p className="font-display text-[32px] font-bold leading-none text-[var(--on-surface)] tabular-nums">
+                  <p
+                    className={`font-display font-bold leading-none text-[var(--on-surface)] tabular-nums ${
+                      isNativeApp ? "text-[22px]" : "text-[32px]"
+                    }`}
+                  >
                     {totals.calories}
                   </p>
-                  <p className="mt-1 text-xs font-semibold text-[var(--on-surface-variant)]">
+                  <p className="mt-0.5 text-[11px] font-semibold text-[var(--on-surface-variant)]">
                     de {goals.calories} kcal
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-2 text-center sm:text-left">
-                <p className="text-xs font-bold uppercase tracking-wider text-[var(--on-surface-variant)]">
+              <div
+                className={`space-y-1 ${
+                  isNativeApp ? "text-left" : "text-center sm:text-left space-y-2"
+                }`}
+              >
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--on-surface-variant)]">
                   Estado calórico
                 </p>
                 <p
-                  className={`inline-flex rounded-full px-3.5 py-1.5 font-mono text-sm font-semibold tabular-nums ${
+                  className={`inline-flex rounded-full font-mono font-semibold tabular-nums ${
+                    isNativeApp ? "px-2.5 py-1 text-xs" : "px-3.5 py-1.5 text-sm"
+                  } ${
                     kcalDiff < 0
                       ? "bg-[var(--tertiary-container)] text-[var(--on-tertiary-container)]"
                       : "bg-[var(--primary-soft)] text-[var(--on-primary-soft)]"
@@ -487,17 +543,26 @@ export default function DiarioPage() {
                     ? `Te quedan ${kcalDiff} kcal`
                     : `Exceso de +${Math.abs(kcalDiff)} kcal`}
                 </p>
-                <p className="text-sm text-[var(--on-surface-variant)]">
+                <p
+                  className={`text-[var(--on-surface-variant)] ${
+                    isNativeApp ? "text-xs" : "text-sm"
+                  }`}
+                >
                   {Math.round(kcalPct * 100)}% del objetivo completado
                 </p>
               </div>
             </div>
 
             {/* 3 Tarjetas de macros animadas (Proteína #0F766E, Carbos #B45309, Grasas TERRACOTA #914847) */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-span-7">
+            <div
+              className={`grid lg:col-span-7 ${
+                isNativeApp ? "grid-cols-3 gap-2" : "grid-cols-1 gap-3 sm:grid-cols-3"
+              }`}
+            >
               {[
                 {
                   label: "Proteínas",
+                  shortLabel: "Proteínas",
                   current: totals.protein,
                   target: goals.proteinGrams,
                   color: "#0F766E",
@@ -505,6 +570,7 @@ export default function DiarioPage() {
                 },
                 {
                   label: "Carbohidratos",
+                  shortLabel: "Carbos",
                   current: totals.carbs,
                   target: goals.carbsGrams,
                   color: "#B45309",
@@ -512,6 +578,7 @@ export default function DiarioPage() {
                 },
                 {
                   label: "Grasas",
+                  shortLabel: "Grasas",
                   current: totals.fat,
                   target: goals.fatGrams,
                   color: "#914847",
@@ -525,30 +592,48 @@ export default function DiarioPage() {
                 return (
                   <div
                     key={m.label}
-                    className="rounded-2xl border border-[var(--outline-variant)]/80 p-4 transition-transform duration-200 hover:-translate-y-0.5"
+                    className={`border border-[var(--outline-variant)]/80 transition-transform duration-200 hover:-translate-y-0.5 ${
+                      isNativeApp ? "rounded-xl p-2.5" : "rounded-2xl p-4"
+                    }`}
                     style={{ backgroundColor: m.softBg }}
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-1">
                       <span
-                        className="text-xs font-bold uppercase tracking-wide"
+                        className={`font-bold uppercase tracking-wide ${
+                          isNativeApp ? "text-[10px]" : "text-xs"
+                        }`}
                         style={{ color: m.color }}
                       >
-                        {m.label}
+                        {isNativeApp ? m.shortLabel : m.label}
                       </span>
                       <span
-                        className="font-mono text-sm font-bold tabular-nums"
+                        className={`font-mono font-bold tabular-nums ${
+                          isNativeApp ? "text-[11px]" : "text-sm"
+                        }`}
                         style={{ color: m.color }}
                       >
                         {pct}%
                       </span>
                     </div>
-                    <p className="mt-2 font-display text-[28px] font-bold leading-none text-[var(--on-surface)] tabular-nums">
+                    <p
+                      className={`font-display font-bold leading-none text-[var(--on-surface)] tabular-nums ${
+                        isNativeApp ? "mt-1.5 text-[19px]" : "mt-2 text-[28px]"
+                      }`}
+                    >
                       {m.current}g
                     </p>
-                    <p className="mt-1 font-mono text-xs font-medium text-[var(--on-surface-variant)] tabular-nums">
+                    <p
+                      className={`font-mono font-medium text-[var(--on-surface-variant)] tabular-nums ${
+                        isNativeApp ? "mt-0.5 text-[10px]" : "mt-1 text-xs"
+                      }`}
+                    >
                       Meta: {m.target}g
                     </p>
-                    <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/80">
+                    <div
+                      className={`overflow-hidden rounded-full bg-white/80 ${
+                        isNativeApp ? "mt-1.5 h-1.5" : "mt-3 h-2.5"
+                      }`}
+                    >
                       <div
                         className="h-full rounded-full transition-all duration-500 ease-out"
                         style={{ width: `${pct}%`, backgroundColor: m.color }}
@@ -560,76 +645,92 @@ export default function DiarioPage() {
             </div>
           </div>
 
-          {/* Barra rápida de IA en lenguaje natural con campos muy bien marcados */}
-          <div className="mt-6 rounded-2xl border-2 border-[#005036]/20 bg-[#E6F4EC]/45 p-3.5 sm:p-4">
-            <form
-              onSubmit={(e) => void handleNaturalLanguageSubmit(e)}
-              className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
-            >
-              <div className="flex items-center gap-2 sm:w-44">
-                <Sparkles className="h-5 w-5 shrink-0 text-[#005036]" />
-                <select
-                  value={nlMealType}
-                  onChange={(e) => setNlMealType(e.target.value as MealType)}
-                  aria-label="Toma para añadir con IA"
-                  className="min-h-[48px] w-full rounded-xl border-2 border-[#005036]/30 bg-white px-3 text-base font-semibold text-[var(--on-surface)] focus:border-[#005036] focus:outline-none focus:ring-4 focus:ring-[#005036]/10"
-                >
-                  <option value="breakfast">Desayuno</option>
-                  <option value="lunch">Almuerzo</option>
-                  <option value="dinner">Cena</option>
-                  <option value="snack">Tentempié</option>
-                </select>
-              </div>
-
-              <input
-                ref={nlInputRef}
-                type="text"
-                value={nlText}
-                onChange={(e) => {
-                  setNlText(e.target.value);
-                  if (nlFeedback?.tone === "error") setNlFeedback(null);
-                }}
-                placeholder="Añade con IA: «2 tostadas con tomate, AOVE y café»"
-                className="min-h-[48px] flex-1 rounded-xl border-2 border-[#005036]/30 bg-white px-4 text-base text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:border-[#005036] focus:outline-none focus:ring-4 focus:ring-[#005036]/10"
-              />
-
+          {/* Barra rápida de IA en lenguaje natural: en app Android es botón que abre ventana flotante */}
+          {isNativeApp ? (
+            <div className="mt-3">
               <button
-                type="submit"
-                disabled={nlLoading}
-                className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#005036] px-5 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#186A4B] disabled:opacity-60"
+                type="button"
+                onClick={() => {
+                  setNlModalOpen(true);
+                  window.setTimeout(() => nlInputRef.current?.focus(), 80);
+                }}
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#005036]/25 bg-[#E6F4EC] px-4 text-sm font-bold text-[#003825] shadow-xs transition-colors hover:bg-[#005036] hover:text-white"
               >
-                {nlLoading ? (
-                  <>
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    <span>Analizando...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4" />
-                    <span>Añadir con IA</span>
-                  </>
-                )}
+                <Sparkles className="h-4 w-4 text-[#005036]" />
+                <span>Añadir con IA</span>
               </button>
-            </form>
-
-            {nlFeedback && (
-              <div
-                role="status"
-                className={`mt-3 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold ${
-                  nlFeedback.tone === "success"
-                    ? "border-[#005036]/30 bg-[#E6F4EC] text-[#003825]"
-                    : "border-[#BA1A1A]/30 bg-[#FFDAD6] text-[#93000A]"
-                }`}
+            </div>
+          ) : (
+            <div className="mt-6 rounded-2xl border-2 border-[#005036]/20 bg-[#E6F4EC]/45 p-3.5 sm:p-4">
+              <form
+                onSubmit={(e) => void handleNaturalLanguageSubmit(e)}
+                className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
               >
-                {nlFeedback.tone === "success" ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#005036]" />
-                ) : (
-                  <AlertCircle className="h-4 w-4 shrink-0 text-[#BA1A1A]" />
-                )}
-                <span>{nlFeedback.text}</span>
-              </div>
-            )}
-          </div>
+                <div className="flex items-center gap-2 sm:w-44">
+                  <Sparkles className="h-5 w-5 shrink-0 text-[#005036]" />
+                  <select
+                    value={nlMealType}
+                    onChange={(e) => setNlMealType(e.target.value as MealType)}
+                    aria-label="Toma para añadir con IA"
+                    className="min-h-[48px] w-full rounded-xl border-2 border-[#005036]/30 bg-white px-3 text-base font-semibold text-[var(--on-surface)] focus:border-[#005036] focus:outline-none focus:ring-4 focus:ring-[#005036]/10"
+                  >
+                    <option value="breakfast">Desayuno</option>
+                    <option value="lunch">Almuerzo</option>
+                    <option value="dinner">Cena</option>
+                    <option value="snack">Tentempié</option>
+                  </select>
+                </div>
+
+                <input
+                  ref={nlInputRef}
+                  type="text"
+                  value={nlText}
+                  onChange={(e) => {
+                    setNlText(e.target.value);
+                    if (nlFeedback?.tone === "error") setNlFeedback(null);
+                  }}
+                  placeholder="Añade con IA: «2 tostadas con tomate, AOVE y café»"
+                  className="min-h-[48px] flex-1 rounded-xl border-2 border-[#005036]/30 bg-white px-4 text-base text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:border-[#005036] focus:outline-none focus:ring-4 focus:ring-[#005036]/10"
+                />
+
+                <button
+                  type="submit"
+                  disabled={nlLoading}
+                  className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#005036] px-5 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#186A4B] disabled:opacity-60"
+                >
+                  {nlLoading ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      <span>Analizando...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4" />
+                      <span>Añadir con IA</span>
+                    </>
+                  )}
+                </button>
+              </form>
+
+              {nlFeedback && (
+                <div
+                  role="status"
+                  className={`mt-3 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold ${
+                    nlFeedback.tone === "success"
+                      ? "border-[#005036]/30 bg-[#E6F4EC] text-[#003825]"
+                      : "border-[#BA1A1A]/30 bg-[#FFDAD6] text-[#93000A]"
+                  }`}
+                >
+                  {nlFeedback.tone === "success" ? (
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#005036]" />
+                  ) : (
+                    <AlertCircle className="h-4 w-4 shrink-0 text-[#BA1A1A]" />
+                  )}
+                  <span>{nlFeedback.text}</span>
+                </div>
+              )}
+            </div>
+          )}
         </section>
 
         {/* BLOQUE 2 (INMEDIATAMENTE A CONTINUACIÓN) — DIARIO DE COMIDAS DE HOY */}
@@ -972,9 +1073,106 @@ export default function DiarioPage() {
         totals={totals}
         goals={goals}
         weightKg={dayLog.weightKg}
-        bodyFatPercent={dayPhoto?.bodyFatPercent}
+        bodyFatPercent={dayLog.bodyFatPercent ?? dayPhoto?.bodyFatPercent}
         bodyPhotoUrl={dayPhoto?.imageDataUrl}
       />
+
+      {isNativeApp && nlModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Añadir comida con IA"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+          onClick={() => setNlModalOpen(false)}
+        >
+          <div
+            className="animate-fade-up relative w-full max-w-md rounded-3xl border-2 border-[#005036]/30 bg-[#E6F4EC] p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-[#005036]" />
+                <h3 className="font-display text-lg font-bold text-[#003825]">
+                  Añadir con IA
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNlModalOpen(false)}
+                aria-label="Cerrar ventana"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#003825] shadow-xs"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => void handleNaturalLanguageSubmit(e)}
+              className="flex flex-col gap-3"
+            >
+              <select
+                value={nlMealType}
+                onChange={(e) => setNlMealType(e.target.value as MealType)}
+                aria-label="Toma para añadir con IA"
+                className="min-h-[46px] w-full rounded-xl border-2 border-[#005036]/30 bg-white px-3 text-base font-semibold text-[var(--on-surface)] focus:border-[#005036] focus:outline-none"
+              >
+                <option value="breakfast">Desayuno</option>
+                <option value="lunch">Almuerzo</option>
+                <option value="dinner">Cena</option>
+                <option value="snack">Tentempié</option>
+              </select>
+
+              <input
+                ref={nlInputRef}
+                type="text"
+                value={nlText}
+                onChange={(e) => {
+                  setNlText(e.target.value);
+                  if (nlFeedback?.tone === "error") setNlFeedback(null);
+                }}
+                placeholder="Ej: 2 tostadas con tomate, AOVE y café"
+                className="min-h-[46px] w-full rounded-xl border-2 border-[#005036]/30 bg-white px-4 text-base text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:border-[#005036] focus:outline-none"
+              />
+
+              <button
+                type="submit"
+                disabled={nlLoading}
+                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#005036] px-5 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#186A4B] disabled:opacity-60"
+              >
+                {nlLoading ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <span>Analizando...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-4 w-4" />
+                    <span>Añadir con IA</span>
+                  </>
+                )}
+              </button>
+            </form>
+
+            {nlFeedback && (
+              <div
+                role="status"
+                className={`mt-3 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold ${
+                  nlFeedback.tone === "success"
+                    ? "border-[#005036]/30 bg-white text-[#003825]"
+                    : "border-[#BA1A1A]/30 bg-[#FFDAD6] text-[#93000A]"
+                }`}
+              >
+                {nlFeedback.tone === "success" ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#005036]" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 shrink-0 text-[#BA1A1A]" />
+                )}
+                <span>{nlFeedback.text}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <PhotoZoomModal
         imageUrl={zoomPhoto?.url ?? null}

@@ -15,6 +15,7 @@ import {
   ZoomIn,
 } from "lucide-react";
 import { useNutritionStore, formatDateKey } from "@/lib/store";
+import { useIsNativeAndroidApp } from "@/lib/platform";
 import { isNativeHealthConnectAvailable } from "@/lib/healthConnect";
 import { compressImageFile } from "@/components/ia/imageUtils";
 import { BodyEvolutionIllustration } from "@/components/illustrations/BotanicalArt";
@@ -39,11 +40,13 @@ export default function BodyLogCard() {
     progressPhotos,
     goals,
     setDailyWeight,
+    setDailyBodyFat,
     addProgressPhoto,
     deleteProgressPhoto,
     syncBodyFromHealthConnect,
   } = useNutritionStore();
 
+  const isNativeApp = useIsNativeAndroidApp();
   const nativeHealthAvailable = hydrated && isNativeHealthConnectAvailable();
   const [syncingHealth, setSyncingHealth] = useState(false);
 
@@ -61,14 +64,24 @@ export default function BodyLogCard() {
   );
   const latestPhoto = dayPhotos[0] ?? null;
 
-  const [weightInput, setWeightInput] = useState<string>(() => {
-    const w = dayLog?.weightKg ?? latestPhoto?.weightKg;
-    return typeof w === "number" ? String(w) : "";
-  });
-  const [bodyFatInput, setBodyFatInput] = useState<string>(() => {
-    const f = latestPhoto?.bodyFatPercent;
-    return typeof f === "number" ? String(f) : "";
-  });
+  const [weightDraft, setWeightDraft] = useState<string | null>(null);
+  const [bodyFatDraft, setBodyFatDraft] = useState<string | null>(null);
+
+  const storedWeight = dayLog?.weightKg ?? latestPhoto?.weightKg;
+  const storedBodyFat = dayLog?.bodyFatPercent ?? latestPhoto?.bodyFatPercent;
+
+  const weightInput =
+    weightDraft !== null
+      ? weightDraft
+      : typeof storedWeight === "number"
+        ? String(storedWeight)
+        : "";
+  const bodyFatInput =
+    bodyFatDraft !== null
+      ? bodyFatDraft
+      : typeof storedBodyFat === "number"
+        ? String(storedBodyFat)
+        : "";
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [storiesOpen, setStoriesOpen] = useState(false);
@@ -82,14 +95,8 @@ export default function BodyLogCard() {
     setLogDate(nextDate);
     setSavedFeedback(null);
     setPhotoError(null);
-    const nextLog = dailyLogs[nextDate];
-    const nextPhoto = progressPhotos.find(
-      (p) => p.date === nextDate && Boolean(p.imageDataUrl && p.imageDataUrl.trim())
-    );
-    const w = nextLog?.weightKg ?? nextPhoto?.weightKg;
-    const f = nextPhoto?.bodyFatPercent;
-    setWeightInput(typeof w === "number" ? String(w) : "");
-    setBodyFatInput(typeof f === "number" ? String(f) : "");
+    setWeightDraft(null);
+    setBodyFatDraft(null);
   }
 
   function handleSaveMetrics() {
@@ -98,6 +105,11 @@ export default function BodyLogCard() {
 
     if (parsedWeight !== null) {
       setDailyWeight(parsedWeight, logDate);
+      setWeightDraft(null);
+    }
+    if (parsedFat !== null) {
+      setDailyBodyFat(parsedFat, logDate);
+      setBodyFatDraft(null);
     }
 
     // Si ya hay foto ese día y el usuario actualiza peso o % grasa, actualizamos los metadatos de la foto
@@ -126,12 +138,15 @@ export default function BodyLogCard() {
     if (parsedWeight !== null) {
       setDailyWeight(parsedWeight, logDate);
     }
+    if (parsedFat !== null) {
+      setDailyBodyFat(parsedFat, logDate);
+    }
 
     addProgressPhoto({
       date: logDate,
       imageDataUrl: dataUrl,
       weightKg: parsedWeight ?? dayLog?.weightKg,
-      bodyFatPercent: parsedFat ?? undefined,
+      bodyFatPercent: parsedFat ?? dayLog?.bodyFatPercent,
       label: "frontal",
     });
 
@@ -173,13 +188,19 @@ export default function BodyLogCard() {
   const effectiveWeight =
     parseDecimal(weightInput) ?? dayLog?.weightKg ?? latestPhoto?.weightKg;
   const effectiveBodyFat =
-    parseDecimal(bodyFatInput) ?? latestPhoto?.bodyFatPercent;
+    parseDecimal(bodyFatInput) ??
+    dayLog?.bodyFatPercent ??
+    latestPhoto?.bodyFatPercent;
 
   async function handleImportFromHealthConnect() {
     setSyncingHealth(true);
     setSavedFeedback(null);
     try {
       const res = await syncBodyFromHealthConnect();
+      if (res?.ok && Array.isArray(res.metrics) && res.metrics.length > 0) {
+        setWeightDraft(null);
+        setBodyFatDraft(null);
+      }
       const message =
         res && typeof res === "object" && "message" in res && res.message
           ? res.message
@@ -257,7 +278,7 @@ export default function BodyLogCard() {
                   inputMode="decimal"
                   placeholder="Ej: 74,5"
                   value={weightInput}
-                  onChange={(e) => setWeightInput(e.target.value)}
+                  onChange={(e) => setWeightDraft(e.target.value)}
                   onBlur={handleSaveMetrics}
                   className="min-h-[50px] w-full rounded-xl border-2 border-[#005036]/30 bg-white px-4 py-2.5 text-base font-mono font-semibold text-on-surface placeholder:text-outline focus:border-[#005036] focus:ring-4 focus:ring-[#005036]/10 focus:outline-none transition-all"
                 />
@@ -273,7 +294,7 @@ export default function BodyLogCard() {
                   inputMode="decimal"
                   placeholder="Ej: 15,2"
                   value={bodyFatInput}
-                  onChange={(e) => setBodyFatInput(e.target.value)}
+                  onChange={(e) => setBodyFatDraft(e.target.value)}
                   onBlur={handleSaveMetrics}
                   className="min-h-[50px] w-full rounded-xl border-2 border-[#005036]/30 bg-white px-4 py-2.5 text-base font-mono font-semibold text-on-surface placeholder:text-outline focus:border-[#005036] focus:ring-4 focus:ring-[#005036]/10 focus:outline-none transition-all"
                 />
@@ -405,17 +426,19 @@ export default function BodyLogCard() {
           </div>
         </div>
 
-        {/* Botón protagonista: Compartir foto con análisis del día (Stories 9:16) */}
-        <div className="pt-2 border-t border-outline-variant/60">
-          <button
-            type="button"
-            onClick={() => setStoriesOpen(true)}
-            className="w-full min-h-[54px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#005036] via-[#0F6B4B] to-[#005036] text-white font-bold text-base shadow-md hover:brightness-105 transition-all duration-150 active:scale-[0.99] inline-flex items-center justify-center gap-2.5 cursor-pointer"
-          >
-            <Share2 className="w-5 h-5 text-[#FDE68A]" aria-hidden="true" />
-            <span>Compartir foto con análisis del día (Stories 9:16)</span>
-          </button>
-        </div>
+        {/* Botón protagonista: Compartir foto con análisis del día (oculto en app Android porque ya está en Diario) */}
+        {!isNativeApp && (
+          <div className="pt-2 border-t border-outline-variant/60">
+            <button
+              type="button"
+              onClick={() => setStoriesOpen(true)}
+              className="w-full min-h-[54px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#005036] via-[#0F6B4B] to-[#005036] text-white font-bold text-base shadow-md hover:brightness-105 transition-all duration-150 active:scale-[0.99] inline-flex items-center justify-center gap-2.5 cursor-pointer"
+            >
+              <Share2 className="w-5 h-5 text-[#FDE68A]" aria-hidden="true" />
+              <span>Compartir foto con análisis del día (Stories 9:16)</span>
+            </button>
+          </div>
+        )}
       </section>
 
       <StoriesShareModal

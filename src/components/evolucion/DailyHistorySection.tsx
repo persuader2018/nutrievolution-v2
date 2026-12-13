@@ -30,11 +30,8 @@ export default function DailyHistorySection({
 }: DailyHistorySectionProps) {
   const router = useRouter();
   const {
-    dailyLogs,
     setSelectedDate,
-    deleteMealEntry,
-    resetWater,
-    deleteProgressPhoto,
+    deleteDailyLog,
   } = useNutritionStore();
 
   const [confirmDeleteDate, setConfirmDeleteDate] = useState<string | null>(
@@ -68,16 +65,7 @@ export default function DailyHistorySection({
   }
 
   function handleDeleteDay(day: DaySummaryRecord) {
-    const log = dailyLogs[day.date];
-    if (log) {
-      for (const meal of log.meals) {
-        deleteMealEntry(day.date, meal.id);
-      }
-      resetWater(day.date);
-    }
-    for (const photo of day.photos) {
-      deleteProgressPhoto(photo.id);
-    }
+    deleteDailyLog(day.date);
     setConfirmDeleteDate(null);
   }
 

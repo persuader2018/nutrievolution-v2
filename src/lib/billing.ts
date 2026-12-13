@@ -5,7 +5,7 @@ import type {
 } from "@/types/nutrition";
 
 export const FREE_MONTHLY_AI_LIMIT = 5;
-export const PRO_LAUNCH_PRICE_EUR = 0.99;
+export const PRO_LAUNCH_PRICE_EUR = 0;
 export const PRO_LAUNCH_MONTHS = 3;
 export const PRO_MONTHLY_PRICE_EUR = 2.99;
 export const PRO_YEARLY_PRICE_EUR = 29.99;
@@ -14,14 +14,14 @@ export const PLAY_SKU_MONTHLY = "nutrievolution_pro_monthly";
 export const PLAY_SKU_YEARLY = "nutrievolution_pro_yearly";
 
 /**
- * Desactivado por defecto: se usa Stripe Checkout en web y móvil hasta
- * activar los productos de Google Play Billing en producción.
+ * Desactivado por defecto: se usa prueba gratuita de 3 meses sin tarjeta y Stripe Checkout
+ * en web y móvil hasta activar los productos de Google Play Billing en producción.
  */
 export const ENABLE_GOOGLE_PLAY_BILLING =
   process.env.NEXT_PUBLIC_ENABLE_PLAY_BILLING === "true";
 
 export const PRO_LAUNCH_OFFER_SUMMARY =
-  "0,99 €/mes los 3 primeros meses (cancelación gratuita en cualquier momento), después 2,99 €/mes.";
+  "3 meses gratis a 0 € sin tarjeta (cancela cuando quieras); después 2,99 €/mes.";
 
 export const DEFAULT_FREE_PLAN: SubscriptionPlan = {
   tier: "free",
@@ -257,6 +257,103 @@ export async function openStripeBillingPortal(
   } catch {
     return {
       error: "Error de conexión al abrir el portal de suscripción.",
+    };
+  }
+}
+
+export async function activateFreeProTrial(
+  accessToken: string
+): Promise<{
+  ok: boolean;
+  tier?: "pro" | "free";
+  status?: "trialing" | "active" | "inactive";
+  provider?: "manual";
+  trialUsed?: boolean;
+  trialEndsAt?: string;
+  cancelAtPeriodEnd?: boolean;
+  error?: string;
+}> {
+  try {
+    const res = await fetch("/api/billing/trial", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      tier?: "pro" | "free";
+      status?: "trialing" | "active" | "inactive";
+      provider?: "manual";
+      trialUsed?: boolean;
+      trialEndsAt?: string;
+      cancelAtPeriodEnd?: boolean;
+      error?: string;
+    };
+    if (!res.ok) {
+      return {
+        ok: false,
+        trialUsed: data.trialUsed,
+        error:
+          data.error ||
+          "No se pudo activar la prueba gratuita de 3 meses en este momento.",
+      };
+    }
+    return {
+      ok: true,
+      tier: data.tier ?? "pro",
+      status: data.status ?? "trialing",
+      provider: "manual",
+      trialUsed: true,
+      trialEndsAt: data.trialEndsAt,
+      cancelAtPeriodEnd: Boolean(data.cancelAtPeriodEnd),
+    };
+  } catch {
+    return {
+      ok: false,
+      error: "Error de conexión al activar los 3 meses gratis PRO.",
+    };
+  }
+}
+
+export async function cancelFreeProTrial(
+  accessToken: string
+): Promise<{
+  ok: boolean;
+  trialEndsAt?: string;
+  cancelAtPeriodEnd?: boolean;
+  error?: string;
+}> {
+  try {
+    const res = await fetch("/api/billing/trial", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      trialEndsAt?: string;
+      cancelAtPeriodEnd?: boolean;
+      error?: string;
+    };
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: data.error || "No se pudo cancelar la prueba gratuita.",
+      };
+    }
+    return {
+      ok: true,
+      trialEndsAt: data.trialEndsAt,
+      cancelAtPeriodEnd: Boolean(data.cancelAtPeriodEnd ?? true),
+    };
+  } catch {
+    return {
+      ok: false,
+      error: "Error de conexión al cancelar la prueba gratuita.",
     };
   }
 }

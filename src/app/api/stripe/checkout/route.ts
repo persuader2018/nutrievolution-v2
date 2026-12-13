@@ -3,7 +3,6 @@ import Stripe from "stripe";
 import { z } from "zod";
 
 const AUTO_PRICE_LOOKUP_KEY = "nutrievolution_pro_monthly_auto";
-const AUTO_LAUNCH_COUPON_ID = "NUTRIEVO_LAUNCH_099_3M";
 
 const checkoutSchema = z.object({
   interval: z.enum(["monthly", "yearly"]).optional(),
@@ -13,10 +12,10 @@ const checkoutSchema = z.object({
   userId: z.string().max(128).optional(),
 });
 
-async function resolveStripePriceAndCoupon(
+async function resolveStripePrice(
   stripe: Stripe,
   interval: "monthly" | "yearly"
-): Promise<{ priceId: string; couponId: string | null }> {
+): Promise<{ priceId: string }> {
   const envPriceId =
     interval === "yearly" && process.env.NEXT_PUBLIC_STRIPE_PRICE_YEARLY?.trim()
       ? process.env.NEXT_PUBLIC_STRIPE_PRICE_YEARLY.trim()
@@ -75,45 +74,7 @@ async function resolveStripePriceAndCoupon(
     }
   }
 
-  // 3. Resolver cupón de oferta de lanzamiento (-2,00 €/mes × 3 meses => 0,99 €/mes)
-  let resolvedCouponId: string | null = null;
-  if (interval === "monthly") {
-    const envCouponId = process.env.STRIPE_LAUNCH_COUPON_ID?.trim() || "";
-    if (envCouponId) {
-      try {
-        const c = await stripe.coupons.retrieve(envCouponId);
-        if (c && c.valid) {
-          resolvedCouponId = c.id;
-        }
-      } catch {
-        // Cupón de otro modo -> buscar o crear cupón automático en este modo
-      }
-    }
-
-    if (!resolvedCouponId) {
-      try {
-        const autoExisting = await stripe.coupons.retrieve(
-          AUTO_LAUNCH_COUPON_ID
-        );
-        if (autoExisting && autoExisting.valid) {
-          resolvedCouponId = autoExisting.id;
-        }
-      } catch {
-        const createdCoupon = await stripe.coupons.create({
-          id: AUTO_LAUNCH_COUPON_ID,
-          amount_off: 200,
-          currency: "eur",
-          duration: "repeating",
-          duration_in_months: 3,
-          name: "Oferta lanzamiento 0,99 EUR/mes (3m)",
-          metadata: { app: "nutrievolution" },
-        });
-        resolvedCouponId = createdCoupon.id;
-      }
-    }
-  }
-
-  return { priceId: resolvedPriceId, couponId: resolvedCouponId };
+  return { priceId: resolvedPriceId };
 }
 
 export async function POST(req: NextRequest) {
@@ -172,10 +133,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const stripe = new Stripe(secretKey);
-    const { priceId, couponId } = await resolveStripePriceAndCoupon(
-      stripe,
-      interval
-    );
+    const { priceId } = await resolveStripePrice(stripe, interval);
 
     // Reutilizar cliente existente en Stripe para ese email (evita duplicados)
     const existingCustomers = await stripe.customers.list({
@@ -190,19 +148,16 @@ export async function POST(req: NextRequest) {
       user_id: userId,
     };
 
-    // Regla Stripe API: nunca combinar `discounts` con `allow_promotion_codes`
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
       mode: "subscription",
       line_items: [{ price: priceId, quantity: 1 }],
-      ...(couponId
-        ? { discounts: [{ coupon: couponId }] }
-        : { allow_promotion_codes: true }),
+      allow_promotion_codes: true,
       metadata: sharedMetadata,
       subscription_data: {
         metadata: {
           ...sharedMetadata,
           planInterval: interval,
-          launchOffer: couponId ? "0.99_3m_then_2.99" : "standard",
+          planPrice: "2.99_monthly",
         },
       },
       ...(existingCustomerId
@@ -218,7 +173,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       url: session.url,
       sessionId: session.id,
-      launchOfferApplied: Boolean(couponId),
       testMode: secretKey.startsWith("sk_test_"),
     });
   } catch (err) {

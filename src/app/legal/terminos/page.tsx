@@ -85,14 +85,14 @@ export default function TerminosPage() {
                   <strong className="text-on-surface">
                     Nutrievolution PRO (Oferta de lanzamiento):
                   </strong>{" "}
-                  <strong>0,99 €/mes durante los 3 primeros meses</strong>{" "}
-                  (impuestos incluidos), con{" "}
-                  <strong>cancelación gratuita en cualquier momento</strong> y
-                  sin permanencia. A partir del 4.º mes, si decides continuar,
-                  la suscripción pasa a <strong>2,99 €/mes</strong> (impuestos
-                  incluidos). Incluye análisis de platos y etiquetas con IA
-                  ilimitados, Coach Nutricional Semanal y composición Stories
-                  9:16.
+                  <strong>3 meses gratis a 0 € sin tarjeta</strong>. Al finalizar
+                  los 90 días gratuitos, volverás automáticamente al plan Gratis
+                  sin ningún cobro automático; si decides continuar en PRO,
+                  podrás añadir tu método de pago por{" "}
+                  <strong>2,99 €/mes</strong> (impuestos incluidos). Incluye
+                  análisis de platos y etiquetas con IA ilimitados, Coach
+                  Nutricional Semanal, análisis corporal IA y composición
+                  Stories 9:16.
                 </li>
                 <li>
                   <strong className="text-on-surface">

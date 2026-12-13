@@ -13,11 +13,15 @@ import {
 } from "lucide-react";
 import {
   FREE_MONTHLY_AI_LIMIT,
+  activateFreeProTrial,
+  cancelFreeProTrial,
   getActiveBillingProvider,
   openStripeBillingPortal,
   startPlayBillingPurchase,
   startStripeCheckout,
 } from "@/lib/billing";
+import { getSupabaseAccessToken } from "@/lib/cloudSync";
+import { useIsNativeAndroidApp } from "@/lib/platform";
 import { useNutritionStore } from "@/lib/store";
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
 
@@ -31,9 +35,13 @@ export default function ProPlanCard() {
     aiUsage,
     remainingAiAnalyses,
     updateSubscription,
+    activateProSubscription,
+    refreshAiQuota,
   } = useNutritionStore();
 
+  const isNativeApp = useIsNativeAndroidApp();
   const [loading, setLoading] = useState(false);
+  const [confirmCancelTrial, setConfirmCancelTrial] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "error" | "success" | "info";
     text: string;
@@ -45,6 +53,18 @@ export default function ProPlanCard() {
     isLoggedIn &&
     subscription.tier === "pro" &&
     (subscription.status === "active" || subscription.status === "trialing");
+  const isFreeTrial =
+    isProActive &&
+    subscription.provider === "manual" &&
+    subscription.status === "trialing";
+  const trialAlreadyUsed = Boolean(subscription.trialUsed);
+  const trialEndLabel = subscription.trialEndsAt
+    ? new Intl.DateTimeFormat("es-ES", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }).format(new Date(subscription.trialEndsAt))
+    : null;
 
   const monthlyLimit = subscription.monthlyAiLimit || FREE_MONTHLY_AI_LIMIT;
   const usedCount = Math.min(aiUsage.count, monthlyLimit);
@@ -57,6 +77,49 @@ export default function ProPlanCard() {
     setFeedback(null);
     setLoading(true);
     try {
+      // Si la cuenta aún no ha disfrutado de los 3 meses gratis sin tarjeta, activarlos en 1 clic
+      if (!trialAlreadyUsed) {
+        const token = await getSupabaseAccessToken();
+        if (!token) {
+          setFeedback({
+            type: "error",
+            text: "Vuelve a iniciar sesión para activar tus 3 meses gratis sin tarjeta.",
+          });
+          return;
+        }
+        const trialRes = await activateFreeProTrial(token);
+        if (trialRes.ok) {
+          activateProSubscription({
+            status: "trialing",
+            provider: "manual",
+            trialUsed: true,
+            trialEndsAt: trialRes.trialEndsAt,
+            cancelAtPeriodEnd: false,
+            email: cloudUserEmail,
+            userId: cloudUserId ?? undefined,
+          });
+          void refreshAiQuota();
+          setFeedback({
+            type: "success",
+            text: "¡Listo! Tienes 3 meses gratis de Nutrievolution PRO (0 €, sin tarjeta).",
+          });
+          return;
+        }
+        if (trialRes.trialUsed) {
+          updateSubscription({
+            trialUsed: true,
+            ...(trialRes.trialEndsAt ? { trialEndsAt: trialRes.trialEndsAt } : {}),
+          });
+        }
+        setFeedback({
+          type: "info",
+          text:
+            trialRes.error ||
+            "No se pudo activar la prueba gratuita en este momento.",
+        });
+        return;
+      }
+
       const provider = getActiveBillingProvider();
       if (provider === "google_play") {
         const res = await startPlayBillingPurchase("monthly");
@@ -101,7 +164,47 @@ export default function ProPlanCard() {
     }
   }
 
+  async function handleCancelTrial() {
+    setFeedback(null);
+    setLoading(true);
+    try {
+      const token = await getSupabaseAccessToken();
+      if (!token) {
+        setFeedback({
+          type: "error",
+          text: "Vuelve a iniciar sesión para gestionar tu prueba gratuita.",
+        });
+        return;
+      }
+      const res = await cancelFreeProTrial(token);
+      if (res.ok) {
+        updateSubscription({
+          cancelAtPeriodEnd: true,
+          ...(res.trialEndsAt ? { trialEndsAt: res.trialEndsAt } : {}),
+        });
+        setConfirmCancelTrial(false);
+        setFeedback({
+          type: "success",
+          text: trialEndLabel
+            ? `Suscripción cancelada sin ningún cobro. Mantienes PRO gratis hasta el ${trialEndLabel}.`
+            : "Suscripción cancelada sin ningún cobro. Mantienes PRO hasta el final de los 3 meses.",
+        });
+      } else {
+        setFeedback({
+          type: "error",
+          text: res.error || "No se pudo cancelar la prueba gratuita.",
+        });
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function handleManageBilling() {
+    if (isFreeTrial) {
+      setConfirmCancelTrial((v) => !v);
+      return;
+    }
     setFeedback(null);
     setLoading(true);
     try {
@@ -110,7 +213,11 @@ export default function ProPlanCard() {
         cloudUserEmail ?? undefined
       );
       if (res.url) {
-        window.location.href = res.url;
+        if (isNativeApp) {
+          window.open(res.url, "_blank", "noopener,noreferrer");
+        } else {
+          window.location.href = res.url;
+        }
         return;
       }
       setFeedback({
@@ -140,7 +247,11 @@ export default function ProPlanCard() {
         <div>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F59E0B]/25 border border-[#F59E0B]/40 text-[#FDE68A] text-xs font-bold uppercase tracking-wider">
             <Crown className="w-3.5 h-3.5" aria-hidden="true" />
-            {isProActive ? "Plan activo" : "Oferta de lanzamiento · -67%"}
+            {isProActive
+              ? "Plan activo"
+              : trialAlreadyUsed
+                ? "Plan mensual PRO"
+                : "3 meses gratis · Sin tarjeta"}
           </span>
           <h2
             id="pro-plan-heading"
@@ -170,27 +281,42 @@ export default function ProPlanCard() {
         </div>
       )}
 
-      {/* Bloque destacado de oferta de lanzamiento */}
       {!isProActive && (
         <div className="relative rounded-2xl bg-white/12 border border-[#FDE68A]/35 p-4 flex flex-col gap-1.5">
-          <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="font-display text-4xl font-bold text-[#FDE68A] tabular-nums">
-              0,99 €
-            </span>
-            <span className="text-sm font-semibold text-white">
-              / mes los 3 primeros meses
-            </span>
-            <span className="text-xs font-mono text-[#C8E7D4] line-through tabular-nums">
-              2,99 €/mes
-            </span>
-          </div>
-          <p className="text-sm text-[#E2F2E9] leading-snug">
-            Después <strong className="text-white">2,99 €/mes</strong>.{" "}
-            <strong className="text-[#FDE68A]">
-              Cancelación gratuita en cualquier momento
-            </strong>{" "}
-            en 1 clic, sin permanencia.
-          </p>
+          {!trialAlreadyUsed ? (
+            <>
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <span className="font-display text-4xl font-bold text-[#FDE68A] tabular-nums">
+                  0 €
+                </span>
+                <span className="text-sm font-semibold text-white">
+                  los 3 primeros meses
+                </span>
+                <span className="text-xs font-mono text-[#C8E7D4] line-through tabular-nums">
+                  2,99 €/mes
+                </span>
+              </div>
+              <p className="text-sm text-[#E2F2E9] leading-snug">
+                <strong className="text-[#FDE68A]">Sin meter tarjeta</strong>. Al
+                pasar los 3 meses podrás añadir tu método de pago por{" "}
+                <strong className="text-white">2,99 €/mes</strong> si quieres
+                continuar en PRO.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <span className="font-display text-4xl font-bold text-[#FDE68A] tabular-nums">
+                  2,99 €
+                </span>
+                <span className="text-sm font-semibold text-white">/ mes</span>
+              </div>
+              <p className="text-sm text-[#E2F2E9] leading-snug">
+                Tus 3 meses gratis ya fueron utilizados en esta cuenta. Añade tu
+                tarjeta para seguir con IA ilimitada y Coach PRO.
+              </p>
+            </>
+          )}
         </div>
       )}
 
@@ -223,7 +349,9 @@ export default function ProPlanCard() {
             ? "Tienes análisis ilimitados de platos, etiquetas y Coach Semanal IA."
             : remainingAiAnalyses > 0
               ? `Te quedan ${remainingAiAnalyses} análisis gratis este mes.`
-              : "Ya has gastado tus 5 análisis gratis de este mes. Pasa a PRO por 0,99 €/mes."}
+              : trialAlreadyUsed
+                ? "Ya has gastado tus 5 análisis gratis de este mes. Pasa a PRO por 2,99 €/mes."
+                : "Ya has gastado tus 5 análisis gratis de este mes. Activa 3 meses PRO a 0 € sin tarjeta."}
         </p>
       </div>
 
@@ -288,19 +416,56 @@ export default function ProPlanCard() {
           <span>Comprobando estado de tu cuenta...</span>
         </div>
       ) : isProActive ? (
-        <button
-          type="button"
-          onClick={handleManageBilling}
-          disabled={loading}
-          className="relative w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-sm sm:text-base transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
-        >
-          {loading ? (
-            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+        <div className="relative flex flex-col gap-2.5">
+          {isFreeTrial && subscription.cancelAtPeriodEnd ? (
+            <div className="rounded-xl bg-white/12 border border-[#FDE68A]/35 px-4 py-3 text-xs sm:text-sm text-[#FEF3C7]">
+              Prueba cancelada sin cobros. Sigues en PRO gratis hasta el{" "}
+              <strong>{trialEndLabel ?? "final del periodo"}</strong> y luego
+              volverás al plan Gratis.
+            </div>
           ) : (
-            <ExternalLink className="w-4 h-4 text-[#FDE68A]" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={handleManageBilling}
+              disabled={loading}
+              className="relative w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-sm sm:text-base transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+            >
+              {loading ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <ExternalLink className="w-4 h-4 text-[#FDE68A]" aria-hidden="true" />
+              )}
+              <span>Gestionar o cancelar suscripción</span>
+            </button>
           )}
-          <span>Gestionar o cancelar suscripción</span>
-        </button>
+
+          {isFreeTrial && confirmCancelTrial && !subscription.cancelAtPeriodEnd && (
+            <div className="rounded-2xl bg-black/25 border border-white/20 p-4 flex flex-col gap-3 text-xs sm:text-sm text-white">
+              <p>
+                Tu prueba gratuita (0 €, sin tarjeta) finaliza el{" "}
+                <strong>{trialEndLabel ?? "día 90"}</strong>. Si cancelas ahora,
+                mantendrás PRO hasta esa fecha y no se te cobrará nada.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={handleCancelTrial}
+                  disabled={loading}
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FFDAD6] text-[#93000A] font-bold cursor-pointer disabled:opacity-60"
+                >
+                  Confirmar cancelación
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmCancelTrial(false)}
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-white/15 text-white font-semibold cursor-pointer"
+                >
+                  Volver a la app
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       ) : !isLoggedIn ? (
         <div className="relative flex flex-col gap-2">
           <Link
@@ -308,10 +473,10 @@ export default function ProPlanCard() {
             className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm sm:text-base shadow-lg hover:brightness-105 transition-all duration-150"
           >
             <LogIn className="w-4 h-4" aria-hidden="true" />
-            <span>Inicia sesión para activar PRO (0,99 €/mes)</span>
+            <span>Inicia sesión para 3 meses PRO gratis</span>
           </Link>
           <p className="text-center text-xs text-[#E2F2E9]/90 font-medium">
-            Necesitas tu cuenta gratuita para vincular tu suscripción PRO
+            Sin tarjeta · Vincula tu cuenta gratuita para activar tus 3 meses a 0 €
           </p>
         </div>
       ) : (
@@ -327,11 +492,16 @@ export default function ProPlanCard() {
             ) : (
               <Sparkles className="w-4 h-4" aria-hidden="true" />
             )}
-            <span>Probar PRO por 0,99 €/mes</span>
+            <span>
+              {trialAlreadyUsed
+                ? "Suscribirme a PRO (2,99 €/mes)"
+                : "Activar 3 meses gratis (0 €)"}
+            </span>
           </button>
           <p className="text-center text-xs text-[#E2F2E9]/90 font-medium">
-            3 primeros meses a 0,99 €/mes · Luego 2,99 €/mes · Cancela gratis
-            cuando quieras
+            {trialAlreadyUsed
+              ? "2,99 €/mes · Cancela cuando quieras sin permanencia"
+              : "Sin tarjeta los 3 primeros meses · Luego 2,99 €/mes si decides seguir"}
           </p>
         </div>
       )}

@@ -30,6 +30,7 @@ import {
 } from "@/components/ia/imageUtils";
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
 import { fetchWithAuth } from "@/lib/cloudSync";
+import { useIsNativeAndroidApp } from "@/lib/platform";
 import { formatDateKey, useNutritionStore } from "@/lib/store";
 import type { AiAnalysisResult, MealType } from "@/types/nutrition";
 
@@ -195,6 +196,7 @@ export default function IaPremiumPage() {
     subscription.tier === "pro" &&
     (subscription.status === "active" || subscription.status === "trialing");
 
+  const isNativeApp = useIsNativeAndroidApp();
   const [mode, setMode] = useState<AnalyzerMode>("dish");
   const [mealType, setMealType] = useState<MealType>("lunch");
   const [description, setDescription] = useState("");
@@ -266,7 +268,7 @@ export default function IaPremiumPage() {
 
     if (!isProActive && !canUseAi) {
       setErrorMsg(
-        "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (0,99 €/mes los 3 primeros meses) para análisis ilimitados."
+        "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (3 meses gratis a 0 € sin tarjeta) para análisis ilimitados."
       );
       return;
     }
@@ -393,9 +395,19 @@ export default function IaPremiumPage() {
 
   return (
     <AppShell activeTab="ia-premium" headerActions={headerActions}>
-      <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-10 flex flex-col gap-6">
+      <div
+        className={`max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 flex flex-col ${
+          isNativeApp
+            ? "py-2.5 pb-24 gap-3"
+            : "py-6 pb-28 lg:pb-10 gap-6"
+        }`}
+      >
         {/* Cabecera editorial fotográfica */}
-        <section className="relative overflow-hidden rounded-3xl shadow-botanical-elevated animate-fade-up">
+        <section
+          className={`relative overflow-hidden shadow-botanical-elevated animate-fade-up ${
+            isNativeApp ? "rounded-2xl" : "rounded-3xl"
+          }`}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/images/bg-ai-studio.png"
@@ -406,46 +418,61 @@ export default function IaPremiumPage() {
           <div className="hero-scrim absolute inset-0 bg-gradient-to-r from-[#00291B]/92 via-[#003E29]/82 to-[#005036]/60" />
           <BotanicalCornerOrnament className="pointer-events-none absolute -top-3 -right-3 w-40 h-40 text-[#D5F2E3]/20" />
 
-          <div className="relative px-6 py-7 sm:px-8 sm:py-9 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+          <div
+            className={`relative flex flex-col lg:flex-row lg:items-end justify-between ${
+              isNativeApp
+                ? "px-4 py-3 gap-2"
+                : "px-6 py-7 sm:px-8 sm:py-9 gap-5"
+            }`}
+          >
             <div className="max-w-xl">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[#E6F4EC] text-xs sm:text-sm font-semibold">
-                <Sparkles className="w-3.5 h-3.5 text-[#FDE68A]" aria-hidden="true" />
-                Escáner IA al instante
-              </span>
-              <h1 className="font-display text-3xl sm:text-4xl font-semibold text-white tracking-tight mt-3 leading-[1.12]">
+              {!isNativeApp && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[#E6F4EC] text-xs sm:text-sm font-semibold">
+                  <Sparkles className="w-3.5 h-3.5 text-[#FDE68A]" aria-hidden="true" />
+                  Escáner IA al instante
+                </span>
+              )}
+              <h1
+                className={`font-display font-semibold text-white tracking-tight leading-[1.12] ${
+                  isNativeApp ? "text-xl sm:text-3xl" : "text-3xl sm:text-4xl mt-3"
+                }`}
+              >
                 Haz foto a tu plato y descubre sus{" "}
                 <span className="italic text-[#FDE68A]">macros</span>
               </h1>
-              <p className="text-sm sm:text-base text-[#E2F2E9]/95 mt-2.5 leading-relaxed">
-                Fácil, rápido y sin líos: sube una foto, escribe lo que has
-                comido o escanea una etiqueta y añádelo a tu día en un toque.
-              </p>
+              {!isNativeApp && (
+                <p className="text-sm sm:text-base text-[#E2F2E9]/95 mt-2.5 leading-relaxed">
+                  Fácil, rápido y sin líos: sube una foto, escribe lo que has
+                  comido o escanea una etiqueta y añádelo a tu día en un toque.
+                </p>
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-end">
+            <div className="flex flex-wrap items-center gap-2 self-start lg:self-end">
               {!authReady ? (
-                <div className="glass-dark inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold text-white/85">
+                <div className="glass-dark inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold text-white/85">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                   <span>Comprobando sesión...</span>
                 </div>
               ) : !isLoggedIn ? (
                 <Link
                   href="/cuenta"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold shadow-sm hover:brightness-105 transition"
+                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold shadow-sm hover:brightness-105 transition"
                 >
                   <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Inicia sesión · 5 análisis IA gratis/mes</span>
                 </Link>
               ) : isProActive ? (
-                <div className="glass-dark inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold">
+                <div className="glass-dark inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold">
                   <Crown className="w-3.5 h-3.5 text-[#FDE68A]" aria-hidden="true" />
                   <span className="text-white">PRO · Análisis IA ilimitados</span>
                 </div>
               ) : (
-                <div className="glass-dark inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold">
+                <div className="glass-dark inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold">
                   <Sparkles className="w-3.5 h-3.5 text-[#FDE68A]" aria-hidden="true" />
                   <span className="font-mono tabular-nums text-white">
-                    {remainingAiAnalyses} / 5 restantes (Platos, Coach y Físico)
+                    {remainingAiAnalyses} / 5 restantes
+                    {!isNativeApp && " (Platos, Coach y Físico)"}
                   </span>
                 </div>
               )}
@@ -455,30 +482,38 @@ export default function IaPremiumPage() {
 
         {/* Banner informativo de sesión o cuota agotada (solo tras hidratar) */}
         {authReady && !isLoggedIn ? (
-          <div className="rounded-2xl bg-primary-soft border border-primary/25 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p className="text-sm font-medium text-on-primary-soft">
-              Inicia sesión gratis en 10 segundos para usar tus{" "}
-              <strong>5 análisis IA gratis al mes</strong> (compartidos entre
-              Platos, Coach semanal y Análisis físico).
+          <div
+            className={`rounded-2xl bg-primary-soft border border-primary/25 flex items-center justify-between gap-3 ${
+              isNativeApp ? "px-3.5 py-2.5 flex-row" : "px-5 py-4 flex-col sm:flex-row"
+            }`}
+          >
+            <p className="text-xs sm:text-sm font-medium text-on-primary-soft">
+              {isNativeApp
+                ? "Inicia sesión gratis para usar tus 5 análisis IA al mes."
+                : "Inicia sesión gratis en 10 segundos para usar tus 5 análisis IA gratis al mes (compartidos entre Platos, Coach semanal y Análisis físico)."}
             </p>
             <Link
               href="/cuenta"
-              className="min-h-[42px] px-4 py-2 rounded-xl bg-primary text-on-primary text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 hover:bg-primary-container transition-colors"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-primary text-on-primary text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 hover:bg-primary-container transition-colors"
             >
               <LogIn className="w-4 h-4" aria-hidden="true" />
-              <span>Ir a Cuenta</span>
+              <span>Cuenta</span>
             </Link>
           </div>
         ) : authReady && !isProActive && remainingAiAnalyses === 0 ? (
-          <div className="rounded-2xl bg-accent-container/80 border border-accent/25 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p className="text-sm font-medium text-on-accent-container">
+          <div
+            className={`rounded-2xl bg-accent-container/80 border border-accent/25 flex items-center justify-between gap-3 ${
+              isNativeApp ? "px-3.5 py-2.5 flex-row" : "px-5 py-4 flex-col sm:flex-row"
+            }`}
+          >
+            <p className="text-xs sm:text-sm font-medium text-on-accent-container">
               Has completado tus <strong>5 análisis IA gratis</strong> de este
-              mes. Activa <strong>Nutrievolution PRO</strong> (0,99 €/mes los 3
-              primeros meses) para análisis ilimitados.
+              mes. Activa <strong>Nutrievolution PRO</strong> (3 meses gratis a
+              0 € sin tarjeta).
             </p>
             <Link
               href="/cuenta"
-              className="min-h-[42px] px-4 py-2 rounded-xl bg-primary text-on-primary text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 hover:bg-primary-container transition-colors"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-primary text-on-primary text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 hover:bg-primary-container transition-colors"
             >
               <Sparkles className="w-4 h-4 text-[#FDE68A]" aria-hidden="true" />
               <span>Activar PRO</span>
@@ -487,12 +522,22 @@ export default function IaPremiumPage() {
         ) : null}
 
         {/* Grid 2 columnas escritorio (7/5) / 1 columna móvil */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div
+          className={`grid grid-cols-1 lg:grid-cols-12 items-start ${
+            isNativeApp ? "gap-4" : "gap-6"
+          }`}
+        >
           {/* Columna izquierda (7 cols): Selector de modo + Formulario + Foto */}
-          <section className="lg:col-span-7 bg-surface-lowest rounded-3xl p-5 sm:p-6 border border-outline-variant/60 shadow-botanical flex flex-col gap-5 animate-fade-up-delay-1">
+          <section
+            className={`lg:col-span-7 bg-surface-lowest border border-outline-variant/60 shadow-botanical flex flex-col animate-fade-up-delay-1 ${
+              isNativeApp ? "rounded-2xl p-3.5 gap-2.5" : "rounded-3xl p-5 sm:p-6 gap-5"
+            }`}
+          >
             {/* Selector cápsula de los 3 modos de análisis IA */}
             <div
-              className="grid grid-cols-3 gap-1.5 bg-surface-container rounded-2xl sm:rounded-full p-1.5"
+              className={`grid grid-cols-3 gap-1 bg-surface-container rounded-2xl sm:rounded-full ${
+                isNativeApp ? "p-1" : "p-1.5 gap-1.5"
+              }`}
               role="tablist"
               aria-label="Modo de análisis IA"
             >
@@ -501,13 +546,17 @@ export default function IaPremiumPage() {
                 role="tab"
                 aria-selected={mode === "dish"}
                 onClick={() => handleModeChange("dish")}
-                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold inline-flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                className={`px-2 sm:px-3 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                  isNativeApp
+                    ? "min-h-[36px] py-1.5 flex-row"
+                    : "min-h-[44px] py-2 flex-col sm:flex-row"
+                } ${
                   mode === "dish"
                     ? "bg-primary text-on-primary shadow-md"
                     : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
-                <Utensils className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <Utensils className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span className="sm:hidden">Plato</span>
                 <span className="hidden sm:inline">Analizar plato</span>
               </button>
@@ -516,14 +565,18 @@ export default function IaPremiumPage() {
                 role="tab"
                 aria-selected={mode === "natural_language"}
                 onClick={() => handleModeChange("natural_language")}
-                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold inline-flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                className={`px-2 sm:px-3 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                  isNativeApp
+                    ? "min-h-[36px] py-1.5 flex-row"
+                    : "min-h-[44px] py-2 flex-col sm:flex-row"
+                } ${
                   mode === "natural_language"
                     ? "bg-primary text-on-primary shadow-md"
                     : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
                 <MessageSquareText
-                  className="w-4 h-4 shrink-0"
+                  className="w-3.5 h-3.5 shrink-0"
                   aria-hidden="true"
                 />
                 <span className="sm:hidden">Texto</span>
@@ -534,13 +587,17 @@ export default function IaPremiumPage() {
                 role="tab"
                 aria-selected={mode === "nutrition_label"}
                 onClick={() => handleModeChange("nutrition_label")}
-                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold inline-flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                className={`px-2 sm:px-3 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                  isNativeApp
+                    ? "min-h-[36px] py-1.5 flex-row"
+                    : "min-h-[44px] py-2 flex-col sm:flex-row"
+                } ${
                   mode === "nutrition_label"
                     ? "bg-primary text-on-primary shadow-md"
                     : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
-                <ScanLine className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <ScanLine className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span className="sm:hidden">Etiqueta</span>
                 <span className="hidden sm:inline">Leer etiqueta</span>
               </button>
@@ -569,7 +626,9 @@ export default function IaPremiumPage() {
                           ? "Etiqueta nutricional seleccionada"
                           : "Fotografía del plato seleccionado"
                       }
-                      className="w-full h-64 sm:h-76 object-cover"
+                      className={`w-full object-cover ${
+                        isNativeApp ? "h-40 sm:h-64" : "h-64 sm:h-76"
+                      }`}
                     />
 
                     {/* Animación de escaneo luminoso al analizar */}
@@ -599,7 +658,13 @@ export default function IaPremiumPage() {
                     )}
                   </div>
                 ) : (
-                  <div className="relative overflow-hidden rounded-2xl border border-dashed border-primary/35 bg-gradient-to-b from-primary-soft/35 to-surface-low/90 p-6 sm:p-7 flex flex-col items-center justify-center text-center gap-3 min-h-[208px]">
+                  <div
+                    className={`relative overflow-hidden rounded-2xl border border-dashed border-primary/35 bg-gradient-to-b from-primary-soft/35 to-surface-low/90 flex flex-col items-center justify-center text-center ${
+                      isNativeApp
+                        ? "p-3 gap-1.5 min-h-[112px]"
+                        : "p-6 sm:p-7 gap-3 min-h-[208px]"
+                    }`}
+                  >
                     {mode === "dish" && (
                       <>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -616,24 +681,34 @@ export default function IaPremiumPage() {
                       </>
                     )}
 
-                    <div className="relative z-10 w-13 h-13 rounded-2xl bg-surface-lowest/95 shadow-sm text-primary flex items-center justify-center">
+                    <div
+                      className={`relative z-10 rounded-xl bg-surface-lowest/95 shadow-sm text-primary flex items-center justify-center ${
+                        isNativeApp ? "w-9 h-9" : "w-13 h-13 rounded-2xl"
+                      }`}
+                    >
                       {mode === "nutrition_label" ? (
-                        <FileText className="w-6 h-6" aria-hidden="true" />
+                        <FileText className={isNativeApp ? "w-4 h-4" : "w-6 h-6"} aria-hidden="true" />
                       ) : (
-                        <Camera className="w-6 h-6" aria-hidden="true" />
+                        <Camera className={isNativeApp ? "w-4 h-4" : "w-6 h-6"} aria-hidden="true" />
                       )}
                     </div>
                     <div className="relative z-10">
-                      <p className="font-display font-semibold text-lg text-on-surface">
+                      <p
+                        className={`font-display font-semibold text-on-surface ${
+                          isNativeApp ? "text-sm" : "text-lg"
+                        }`}
+                      >
                         {mode === "nutrition_label"
                           ? "Fotografía la tabla nutricional"
                           : "Sube una fotografía de tu plato"}
                       </p>
-                      <p className="text-xs sm:text-sm text-on-surface-variant mt-1 max-w-sm">
-                        {mode === "nutrition_label"
-                          ? "Enfoca bien los valores por 100 g para que la IA los extraiga con precisión."
-                          : "Compresión automática en tu dispositivo antes de calcular ingredientes y gramos."}
-                      </p>
+                      {!isNativeApp && (
+                        <p className="text-xs sm:text-sm text-on-surface-variant mt-1 max-w-sm">
+                          {mode === "nutrition_label"
+                            ? "Enfoca bien los valores por 100 g para que la IA los extraiga con precisión."
+                            : "Compresión automática en tu dispositivo antes de calcular ingredientes y gramos."}
+                        </p>
+                      )}
                     </div>
 
                     {mode === "dish" && (
@@ -641,7 +716,11 @@ export default function IaPremiumPage() {
                         type="button"
                         disabled={analyzing || loadingExample}
                         onClick={handleQuickDishExample}
-                        className="relative z-10 mt-1 min-h-[38px] px-4 py-1.5 rounded-full bg-surface-lowest/90 border border-primary/25 text-primary text-xs sm:text-sm font-semibold shadow-xs hover:bg-primary-soft transition-colors inline-flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+                        className={`relative z-10 rounded-full bg-surface-lowest/90 border border-primary/25 text-primary font-semibold shadow-xs hover:bg-primary-soft transition-colors inline-flex items-center gap-1.5 disabled:opacity-60 cursor-pointer ${
+                          isNativeApp
+                            ? "min-h-[30px] px-3 py-1 text-[11px]"
+                            : "mt-1 min-h-[38px] px-4 py-1.5 text-xs sm:text-sm"
+                        }`}
                       >
                         {loadingExample ? (
                           <Loader2
@@ -660,11 +739,13 @@ export default function IaPremiumPage() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className={`grid grid-cols-2 ${isNativeApp ? "gap-2" : "gap-3"}`}>
                   <button
                     type="button"
                     onClick={() => setCameraOpen(true)}
-                    className="min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-low text-on-surface border border-outline-variant font-semibold text-sm hover:bg-surface-container transition-all duration-150 active:scale-[0.98] cursor-pointer"
+                    className={`inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-surface-low text-on-surface border border-outline-variant font-semibold text-sm hover:bg-surface-container transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+                      isNativeApp ? "min-h-[40px] py-1.5" : "min-h-[46px] py-2.5"
+                    }`}
                   >
                     <Camera className="w-4 h-4 text-primary" aria-hidden="true" />
                     <span>Hacer foto</span>
@@ -672,7 +753,9 @@ export default function IaPremiumPage() {
                   <button
                     type="button"
                     onClick={() => galleryInputRef.current?.click()}
-                    className="min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-low text-on-surface border border-outline-variant font-semibold text-sm hover:bg-surface-container transition-all duration-150 active:scale-[0.98] cursor-pointer"
+                    className={`inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-surface-low text-on-surface border border-outline-variant font-semibold text-sm hover:bg-surface-container transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+                      isNativeApp ? "min-h-[40px] py-1.5" : "min-h-[46px] py-2.5"
+                    }`}
                   >
                     <ImageIcon
                       className="w-4 h-4 text-primary"
@@ -699,7 +782,7 @@ export default function IaPremiumPage() {
                         setDescription(ex.text);
                         setMealType(ex.mealType);
                       }}
-                      className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-surface-low border border-outline-variant text-xs font-semibold text-on-surface hover:bg-primary-soft hover:text-on-primary-soft hover:border-primary/30 transition-colors cursor-pointer"
+                      className="min-h-[36px] px-3 py-1 rounded-full bg-surface-low border border-outline-variant text-xs font-semibold text-on-surface hover:bg-primary-soft hover:text-on-primary-soft hover:border-primary/30 transition-colors cursor-pointer"
                     >
                       {ex.label}
                     </button>
@@ -709,33 +792,53 @@ export default function IaPremiumPage() {
             )}
 
             {/* Área de descripción / texto */}
-            <label className="flex flex-col gap-2">
-              <span className="text-sm font-semibold text-on-surface">
+            <label className="flex flex-col gap-1.5">
+              <span
+                className={`font-semibold text-on-surface ${
+                  isNativeApp ? "text-xs" : "text-sm"
+                }`}
+              >
                 {mode === "natural_language"
                   ? "Describe tu comida en lenguaje natural"
                   : mode === "nutrition_label"
                     ? "Nombre del producto o notas (opcional)"
-                    : "Ingredientes o detalles del plato (opcional si subes foto)"}
+                    : "Ingredientes o detalles (opcional si subes foto)"}
               </span>
               <textarea
-                rows={mode === "natural_language" ? 4 : 3}
+                rows={
+                  isNativeApp
+                    ? mode === "natural_language"
+                      ? 3
+                      : 2
+                    : mode === "natural_language"
+                      ? 4
+                      : 3
+                }
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder={
                   mode === "natural_language"
-                    ? "Ej: 2 tostadas integrales con tomate triturado, un chorrito de aceite de oliva y 1 café con leche semidesnatada"
+                    ? "Ej: 2 tostadas integrales con tomate triturado, AOVE y 1 café"
                     : mode === "nutrition_label"
                       ? "Ej: Yogur proteico natural de Mercadona"
-                      : "Ej: Salmón a la plancha con 120 g de quinoa, medio aguacate y tomates cherry"
+                      : "Ej: Salmón a la plancha con 120 g de quinoa y aguacate"
                 }
-                className="w-full rounded-xl bg-white border-2 border-[#005036]/30 px-4 py-3 text-base text-on-surface placeholder:text-outline focus:border-[#005036] focus:ring-4 focus:ring-[#005036]/10 focus:outline-none transition-all"
+                className={`w-full rounded-xl bg-white border-2 border-[#005036]/30 px-3.5 text-on-surface placeholder:text-outline focus:border-[#005036] focus:ring-4 focus:ring-[#005036]/10 focus:outline-none transition-all ${
+                  isNativeApp ? "py-2 text-sm" : "py-3 text-base"
+                }`}
               />
             </label>
 
             {/* Selector de toma + Botón principal */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+            <div
+              className={`flex flex-col sm:flex-row sm:items-center justify-between ${
+                isNativeApp ? "gap-2.5" : "gap-4 pt-1"
+              }`}
+            >
               <div
-                className="flex flex-wrap items-center gap-1.5"
+                className={`items-center gap-1.5 ${
+                  isNativeApp ? "grid grid-cols-4" : "flex flex-wrap"
+                }`}
                 role="radiogroup"
                 aria-label="Toma del día"
               >
@@ -748,7 +851,11 @@ export default function IaPremiumPage() {
                       role="radio"
                       aria-checked={active}
                       onClick={() => setMealType(opt.value)}
-                      className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                      className={`rounded-full font-semibold transition-all duration-150 cursor-pointer ${
+                        isNativeApp
+                          ? "min-h-[34px] px-2 py-1 text-[11px] text-center truncate"
+                          : "min-h-[40px] px-3.5 py-1.5 text-xs"
+                      } ${
                         active
                           ? "bg-primary text-on-primary shadow-sm"
                           : "bg-surface-low text-on-surface-variant border border-outline-variant hover:bg-surface-container"
@@ -764,7 +871,9 @@ export default function IaPremiumPage() {
                 type="button"
                 disabled={analyzing}
                 onClick={() => runAnalysis()}
-                className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-primary text-on-primary font-semibold text-sm shadow-md hover:bg-primary-container transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer shrink-0"
+                className={`inline-flex items-center justify-center gap-2 px-6 rounded-xl bg-primary text-on-primary font-semibold text-sm shadow-md hover:bg-primary-container transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer shrink-0 ${
+                  isNativeApp ? "min-h-[44px] py-2.5 w-full sm:w-auto" : "min-h-[48px] py-3"
+                }`}
               >
                 {analyzing ? (
                   <>

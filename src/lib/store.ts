@@ -638,6 +638,10 @@ export interface NutritionStoreContextValue {
   activateProSubscription: (info?: {
     customerId?: string;
     status?: "active" | "trialing";
+    provider?: "stripe" | "google_play" | "manual";
+    trialUsed?: boolean;
+    trialEndsAt?: string;
+    cancelAtPeriodEnd?: boolean;
     testMode?: boolean;
     email?: string;
     userId?: string;
@@ -649,6 +653,10 @@ export interface NutritionStoreContextValue {
     active: boolean;
     tier: "pro" | "free";
     status?: string;
+    provider?: string;
+    trialUsed?: boolean;
+    trialEndsAt?: string;
+    cancelAtPeriodEnd?: boolean;
     customerId?: string;
     testMode?: boolean;
   }>;
@@ -666,7 +674,9 @@ export interface NutritionStoreContextValue {
     patch: Partial<MealEntry>
   ) => void;
   deleteMealEntry: (date: string, entryId: string) => void;
+  deleteDailyLog: (date: string) => void;
   setDailyWeight: (weightKg: number, date?: string) => void;
+  setDailyBodyFat: (bodyFatPercent: number, date?: string) => void;
 
   addWater: (amountMl: number, date?: string) => void;
   resetWater: (date?: string) => void;
@@ -995,6 +1005,10 @@ export function NutritionProvider({
     (info?: {
       customerId?: string;
       status?: "active" | "trialing";
+      provider?: "stripe" | "google_play" | "manual";
+      trialUsed?: boolean;
+      trialEndsAt?: string;
+      cancelAtPeriodEnd?: boolean;
       testMode?: boolean;
       email?: string;
       userId?: string;
@@ -1006,9 +1020,16 @@ export function NutritionProvider({
           ...prev,
           tier: "pro",
           status: info?.status ?? "active",
-          provider: "stripe",
+          provider: info?.provider ?? (prev.provider && prev.provider !== "none" ? prev.provider : "stripe"),
           interval: prev.interval ?? "monthly",
           ...(info?.customerId ? { stripeCustomerId: info.customerId } : {}),
+          ...(info?.trialUsed !== undefined ? { trialUsed: info.trialUsed } : {}),
+          ...(info?.trialEndsAt !== undefined
+            ? { trialEndsAt: info.trialEndsAt, currentPeriodEnd: info.trialEndsAt }
+            : {}),
+          ...(info?.cancelAtPeriodEnd !== undefined
+            ? { cancelAtPeriodEnd: info.cancelAtPeriodEnd }
+            : {}),
           ...(info?.testMode !== undefined ? { testMode: info.testMode } : {}),
         };
         if (ownerEmail || ownerId) {
@@ -1091,6 +1112,10 @@ export function NutritionProvider({
           active?: boolean;
           tier?: "pro" | "free";
           status?: "active" | "trialing" | "past_due" | "canceled" | "inactive";
+          provider?: "stripe" | "google_play" | "manual";
+          trialUsed?: boolean;
+          trialEndsAt?: string;
+          cancelAtPeriodEnd?: boolean;
           customerId?: string;
           testMode?: boolean;
         };
@@ -1100,6 +1125,10 @@ export function NutritionProvider({
           activateProSubscription({
             customerId: data.customerId,
             status: proStatus,
+            provider: data.provider,
+            trialUsed: data.trialUsed,
+            trialEndsAt: data.trialEndsAt,
+            cancelAtPeriodEnd: data.cancelAtPeriodEnd,
             testMode: data.testMode,
             email: targetEmail || undefined,
             userId: targetUserId || undefined,
@@ -1108,18 +1137,51 @@ export function NutritionProvider({
             active: true,
             tier: "pro" as const,
             status: proStatus,
+            provider: data.provider,
+            trialUsed: data.trialUsed,
+            trialEndsAt: data.trialEndsAt,
+            cancelAtPeriodEnd: data.cancelAtPeriodEnd,
             customerId: data.customerId,
             testMode: data.testMode,
           };
         }
 
-        // El servidor confirma que NO tiene suscripción activa en el modo actual -> volver a Free
-        setSubscription(DEFAULT_FREE_PLAN);
-        clearCachedSubscriptionFromStorage();
+        // El servidor confirma que NO tiene suscripción activa en el modo actual -> volver a Free (conservando trialUsed/trialEndsAt)
+        const nextFree: SubscriptionPlan = {
+          ...DEFAULT_FREE_PLAN,
+          ...(data.trialUsed !== undefined ? { trialUsed: data.trialUsed } : {}),
+          ...(data.trialEndsAt ? { trialEndsAt: data.trialEndsAt } : {}),
+        };
+        setSubscription(nextFree);
+        if (targetEmail || targetUserId) {
+          try {
+            const raw = window.localStorage.getItem(STORAGE_KEY_META);
+            const parsed = raw ? (JSON.parse(raw) as Partial<PersistedMeta>) : {};
+            window.localStorage.setItem(
+              STORAGE_KEY_META,
+              JSON.stringify({
+                ...parsed,
+                subscription: nextFree,
+                subscriptionOwner: {
+                  userId: targetUserId || undefined,
+                  email: targetEmail || undefined,
+                },
+              })
+            );
+          } catch {
+            // ignorar
+          }
+        } else {
+          clearCachedSubscriptionFromStorage();
+        }
         return {
           active: false,
           tier: "free" as const,
           status: data.status ?? "inactive",
+          provider: data.provider,
+          trialUsed: data.trialUsed,
+          trialEndsAt: data.trialEndsAt,
+          cancelAtPeriodEnd: data.cancelAtPeriodEnd,
           customerId: data.customerId,
           testMode: data.testMode,
         };
@@ -1286,6 +1348,16 @@ export function NutritionProvider({
     });
   }, []);
 
+  const deleteDailyLog = useCallback((date: string) => {
+    setDailyLogs((prev) => {
+      if (!(date in prev)) return prev;
+      const next = { ...prev };
+      delete next[date];
+      return next;
+    });
+    setProgressPhotos((prev) => prev.filter((p) => p.date !== date));
+  }, []);
+
   const setDailyWeight = useCallback(
     (weightKg: number, date: string = selectedDate) => {
       setDailyLogs((prev) => {
@@ -1303,6 +1375,30 @@ export function NutritionProvider({
       setProfile((prev) => ({
         ...prev,
         weightKg,
+        updatedAt: new Date().toISOString(),
+      }));
+    },
+    [selectedDate, goals.waterMl]
+  );
+
+  const setDailyBodyFat = useCallback(
+    (bodyFatPercent: number, date: string = selectedDate) => {
+      const rounded = Math.round(bodyFatPercent * 10) / 10;
+      setDailyLogs((prev) => {
+        const existing =
+          prev[date] ?? createEmptyDailyLog(date, goals.waterMl);
+        return {
+          ...prev,
+          [date]: {
+            ...existing,
+            bodyFatPercent: rounded,
+            updatedAt: new Date().toISOString(),
+          },
+        };
+      });
+      setProfile((prev) => ({
+        ...prev,
+        bodyFatPercent: rounded,
         updatedAt: new Date().toISOString(),
       }));
     },
@@ -1511,27 +1607,37 @@ export function NutritionProvider({
           if (!metric.date) continue;
           const existing =
             next[metric.date] ?? createEmptyDailyLog(metric.date, goals.waterMl);
-          if (metric.weightKg && metric.weightKg > 0) {
-            latestWeightKg = metric.weightKg;
-            next[metric.date] = {
-              ...existing,
-              weightKg: metric.weightKg,
-              updatedAt: nowIso,
-            };
-          }
           const fat = metric.bodyFatPct ?? metric.bodyFatPercent;
-          if (fat && fat > 0) {
-            latestBodyFatPct = fat;
+          const hasWeight =
+            typeof metric.weightKg === "number" && metric.weightKg > 0;
+          const hasFat = typeof fat === "number" && fat > 0;
+          if (!hasWeight && !hasFat) continue;
+
+          if (hasWeight) {
+            latestWeightKg = metric.weightKg;
           }
+          const roundedFat = hasFat ? Math.round(fat * 10) / 10 : undefined;
+          if (roundedFat !== undefined) {
+            latestBodyFatPct = roundedFat;
+          }
+
+          next[metric.date] = {
+            ...existing,
+            ...(hasWeight ? { weightKg: metric.weightKg } : {}),
+            ...(roundedFat !== undefined ? { bodyFatPercent: roundedFat } : {}),
+            updatedAt: nowIso,
+          };
         }
         return next;
       });
 
-      if (latestWeightKg !== undefined) {
+      if (latestWeightKg !== undefined || latestBodyFatPct !== undefined) {
         const w = latestWeightKg;
+        const f = latestBodyFatPct;
         setProfile((prev) => ({
           ...prev,
-          weightKg: w,
+          ...(w !== undefined ? { weightKg: w } : {}),
+          ...(f !== undefined ? { bodyFatPercent: f } : {}),
           updatedAt: nowIso,
         }));
       }
@@ -1616,7 +1722,7 @@ export function NutritionProvider({
       const monthKey = data.month || getCurrentMonthKey();
       const used = Math.max(0, Number(data.used ?? 0));
       setAiUsage({ monthKey, count: used });
-      if (data.isPro && (cloudUserId || cloudUserEmail)) {
+      if (data.isPro && (cloudUserId || cloudUserEmail) && subscription.tier !== "pro") {
         activateProSubscription({
           status: "active",
           email: cloudUserEmail ?? undefined,
@@ -1632,7 +1738,7 @@ export function NutritionProvider({
     } catch {
       return null;
     }
-  }, [cloudUserId, cloudUserEmail, activateProSubscription]);
+  }, [cloudUserId, cloudUserEmail, subscription.tier, activateProSubscription]);
 
   const syncNowToCloud = useCallback(async () => {
     if (!cloudUserId) {
@@ -2025,7 +2131,9 @@ export function NutritionProvider({
       addMealEntry,
       updateMealEntry,
       deleteMealEntry,
+      deleteDailyLog,
       setDailyWeight,
+      setDailyBodyFat,
       addWater,
       resetWater,
       addProgressPhoto,
@@ -2086,7 +2194,9 @@ export function NutritionProvider({
       addMealEntry,
       updateMealEntry,
       deleteMealEntry,
+      deleteDailyLog,
       setDailyWeight,
+      setDailyBodyFat,
       addWater,
       resetWater,
       addProgressPhoto,

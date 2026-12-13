@@ -38,6 +38,7 @@ export interface UserProfile {
   age: number;
   heightCm: number;
   weightKg: number;
+  bodyFatPercent?: number;
   targetWeightKg?: number;
   activityLevel: ActivityLevel;
   goal: GoalType;
@@ -120,6 +121,7 @@ export interface DailyLog {
   meals: MealEntry[];
   water: WaterLog;
   weightKg?: number;
+  bodyFatPercent?: number;
   notes?: string;
   updatedAt: string;
 }
@@ -174,9 +176,12 @@ export interface SavedRecipe {
 export interface SubscriptionPlan {
   tier: SubscriptionTier;
   status: "active" | "trialing" | "past_due" | "canceled" | "inactive";
-  provider: BillingProvider;
+  provider: BillingProvider | "manual";
   interval?: BillingInterval;
   currentPeriodEnd?: string;
+  trialUsed?: boolean;
+  trialEndsAt?: string;
+  cancelAtPeriodEnd?: boolean;
   monthlyAiLimit: number;
   priceMonthlyEur: number;
   priceYearlyEur: number;

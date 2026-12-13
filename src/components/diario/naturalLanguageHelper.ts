@@ -171,7 +171,7 @@ export async function analyzeNaturalLanguageMeal(
         code: data.code || "QUOTA_EXCEEDED",
         error:
           data.error ||
-          "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (0,99 €/mes los 3 primeros meses) para análisis ilimitados.",
+          "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (3 meses gratis a 0 € sin tarjeta; luego 2,99 €/mes) para análisis ilimitados.",
       };
     }
 

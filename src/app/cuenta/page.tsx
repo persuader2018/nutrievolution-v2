@@ -39,11 +39,15 @@ import {
 import {
   ENABLE_GOOGLE_PLAY_BILLING,
   FREE_MONTHLY_AI_LIMIT,
+  activateFreeProTrial,
+  cancelFreeProTrial,
   getActiveBillingProvider,
   openStripeBillingPortal,
   startPlayBillingPurchase,
   startStripeCheckout,
 } from "@/lib/billing";
+import { getSupabaseAccessToken } from "@/lib/cloudSync";
+import { useIsNativeAndroidApp } from "@/lib/platform";
 
 export default function CuentaPage() {
   return (
@@ -84,6 +88,7 @@ function CuentaPageContent() {
     refreshAiQuota,
     signOutAndResetSession,
     setDailyWeight,
+    setDailyBodyFat,
     healthConnectConnected,
     connectHealthConnect,
     disconnectHealthConnect,
@@ -112,16 +117,25 @@ function CuentaPageContent() {
   } | null>(null);
 
   // Billing state
+  const isNativeApp = useIsNativeAndroidApp();
   const billingProvider: "stripe" | "google_play" =
     hydrated && getActiveBillingProvider() === "google_play"
       ? "google_play"
       : "stripe";
   const [billingLoading, setBillingLoading] = useState(false);
   const [syncingPro, setSyncingPro] = useState(false);
+  const [confirmCancelTrial, setConfirmCancelTrial] = useState(false);
   const [billingMessage, setBillingMessage] = useState<{
     type: "ok" | "error";
     text: string;
-  } | null>(null);
+  } | null>(() =>
+    searchParams.get("portal") === "returned"
+      ? {
+          type: "ok",
+          text: "Has vuelto de gestionar tu suscripción. Estado actualizado.",
+        }
+      : null
+  );
   const [checkoutBanner, setCheckoutBanner] = useState<{
     type: "success" | "cancelled" | "error";
     title: string;
@@ -165,10 +179,22 @@ function CuentaPageContent() {
     text: string;
   } | null>(null);
 
-  // 1. Verificar retorno de Stripe Checkout (?checkout=success&session_id=...)
+  // 1. Verificar retorno de Stripe Checkout (?checkout=success&session_id=...) o del Portal (?portal=returned)
   useEffect(() => {
     const checkoutState = searchParams.get("checkout");
+    const portalState = searchParams.get("portal");
     const sessionId = searchParams.get("session_id");
+
+    if (portalState === "returned") {
+      if (cloudUserEmail || cloudUserId) {
+        void refreshSubscriptionStatus(
+          cloudUserEmail ?? undefined,
+          cloudUserId ?? undefined
+        );
+      }
+      router.replace("/cuenta", { scroll: false });
+      return;
+    }
 
     if (checkoutState === "cancelled") {
       router.replace("/cuenta", { scroll: false });
@@ -310,6 +336,18 @@ function CuentaPageContent() {
     isLoggedIn &&
     subscription.tier === "pro" &&
     (subscription.status === "active" || subscription.status === "trialing");
+  const isFreeTrial =
+    isPro &&
+    subscription.provider === "manual" &&
+    subscription.status === "trialing";
+  const trialAlreadyUsed = Boolean(subscription.trialUsed);
+  const trialEndLabel = subscription.trialEndsAt
+    ? new Intl.DateTimeFormat("es-ES", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(new Date(subscription.trialEndsAt))
+    : null;
 
   const totalDaysLogged = Object.keys(dailyLogs).length;
 
@@ -419,6 +457,49 @@ function CuentaPageContent() {
     setBillingLoading(true);
     setBillingMessage(null);
     try {
+      // Si esta cuenta aún no ha usado los 3 meses gratis sin tarjeta, activarlos en 1 clic
+      if (!trialAlreadyUsed) {
+        const token = await getSupabaseAccessToken();
+        if (!token) {
+          setBillingMessage({
+            type: "error",
+            text: "Vuelve a iniciar sesión para activar tus 3 meses gratis sin tarjeta.",
+          });
+          return;
+        }
+        const trialRes = await activateFreeProTrial(token);
+        if (trialRes.ok) {
+          activateProSubscription({
+            status: "trialing",
+            provider: "manual",
+            trialUsed: true,
+            trialEndsAt: trialRes.trialEndsAt,
+            cancelAtPeriodEnd: false,
+            email: cloudUserEmail ?? undefined,
+            userId: cloudUserId ?? undefined,
+          });
+          void refreshAiQuota();
+          setBillingMessage({
+            type: "ok",
+            text: "¡Listo! Ya tienes 3 meses gratis de Nutrievolution PRO a 0 € sin tarjeta.",
+          });
+          return;
+        }
+        if (trialRes.trialUsed) {
+          updateSubscription({
+            trialUsed: true,
+            ...(trialRes.trialEndsAt ? { trialEndsAt: trialRes.trialEndsAt } : {}),
+          });
+        }
+        setBillingMessage({
+          type: "error",
+          text:
+            trialRes.error ||
+            "No se pudo activar la prueba gratuita de 3 meses.",
+        });
+        return;
+      }
+
       if (ENABLE_GOOGLE_PLAY_BILLING && billingProvider === "google_play") {
         const res = await startPlayBillingPurchase("monthly");
         if (res.ok) {
@@ -497,7 +578,48 @@ function CuentaPageContent() {
     }
   }
 
+  async function handleCancelTrial() {
+    setBillingLoading(true);
+    setBillingMessage(null);
+    try {
+      const token = await getSupabaseAccessToken();
+      if (!token) {
+        setBillingMessage({
+          type: "error",
+          text: "Vuelve a iniciar sesión para gestionar tu prueba gratuita.",
+        });
+        return;
+      }
+      const res = await cancelFreeProTrial(token);
+      if (res.ok) {
+        updateSubscription({
+          cancelAtPeriodEnd: true,
+          ...(res.trialEndsAt ? { trialEndsAt: res.trialEndsAt } : {}),
+        });
+        setConfirmCancelTrial(false);
+        setBillingMessage({
+          type: "ok",
+          text: trialEndLabel
+            ? `Suscripción cancelada sin ningún cobro. Mantienes PRO gratis hasta el ${trialEndLabel}.`
+            : "Suscripción cancelada sin ningún cobro. Mantienes PRO hasta el final de los 3 meses.",
+        });
+      } else {
+        setBillingMessage({
+          type: "error",
+          text: res.error || "No se pudo cancelar la prueba gratuita.",
+        });
+      }
+    } finally {
+      setBillingLoading(false);
+    }
+  }
+
   async function handleManageBilling() {
+    if (isFreeTrial) {
+      setConfirmCancelTrial((v) => !v);
+      return;
+    }
+
     setBillingLoading(true);
     setBillingMessage(null);
     try {
@@ -538,7 +660,15 @@ function CuentaPageContent() {
       }
 
       if (portalUrl) {
-        window.location.href = portalUrl;
+        if (isNativeApp) {
+          window.open(portalUrl, "_blank", "noopener,noreferrer");
+          setBillingMessage({
+            type: "ok",
+            text: "Portal abierto en el navegador del teléfono. Cuando termines, vuelve a Nutrievolution y pulsa «Sincronizar estado PRO».",
+          });
+        } else {
+          window.location.href = portalUrl;
+        }
       } else {
         setBillingMessage({
           type: "error",
@@ -770,15 +900,21 @@ function CuentaPageContent() {
         return;
       }
       let appliedWeights = 0;
+      let appliedFat = 0;
       for (const m of metrics) {
         if (typeof m.weightKg === "number") {
           setDailyWeight(m.weightKg, m.date);
           appliedWeights += 1;
         }
+        const fat = m.bodyFatPct ?? m.bodyFatPercent;
+        if (typeof fat === "number" && fat > 0) {
+          setDailyBodyFat(fat, m.date);
+          appliedFat += 1;
+        }
       }
       setHealthMessage({
         type: "ok",
-        text: `Importados ${metrics.length} registros corporales (${appliedWeights} pesos añadidos a tu Evolución).`,
+        text: `Importados ${metrics.length} registros corporales (${appliedWeights} pesos y ${appliedFat} % grasa añadidos a tu Evolución).`,
       });
     } catch {
       setHealthMessage({
@@ -1063,12 +1199,22 @@ function CuentaPageContent() {
                 </div>
                 <p className="mt-1 text-sm text-on-surface-variant">
                   {isPro
-                    ? "Tienes análisis IA ilimitados, lector de etiquetas nutricionales y Coach Semanal IA desbloqueados."
-                    : `Te quedan ${
-                        hydrated && Number.isFinite(remainingAiAnalyses)
-                          ? remainingAiAnalyses
-                          : FREE_MONTHLY_AI_LIMIT
-                      } análisis con IA gratuitos este mes. Pasa a PRO por 0,99 €/mes para desbloquear todo sin límites.`}
+                    ? isFreeTrial
+                      ? subscription.cancelAtPeriodEnd
+                        ? `Prueba gratuita cancelada sin cobros. Mantienes acceso PRO hasta el ${trialEndLabel ?? "día 90"}.`
+                        : `Estás disfrutando de tus 3 meses gratis a 0 € sin tarjeta (hasta el ${trialEndLabel ?? "día 90"}).`
+                      : "Tienes análisis IA ilimitados, lector de etiquetas nutricionales y Coach Semanal IA desbloqueados."
+                    : trialAlreadyUsed
+                      ? `Te quedan ${
+                          hydrated && Number.isFinite(remainingAiAnalyses)
+                            ? remainingAiAnalyses
+                            : FREE_MONTHLY_AI_LIMIT
+                        } análisis con IA gratuitos este mes. Continúa en PRO por 2,99 €/mes.`
+                      : `Te quedan ${
+                          hydrated && Number.isFinite(remainingAiAnalyses)
+                            ? remainingAiAnalyses
+                            : FREE_MONTHLY_AI_LIMIT
+                        } análisis con IA gratuitos este mes. Activa 3 meses gratis (0 € sin tarjeta) para desbloquear todo sin límites.`}
                 </p>
               </div>
             </div>
@@ -1087,7 +1233,7 @@ function CuentaPageContent() {
                 {syncingPro ? "Sincronizando..." : "Sincronizar estado PRO"}
               </button>
 
-              {isPro && billingProvider === "stripe" && (
+              {isPro && (isFreeTrial || billingProvider === "stripe") && (
                 <button
                   type="button"
                   onClick={handleManageBilling}
@@ -1100,6 +1246,34 @@ function CuentaPageContent() {
               )}
             </div>
           </div>
+
+          {isFreeTrial && confirmCancelTrial && !subscription.cancelAtPeriodEnd && (
+            <div className="mt-4 rounded-2xl border border-outline-variant bg-surface-low p-4 space-y-3 text-xs sm:text-sm text-on-surface">
+              <p>
+                Tu prueba gratuita de 3 meses (0 €, sin tarjeta) finaliza el{" "}
+                <strong>{trialEndLabel ?? "día 90"}</strong>. Si cancelas ahora,
+                no se te cobrará nada y mantendrás todas las funciones PRO hasta
+                esa fecha; después volverás automáticamente al plan Gratis.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCancelTrial}
+                  disabled={billingLoading}
+                  className="inline-flex min-h-[40px] items-center rounded-xl bg-error px-4 py-2 text-xs sm:text-sm font-semibold text-on-error cursor-pointer disabled:opacity-60"
+                >
+                  Confirmar cancelación
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmCancelTrial(false)}
+                  className="inline-flex min-h-[40px] items-center rounded-xl border border-outline-variant bg-surface-lowest px-4 py-2 text-xs sm:text-sm font-semibold text-on-surface cursor-pointer"
+                >
+                  Volver
+                </button>
+              </div>
+            </div>
+          )}
 
           {isPro && (
             <div className="mt-4 rounded-2xl bg-primary-soft/60 border border-primary/20 p-4 grid gap-2 sm:grid-cols-3 text-xs sm:text-sm text-on-primary-soft">
@@ -1123,7 +1297,9 @@ function CuentaPageContent() {
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-2.5">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F59E0B]/25 border border-[#F59E0B]/40 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#FDE68A]">
-                    Oferta de lanzamiento · Ahorra un 67%
+                    {trialAlreadyUsed
+                      ? "Plan mensual PRO"
+                      : "Oferta de lanzamiento · 3 meses gratis sin tarjeta"}
                   </span>
                   <p className="font-display text-2xl font-semibold text-white">
                     Nutrievolution{" "}
@@ -1136,34 +1312,51 @@ function CuentaPageContent() {
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-[#6EE7B7]" />
-                      Lector automático de etiquetas nutricionales con IA
+                      Lector automático de etiquetas y comparador corporal IA
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-[#6EE7B7]" />
-                      Coach Semanal IA y tarjetas Stories 9:16 listas para
-                      compartir
+                      Coach Semanal IA y tarjetas listas para compartir
                     </li>
                   </ul>
                 </div>
 
                 <div className="flex flex-col gap-3 sm:min-w-[260px] rounded-2xl bg-white/10 border border-white/15 p-4">
-                  <div>
-                    <div className="flex items-baseline gap-2">
-                      <span className="font-display text-4xl font-bold text-[#FDE68A] tabular-nums">
-                        0,99 €
-                      </span>
-                      <span className="text-sm font-semibold text-white">
-                        / mes
-                      </span>
-                      <span className="text-xs font-mono text-[#C8E7D4] line-through tabular-nums">
-                        2,99 €
-                      </span>
+                  {!trialAlreadyUsed ? (
+                    <div>
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-display text-4xl font-bold text-[#FDE68A] tabular-nums">
+                          0 €
+                        </span>
+                        <span className="text-sm font-semibold text-white">
+                          / 3 meses
+                        </span>
+                        <span className="text-xs font-mono text-[#C8E7D4] line-through tabular-nums">
+                          2,99 €
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs sm:text-sm text-[#E2F2E9]">
+                        <strong>Sin tarjeta</strong> los 3 primeros meses. Solo al
+                        terminar te pedirá tarjeta para seguir por{" "}
+                        <strong>2,99 €/mes</strong>.
+                      </p>
                     </div>
-                    <p className="mt-1 text-xs sm:text-sm text-[#E2F2E9]">
-                      Durante los <strong>3 primeros meses</strong>. Después{" "}
-                      <strong>2,99 €/mes</strong>.
-                    </p>
-                  </div>
+                  ) : (
+                    <div>
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-display text-4xl font-bold text-[#FDE68A] tabular-nums">
+                          2,99 €
+                        </span>
+                        <span className="text-sm font-semibold text-white">
+                          / mes
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs sm:text-sm text-[#E2F2E9]">
+                        Ya disfrutaste de los 3 meses gratis en esta cuenta. Añade
+                        tu método de pago para seguir en PRO.
+                      </p>
+                    </div>
+                  )}
 
                   {!cloudUserEmail ? (
                     <div className="space-y-2.5">
@@ -1191,13 +1384,16 @@ function CuentaPageContent() {
                         <CreditCard className="h-4 w-4" aria-hidden="true" />
                         {billingLoading
                           ? "Conectando..."
-                          : billingProvider === "google_play"
-                            ? "Probar PRO con Google Play"
-                            : "Probar PRO por 0,99 €/mes"}
+                          : !trialAlreadyUsed
+                            ? "Activar 3 meses gratis (0 €)"
+                            : billingProvider === "google_play"
+                              ? "Suscribirme con Google Play"
+                              : "Añadir tarjeta y continuar (2,99 €/mes)"}
                       </button>
                       <p className="text-center text-xs font-medium text-[#E2F2E9]">
-                        Cancelación gratuita en cualquier momento, sin
-                        permanencia.
+                        {!trialAlreadyUsed
+                          ? "Sin tarjeta ni cobros durante 90 días. Cancela cuando quieras."
+                          : "Cancelación gratuita en cualquier momento, sin permanencia."}
                       </p>
                     </>
                   )}

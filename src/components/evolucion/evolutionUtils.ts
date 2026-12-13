@@ -136,7 +136,10 @@ function buildDayRecord(
       typeof log?.weightKg === "number"
         ? log.weightKg
         : photoWithWeight?.weightKg,
-    bodyFatPercent: photoWithFat?.bodyFatPercent,
+    bodyFatPercent:
+      typeof log?.bodyFatPercent === "number"
+        ? log.bodyFatPercent
+        : photoWithFat?.bodyFatPercent,
     photos,
   };
 }
