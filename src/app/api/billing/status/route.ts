@@ -1,133 +1,112 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
-import { getSupabaseAdminClient } from "@/lib/supabase";
+import {
+  getSupabaseAdminClient,
+  getSupabaseServerAnonClient,
+  verifySupabaseAccessToken,
+} from "@/lib/supabase";
+
+const ENABLE_REAL_PAYMENTS =
+  process.env.NEXT_PUBLIC_ENABLE_REAL_PAYMENTS === "true";
+
+interface SubscriptionStatusRpcRow {
+  active?: boolean;
+  tier?: "pro" | "free";
+  status?: "active" | "trialing" | "past_due" | "canceled" | "inactive";
+  provider?: string | null;
+  trial_used?: boolean;
+  trial_expired?: boolean;
+  trial_ends_at?: string | null;
+  days_left?: number | null;
+  cancel_at_period_end?: boolean;
+  customer_id?: string | null;
+}
 
 export async function GET(req: NextRequest) {
-  const email = (req.nextUrl.searchParams.get("email") || "").trim().toLowerCase();
-  const userId = (req.nextUrl.searchParams.get("userId") || "").trim();
+  const authHeader = req.headers.get("authorization") || "";
+  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+  const emailParam = (req.nextUrl.searchParams.get("email") || "")
+    .trim()
+    .toLowerCase();
+  const userIdParam = (req.nextUrl.searchParams.get("userId") || "").trim();
   const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
   const isTestKey = Boolean(secretKey?.startsWith("sk_test_"));
 
-  if (!email && !userId) {
+  let resolvedEmail = emailParam;
+  let resolvedUserId = userIdParam;
+
+  // 1. Fuente de verdad principal con JWT: RPC SECURITY DEFINER `get_my_subscription_status()`
+  // (Caduca automáticamente a `free` si pasaron los 90 días y devuelve `trialExpired`, `trialEndsAt`, `daysLeft`)
+  if (token) {
+    const { user } = await verifySupabaseAccessToken(token);
+    if (user) {
+      resolvedUserId = user.id;
+      resolvedEmail = (user.email || resolvedEmail).toLowerCase();
+
+      const userClient = getSupabaseServerAnonClient(token);
+      if (userClient) {
+        try {
+          const { data, error } = await userClient.rpc(
+            "get_my_subscription_status"
+          );
+          if (!error && data) {
+            const row = (
+              Array.isArray(data) ? data[0] : data
+            ) as SubscriptionStatusRpcRow;
+
+            const isActive = Boolean(row.active);
+            const rpcResponse = {
+              active: isActive,
+              tier: (isActive ? "pro" : "free") as "pro" | "free",
+              status:
+                row.status ||
+                (isActive ? "trialing" : row.trial_expired ? "canceled" : "inactive"),
+              provider: row.provider || (isActive ? "manual" : "none"),
+              trialUsed: Boolean(row.trial_used),
+              trialExpired: Boolean(row.trial_expired),
+              trialEndsAt: row.trial_ends_at ?? undefined,
+              daysLeft:
+                typeof row.days_left === "number" ? row.days_left : undefined,
+              trialDaysLeft:
+                typeof row.days_left === "number" ? row.days_left : undefined,
+              cancelAtPeriodEnd: Boolean(row.cancel_at_period_end),
+              customerId: row.customer_id ?? undefined,
+              testMode: false,
+            };
+
+            // Mientras ENABLE_REAL_PAYMENTS sea false, o si ya está activo, manda el RPC
+            if (!ENABLE_REAL_PAYMENTS || isActive) {
+              return NextResponse.json(rpcResponse);
+            }
+          }
+        } catch {
+          // Continuar con respaldo si el RPC fallara
+        }
+      }
+    }
+  }
+
+  if (!resolvedEmail && !resolvedUserId) {
     return NextResponse.json({
       active: false,
       tier: "free",
       status: "inactive",
+      trialUsed: false,
+      trialExpired: false,
       testMode: isTestKey,
     });
   }
 
   const admin = getSupabaseAdminClient();
 
-  let trialUsed = false;
-  let trialEndsAt: string | undefined;
-
-  // 0. Comprobar si en Supabase tiene PRO concedido manualmente (incl. prueba 90 días) o por Google Play
-  let supabaseSubRow: {
-    plan?: string | null;
-    status?: string | null;
-    provider?: string | null;
-    provider_customer_id?: string | null;
-    provider_subscription_id?: string | null;
-    current_period_start?: string | null;
-    current_period_end?: string | null;
-    cancel_at_period_end?: boolean | null;
-  } | null = null;
-
-  if (admin && userId) {
-    try {
-      const [{ data: subRow }, { data: adminUserData }] = await Promise.all([
-        admin
-          .from("subscriptions")
-          .select(
-            "plan, status, provider, provider_customer_id, provider_subscription_id, current_period_start, current_period_end, cancel_at_period_end"
-          )
-          .eq("user_id", userId)
-          .maybeSingle(),
-        admin.auth.admin.getUserById(userId),
-      ]);
-
-      const appMeta = (adminUserData?.user?.app_metadata ?? {}) as Record<
-        string,
-        unknown
-      >;
-      if (appMeta.pro_trial_used === true) {
-        trialUsed = true;
-      }
-      if (typeof appMeta.pro_trial_ends_at === "string") {
-        trialEndsAt = appMeta.pro_trial_ends_at;
-      }
-
-      if (subRow) {
-        supabaseSubRow = subRow;
-        if (
-          subRow.provider_subscription_id === "free_trial_90d" ||
-          subRow.current_period_start !== null
-        ) {
-          trialUsed = true;
-        }
-        if (subRow.current_period_end) {
-          trialEndsAt = subRow.current_period_end;
-        }
-
-        // Comprobar si la prueba gratuita manual de 90 días ha caducado
-        if (
-          subRow.provider === "manual" &&
-          subRow.status === "trialing" &&
-          subRow.current_period_end
-        ) {
-          const endMs = new Date(subRow.current_period_end).getTime();
-          if (Number.isFinite(endMs) && endMs <= Date.now()) {
-            await admin
-              .from("subscriptions")
-              .update({
-                plan: "free",
-                status: "inactive",
-                cancel_at_period_end: false,
-              })
-              .eq("user_id", userId);
-            supabaseSubRow = {
-              ...subRow,
-              plan: "free",
-              status: "inactive",
-              cancel_at_period_end: false,
-            };
-          }
-        }
-
-        const isActiveInDb =
-          supabaseSubRow.plan !== "free" &&
-          (supabaseSubRow.status === "active" ||
-            supabaseSubRow.status === "trialing");
-
-        if (
-          isActiveInDb &&
-          (supabaseSubRow.provider === "manual" ||
-            supabaseSubRow.provider === "google_play")
-        ) {
-          return NextResponse.json({
-            active: true,
-            tier: "pro",
-            status: supabaseSubRow.status,
-            provider: supabaseSubRow.provider,
-            trialUsed,
-            trialEndsAt,
-            cancelAtPeriodEnd: Boolean(supabaseSubRow.cancel_at_period_end),
-            customerId: supabaseSubRow.provider_customer_id || undefined,
-            testMode: false,
-          });
-        }
-      }
-    } catch {
-      // Continuar con comprobación Stripe
-    }
-  }
-
-  // 1. Cuando Stripe está configurado y tenemos email, el estado real en Stripe (en el modo activo: Test o Live) manda para suscripciones Stripe.
-  if (secretKey && email) {
+  // 2. Solo consultar Stripe si ENABLE_REAL_PAYMENTS === true
+  if (ENABLE_REAL_PAYMENTS && secretKey && resolvedEmail) {
     try {
       const stripe = new Stripe(secretKey);
-      const customers = await stripe.customers.list({ email, limit: 5 });
+      const customers = await stripe.customers.list({
+        email: resolvedEmail,
+        limit: 5,
+      });
 
       for (const customer of customers.data) {
         const activeSubs = await stripe.subscriptions.list({
@@ -150,11 +129,11 @@ export async function GET(req: NextRequest) {
           const mappedStatus: "active" | "trialing" =
             matchedSub.status === "trialing" ? "trialing" : "active";
 
-          if (admin && userId) {
+          if (admin && resolvedUserId) {
             try {
               await admin.from("subscriptions").upsert(
                 {
-                  user_id: userId,
+                  user_id: resolvedUserId,
                   plan: "pro_monthly",
                   status: mappedStatus,
                   provider: "stripe",
@@ -174,68 +153,61 @@ export async function GET(req: NextRequest) {
             tier: "pro",
             status: mappedStatus,
             provider: "stripe",
-            trialUsed: true,
-            cancelAtPeriodEnd: Boolean(matchedSub.cancel_at_period_end),
             customerId: customer.id,
             testMode: !matchedSub.livemode,
           });
         }
       }
-
-      // Solo revertir a free en Supabase si la fila existente era de provider "stripe"
-      if (admin && userId && supabaseSubRow?.provider === "stripe") {
-        try {
-          await admin
-            .from("subscriptions")
-            .update({
-              plan: "free",
-              status: "inactive",
-              cancel_at_period_end: false,
-            })
-            .eq("user_id", userId);
-        } catch {
-          // Silencioso
-        }
-      }
-
-      return NextResponse.json({
-        active: false,
-        tier: "free",
-        status: "inactive",
-        trialUsed,
-        trialEndsAt,
-        testMode: isTestKey,
-      });
     } catch {
-      // Si Stripe falla temporalmente, caer a Supabase como respaldo
+      // Caer a Supabase
     }
   }
 
-  // 2. Respaldo en Supabase si Stripe no está configurado, falló o no llegó email
-  if (
-    supabaseSubRow &&
-    (supabaseSubRow.status === "active" || supabaseSubRow.status === "trialing") &&
-    supabaseSubRow.plan !== "free"
-  ) {
-    return NextResponse.json({
-      active: true,
-      tier: "pro",
-      status: supabaseSubRow.status,
-      provider: supabaseSubRow.provider || "manual",
-      trialUsed,
-      trialEndsAt,
-      cancelAtPeriodEnd: Boolean(supabaseSubRow.cancel_at_period_end),
-      customerId: supabaseSubRow.provider_customer_id || undefined,
-      testMode: isTestKey,
-    });
+  // 3. Respaldo directo en tabla public.subscriptions si admin está disponible
+  if (admin && resolvedUserId) {
+    try {
+      const { data: subRow } = await admin
+        .from("subscriptions")
+        .select(
+          "plan, status, provider, provider_customer_id, current_period_end, cancel_at_period_end"
+        )
+        .eq("user_id", resolvedUserId)
+        .maybeSingle();
+
+      if (subRow) {
+        const periodEnd = subRow.current_period_end
+          ? new Date(subRow.current_period_end).getTime()
+          : null;
+        const expired = Boolean(periodEnd && periodEnd < Date.now());
+        const isActive =
+          !expired &&
+          subRow.plan !== "free" &&
+          (subRow.status === "active" || subRow.status === "trialing");
+
+        return NextResponse.json({
+          active: isActive,
+          tier: isActive ? "pro" : "free",
+          status: isActive ? subRow.status : expired ? "canceled" : "inactive",
+          provider: subRow.provider || "none",
+          trialUsed: Boolean(subRow.current_period_end),
+          trialExpired: expired,
+          trialEndsAt: subRow.current_period_end ?? undefined,
+          cancelAtPeriodEnd: Boolean(subRow.cancel_at_period_end),
+          customerId: subRow.provider_customer_id || undefined,
+          testMode: isTestKey,
+        });
+      }
+    } catch {
+      // Silencioso
+    }
   }
 
   return NextResponse.json({
     active: false,
     tier: "free",
     status: "inactive",
-    trialUsed,
-    trialEndsAt,
-    testMode: isTestKey,
+    trialUsed: false,
+    trialExpired: false,
+    testMode: false,
   });
 }

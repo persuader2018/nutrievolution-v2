@@ -13,16 +13,16 @@ export const metadata: Metadata = {
 export default function AvisoLegalPage() {
   return (
     <div className="min-h-screen bg-background text-on-background flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-outline-variant/70 bg-surface-lowest/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6">
+      <header className="mobile-safe-top sticky top-0 z-30 border-b border-outline-variant/70 bg-surface-lowest/95 pt-[max(env(safe-area-inset-top,0px),14px)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
           <Link
             href="/diario"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-primary hover:underline underline-offset-4"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-primary-soft px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-on-primary"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Volver a Nutrievolution
           </Link>
-          <span className="text-xs text-outline">
+          <span className="hidden text-xs text-outline sm:inline">
             Actualizado: {LEGAL_CONFIG.lastUpdated}
           </span>
         </div>

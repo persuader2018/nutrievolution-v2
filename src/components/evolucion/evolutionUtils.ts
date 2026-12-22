@@ -589,13 +589,21 @@ export function computePeriodAnalytics(params: {
   };
 }
 
+export interface ExportCsvResult {
+  ok: boolean;
+  method: "share" | "download" | "clipboard" | "empty";
+  message: string;
+}
+
 /**
- * Exporta los registros del periodo a un archivo CSV descargable (UTF-8 con BOM para Excel).
+ * Exporta los registros del periodo de forma multiplataforma:
+ * - Móvil / Android: intenta navigator.share con archivo CSV, luego share de resumen, luego portapapeles.
+ * - Escritorio: descarga directa del archivo .csv (UTF-8 con BOM).
  */
-export function exportPeriodToCsv(
+export async function exportPeriodToCsv(
   days: DaySummaryRecord[],
   filenamePrefix = "nutrievolution-evolucion"
-): void {
+): Promise<ExportCsvResult> {
   const activeDays = days.filter(
     (d) =>
       d.mealCount > 0 ||
@@ -604,6 +612,14 @@ export function exportPeriodToCsv(
       typeof d.bodyFatPercent === "number" ||
       d.photos.length > 0
   );
+
+  if (activeDays.length === 0) {
+    return {
+      ok: false,
+      method: "empty",
+      message: "No hay registros en este periodo para exportar.",
+    };
+  }
 
   const header = [
     "Fecha",
@@ -639,13 +655,95 @@ export function exportPeriodToCsv(
       )
       .join("\n");
 
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${filenamePrefix}-${formatDateKey(new Date())}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  const filename = `${filenamePrefix}-${formatDateKey(new Date())}.csv`;
+  const isMobileLike =
+    typeof navigator !== "undefined" &&
+    /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent || "");
+
+  // 1. En móvil/Android: priorizar Web Share API (archivo o texto) y fallback portapapeles
+  if (isMobileLike && typeof navigator !== "undefined") {
+    try {
+      const file = new File([csvContent], filename, {
+        type: "text/csv;charset=utf-8;",
+      });
+      if (
+        typeof navigator.share === "function" &&
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [file] })
+      ) {
+        await navigator.share({
+          files: [file],
+          title: "Evolución Nutrievolution",
+        });
+        return {
+          ok: true,
+          method: "share",
+          message: "Archivo CSV listo para compartir o guardar.",
+        };
+      }
+    } catch {
+      // Continuar con share de texto o portapapeles
+    }
+
+    const summaryText = [
+      `Evolución Nutrievolution (${activeDays.length} días)`,
+      ...activeDays.slice(-14).map((d) => {
+        const w = typeof d.weightKg === "number" ? ` · ${d.weightKg} kg` : "";
+        return `${d.date}: ${d.calories} kcal (P ${d.protein}g / C ${d.carbs}g / G ${d.fat}g)${w}`;
+      }),
+    ].join("\n");
+
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({
+          title: "Evolución Nutrievolution",
+          text: summaryText,
+        });
+        return {
+          ok: true,
+          method: "share",
+          message: "Resumen de evolución compartido.",
+        };
+      }
+    } catch {
+      // Continuar con portapapeles
+    }
+
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(csvContent);
+        return {
+          ok: true,
+          method: "clipboard",
+          message: "Datos CSV copiados al portapapeles.",
+        };
+      }
+    } catch {
+      // Caer a descarga estándar
+    }
+  }
+
+  // 2. Escritorio (o respaldo final): descarga directa del archivo .csv
+  try {
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    return {
+      ok: true,
+      method: "download",
+      message: `Archivo descargado (${filename}).`,
+    };
+  } catch {
+    return {
+      ok: false,
+      method: "empty",
+      message: "No se pudo exportar el archivo en este dispositivo.",
+    };
+  }
 }

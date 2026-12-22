@@ -8,6 +8,9 @@ import {
 
 export const FREE_MONTHLY_AI_LIMIT = 5;
 
+const ENABLE_REAL_PAYMENTS =
+  process.env.NEXT_PUBLIC_ENABLE_REAL_PAYMENTS === "true";
+
 export type AiQuotaActionType =
   | "analyze_dish"
   | "weekly_coach"
@@ -56,82 +59,37 @@ async function checkIsUserPro(
   email: string | null,
   accessToken: string
 ): Promise<boolean> {
-  const admin = getSupabaseAdminClient();
-  const dbReader = admin ?? getSupabaseServerAnonClient(accessToken);
-  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
+  const userClient = getSupabaseServerAnonClient(accessToken);
 
-  // 1. Consultar primero public.subscriptions en Supabase
-  let supabaseProRow: {
-    plan?: string | null;
-    status?: string | null;
-    provider?: string | null;
-    current_period_end?: string | null;
-  } | null = null;
-
-  if (dbReader) {
+  // 1. Fuente de verdad principal: RPC SECURITY DEFINER `get_my_subscription_status()`
+  // Garantiza que la prueba de 3 meses gratis da IA ilimitada y caduca automáticamente a los 90 días.
+  if (userClient) {
     try {
-      const { data: sub } = await dbReader
-        .from("subscriptions")
-        .select("plan, status, provider, current_period_end")
-        .eq("user_id", userId)
-        .maybeSingle();
-      if (sub) {
-        supabaseProRow = sub;
-        // Si es prueba gratuita manual y ya caducó, revertir a free en BD
-        if (
-          sub.provider === "manual" &&
-          sub.status === "trialing" &&
-          sub.current_period_end
-        ) {
-          const endMs = new Date(sub.current_period_end).getTime();
-          if (Number.isFinite(endMs) && endMs <= Date.now()) {
-            if (admin) {
-              await admin
-                .from("subscriptions")
-                .update({
-                  plan: "free",
-                  status: "inactive",
-                  cancel_at_period_end: false,
-                })
-                .eq("user_id", userId);
-            }
-            supabaseProRow = {
-              ...sub,
-              plan: "free",
-              status: "inactive",
-            };
-          }
+      const { data, error } = await userClient.rpc("get_my_subscription_status");
+      if (!error && data) {
+        const row = (Array.isArray(data) ? data[0] : data) as {
+          active?: boolean;
+        };
+        if (row?.active) {
+          return true;
+        }
+        // Si los pagos reales no están habilitados, manda el RPC
+        if (!ENABLE_REAL_PAYMENTS) {
+          return false;
         }
       }
     } catch {
-      // Silencioso
+      // Continuar con respaldo
     }
   }
 
-  const hasActiveSupabasePro = Boolean(
-    supabaseProRow &&
-      supabaseProRow.plan &&
-      supabaseProRow.plan !== "free" &&
-      (supabaseProRow.status === "active" ||
-        supabaseProRow.status === "trialing")
-  );
-
-  // Respetar siempre suscripciones PRO concedidas manualmente o por Google Play
-  if (
-    hasActiveSupabasePro &&
-    (supabaseProRow?.provider === "manual" ||
-      supabaseProRow?.provider === "google_play")
-  ) {
-    return true;
-  }
-
-  // 2. Comprobar Stripe en el modo activo actual por email (case-insensitive)
-  if (secretKey && email) {
+  // 2. Comprobar Stripe solo si ENABLE_REAL_PAYMENTS === true
+  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
+  if (ENABLE_REAL_PAYMENTS && secretKey && email) {
     try {
       const stripe = new Stripe(secretKey);
-      const normalizedEmail = email.trim().toLowerCase();
       const customers = await stripe.customers.list({
-        email: normalizedEmail,
+        email: email.trim().toLowerCase(),
         limit: 5,
       });
 
@@ -150,37 +108,42 @@ async function checkIsUserPro(
           });
           matched = trialingSubs.data[0];
         }
-        if (matched) {
-          if (admin) {
-            try {
-              await admin.from("subscriptions").upsert(
-                {
-                  user_id: userId,
-                  plan: "pro_monthly",
-                  status: matched.status === "trialing" ? "trialing" : "active",
-                  provider: "stripe",
-                  provider_customer_id: customer.id,
-                  provider_subscription_id: matched.id,
-                  cancel_at_period_end: Boolean(matched.cancel_at_period_end),
-                },
-                { onConflict: "user_id" }
-              );
-            } catch {
-              // Silencioso
-            }
-          }
+        if (matched) return true;
+      }
+    } catch {
+      // Silencioso
+    }
+  }
+
+  // 3. Respaldo en tabla public.subscriptions
+  const dbReader = getSupabaseAdminClient() ?? userClient;
+  if (dbReader) {
+    try {
+      const { data: sub } = await dbReader
+        .from("subscriptions")
+        .select("plan, status, current_period_end")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (
+        sub &&
+        sub.plan &&
+        sub.plan !== "free" &&
+        (sub.status === "active" || sub.status === "trialing")
+      ) {
+        const endTs = sub.current_period_end
+          ? new Date(sub.current_period_end).getTime()
+          : null;
+        if (!endTs || endTs >= Date.now()) {
           return true;
         }
       }
     } catch {
-      // Si Stripe falla temporalmente, respetar el estado activo en Supabase
-      if (hasActiveSupabasePro) return true;
+      // Silencioso
     }
   }
 
-  // 3. Si Stripe no encontró coincidencia pero el usuario tiene PRO activo en Supabase
-  // (p. ej. activado por webhook, cuenta migrada o proveedor distinto), respetarlo.
-  return hasActiveSupabasePro;
+  return false;
 }
 
 export async function checkServerAiQuota(
@@ -261,7 +224,7 @@ export async function checkServerAiQuota(
       status: 403,
       code: "QUOTA_EXCEEDED",
       error:
-        "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (3 meses gratis sin tarjeta; luego 2,99 €/mes) para análisis ilimitados.",
+        "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (3 meses gratis sin tarjeta y después 1,99 €/mes) para análisis ilimitados.",
       used,
       limit: FREE_MONTHLY_AI_LIMIT,
       remaining: 0,

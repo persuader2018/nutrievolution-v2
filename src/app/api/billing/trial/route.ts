@@ -1,19 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseAdminClient, verifySupabaseAccessToken } from "@/lib/supabase";
-
-const TRIAL_DAYS = 90;
-const TRIAL_PROVIDER_SUB_ID = "free_trial_90d";
+import {
+  getSupabaseServerAnonClient,
+  verifySupabaseAccessToken,
+} from "@/lib/supabase";
 
 function extractBearerToken(req: NextRequest): string {
   const auth = req.headers.get("authorization") || "";
   return auth.replace(/^Bearer\s+/i, "").trim();
 }
 
+interface ActivateTrialRpcRow {
+  ok?: boolean;
+  status?: string;
+  trial_ends_at?: string | null;
+  already_active?: boolean;
+  trial_used?: boolean;
+  message?: string;
+}
+
 export async function POST(req: NextRequest) {
   const token = extractBearerToken(req);
   if (!token) {
     return NextResponse.json(
-      { error: "Inicia sesión con tu cuenta para activar los 3 meses gratis PRO." },
+      {
+        ok: false,
+        error:
+          "Inicia sesión con tu cuenta para activar los 3 meses gratis sin tarjeta.",
+      },
       { status: 401 }
     );
   }
@@ -21,110 +34,86 @@ export async function POST(req: NextRequest) {
   const { user } = await verifySupabaseAccessToken(token);
   if (!user) {
     return NextResponse.json(
-      { error: "Tu sesión ha caducado. Inicia sesión de nuevo para continuar." },
+      {
+        ok: false,
+        error: "Tu sesión ha caducado. Inicia sesión de nuevo para continuar.",
+      },
       { status: 401 }
     );
   }
 
-  const admin = getSupabaseAdminClient();
-  if (!admin) {
+  const userClient = getSupabaseServerAnonClient(token);
+  if (!userClient) {
     return NextResponse.json(
-      { error: "El servicio de cuentas no está disponible temporalmente." },
+      {
+        ok: false,
+        error: "El servicio de cuentas no está disponible temporalmente.",
+      },
       { status: 503 }
     );
   }
 
   try {
-    // 1. Comprobar marca anti-trampas en app_metadata del usuario (inmutable desde cliente)
-    const { data: adminUserData } = await admin.auth.admin.getUserById(user.id);
-    const appMeta = (adminUserData?.user?.app_metadata ?? user.app_metadata ?? {}) as Record<
-      string,
-      unknown
-    >;
-
-    const metaTrialUsed = appMeta.pro_trial_used === true;
-
-    // 2. Comprobar también en la tabla public.subscriptions si ya tuvo prueba o suscripción previa
-    const { data: existingSub } = await admin
-      .from("subscriptions")
-      .select(
-        "plan, status, provider, provider_subscription_id, current_period_start, current_period_end, cancel_at_period_end"
-      )
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    const dbTrialUsed = Boolean(
-      existingSub &&
-        (existingSub.provider_subscription_id === TRIAL_PROVIDER_SUB_ID ||
-          existingSub.current_period_start !== null)
-    );
-
-    if (metaTrialUsed || dbTrialUsed) {
+    const { data, error } = await userClient.rpc("activate_free_pro_trial");
+    if (error) {
       return NextResponse.json(
         {
-          error:
-            "Esta cuenta ya ha disfrutado de los 3 meses gratis. Puedes continuar en Nutrievolution PRO por 2,99 €/mes.",
+          ok: false,
+          error: `No se pudo activar la prueba gratuita: ${error.message}`,
+        },
+        { status: 500 }
+      );
+    }
+
+    const row = (
+      Array.isArray(data) ? data[0] : data
+    ) as ActivateTrialRpcRow | null;
+
+    if (row?.ok) {
+      const status = row.status === "active" ? "active" : "trialing";
+      return NextResponse.json({
+        ok: true,
+        active: true,
+        tier: "pro",
+        status,
+        provider: "manual",
+        trialUsed: true,
+        trialExpired: false,
+        trialEndsAt: row.trial_ends_at ?? undefined,
+        alreadyActive: Boolean(row.already_active),
+        cancelAtPeriodEnd: false,
+      });
+    }
+
+    if (row?.trial_used) {
+      return NextResponse.json(
+        {
+          ok: false,
+          active: false,
+          tier: "free",
           trialUsed: true,
-          trialEndsAt:
-            existingSub?.current_period_end ||
-            (typeof appMeta.pro_trial_ends_at === "string"
-              ? appMeta.pro_trial_ends_at
-              : undefined),
+          trialExpired: true,
+          trialEndsAt: row.trial_ends_at ?? undefined,
+          error:
+            "Esta cuenta ya ha disfrutado de los 3 meses gratis. El precio posterior de Nutrievolution PRO es 1,99 €/mes.",
         },
         { status: 409 }
       );
     }
 
-    const now = new Date();
-    const trialEnd = new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
-    const nowIso = now.toISOString();
-    const trialEndIso = trialEnd.toISOString();
-
-    const { error: upsertErr } = await admin.from("subscriptions").upsert(
+    return NextResponse.json(
       {
-        user_id: user.id,
-        plan: "pro_monthly",
-        status: "trialing",
-        provider: "manual",
-        provider_customer_id: null,
-        provider_subscription_id: TRIAL_PROVIDER_SUB_ID,
-        current_period_start: nowIso,
-        current_period_end: trialEndIso,
-        cancel_at_period_end: false,
+        ok: false,
+        error:
+          row?.message ||
+          "No se pudo activar la prueba gratuita de 3 meses en este momento.",
       },
-      { onConflict: "user_id" }
+      { status: 400 }
     );
-
-    if (upsertErr) {
-      return NextResponse.json(
-        { error: "No se pudo guardar la activación de los 3 meses gratis." },
-        { status: 500 }
-      );
-    }
-
-    // Marcar irreversiblemente en app_metadata que esta cuenta ya usó sus 90 días gratis
-    await admin.auth.admin.updateUserById(user.id, {
-      app_metadata: {
-        ...appMeta,
-        pro_trial_used: true,
-        pro_trial_started_at: nowIso,
-        pro_trial_ends_at: trialEndIso,
-      },
-    });
-
-    return NextResponse.json({
-      ok: true,
-      active: true,
-      tier: "pro",
-      status: "trialing",
-      provider: "manual",
-      trialUsed: true,
-      trialEndsAt: trialEndIso,
-      cancelAtPeriodEnd: false,
-    });
   } catch (err) {
     return NextResponse.json(
       {
+        ok: false,
         error:
           err instanceof Error
             ? err.message
@@ -135,11 +124,11 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function PATCH(req: NextRequest) {
+export async function DELETE(req: NextRequest) {
   const token = extractBearerToken(req);
   if (!token) {
     return NextResponse.json(
-      { error: "Inicia sesión para gestionar tu prueba gratuita." },
+      { ok: false, error: "Inicia sesión para gestionar tu suscripción PRO." },
       { status: 401 }
     );
   }
@@ -147,62 +136,44 @@ export async function PATCH(req: NextRequest) {
   const { user } = await verifySupabaseAccessToken(token);
   if (!user) {
     return NextResponse.json(
-      { error: "Sesión no válida o caducada." },
+      { ok: false, error: "Sesión no válida o caducada." },
       { status: 401 }
     );
   }
 
-  const admin = getSupabaseAdminClient();
-  if (!admin) {
+  const userClient = getSupabaseServerAnonClient(token);
+  if (!userClient) {
     return NextResponse.json(
-      { error: "El servicio no está disponible temporalmente." },
+      { ok: false, error: "El servicio no está disponible temporalmente." },
       { status: 503 }
     );
   }
 
   try {
-    const { data: existingSub } = await admin
-      .from("subscriptions")
-      .select("plan, status, provider, current_period_end")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (
-      !existingSub ||
-      existingSub.provider !== "manual" ||
-      existingSub.status !== "trialing"
-    ) {
+    const { error } = await userClient.rpc("cancel_free_pro_trial");
+    if (error) {
       return NextResponse.json(
-        { error: "No tienes una prueba gratuita activa para cancelar." },
-        { status: 400 }
-      );
-    }
-
-    const { error: updateErr } = await admin
-      .from("subscriptions")
-      .update({ cancel_at_period_end: true })
-      .eq("user_id", user.id);
-
-    if (updateErr) {
-      return NextResponse.json(
-        { error: "No se pudo cancelar la prueba en este momento." },
+        {
+          ok: false,
+          error: `No se pudo dar de baja PRO en este momento: ${error.message}`,
+        },
         { status: 500 }
       );
     }
 
     return NextResponse.json({
       ok: true,
-      active: true,
-      tier: "pro",
-      status: "trialing",
-      provider: "manual",
+      active: false,
+      tier: "free",
+      status: "canceled",
+      provider: "none",
       trialUsed: true,
-      trialEndsAt: existingSub.current_period_end ?? undefined,
       cancelAtPeriodEnd: true,
     });
   } catch (err) {
     return NextResponse.json(
       {
+        ok: false,
         error:
           err instanceof Error
             ? err.message
@@ -213,6 +184,6 @@ export async function PATCH(req: NextRequest) {
   }
 }
 
-export async function DELETE(req: NextRequest) {
-  return PATCH(req);
+export async function PATCH(req: NextRequest) {
+  return DELETE(req);
 }

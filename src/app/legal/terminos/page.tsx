@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function TerminosPage() {
   return (
     <div className="min-h-screen bg-background text-on-background flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-outline-variant/70 bg-surface-lowest/90 backdrop-blur-md">
+      <header className="mobile-safe-top sticky top-0 z-30 border-b border-outline-variant/70 bg-surface-lowest/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Link
             href="/diario"
@@ -85,11 +85,12 @@ export default function TerminosPage() {
                   <strong className="text-on-surface">
                     Nutrievolution PRO (Oferta de lanzamiento):
                   </strong>{" "}
-                  <strong>3 meses gratis a 0 € sin tarjeta</strong>. Al finalizar
-                  los 90 días gratuitos, volverás automáticamente al plan Gratis
-                  sin ningún cobro automático; si decides continuar en PRO,
-                  podrás añadir tu método de pago por{" "}
-                  <strong>2,99 €/mes</strong> (impuestos incluidos). Incluye
+                  <strong>3 meses gratis sin tarjeta</strong> (0 € durante 90
+                  días, sin introducir ningún método de pago) y cancelación
+                  gratuita en cualquier momento. Al finalizar los 90 días
+                  gratuitos, volverás automáticamente al plan Gratis sin ningún
+                  cobro automático; si decides continuar en PRO, el precio será
+                  de <strong>1,99 €/mes</strong> (impuestos incluidos). Incluye
                   análisis de platos y etiquetas con IA ilimitados, Coach
                   Nutricional Semanal, análisis corporal IA y composición
                   Stories 9:16.

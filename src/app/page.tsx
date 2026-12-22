@@ -621,7 +621,7 @@ export default function HomePage() {
                     </span>
                   </div>
                   <p className="mt-1 text-[13px] font-semibold text-[var(--primary)]">
-                    Después 2,99 €/mes · Cancelación gratuita en cualquier momento
+                    Después 1,99 €/mes · Cancelación gratuita en cualquier momento
                   </p>
 
                   <ul className="mt-6 space-y-3 text-[14px] text-[var(--on-surface)]">

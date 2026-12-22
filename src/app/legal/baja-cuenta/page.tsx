@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -12,12 +12,16 @@ import {
 } from "lucide-react";
 import { LEGAL_CONFIG } from "@/config/legal";
 import { useNutritionStore } from "@/lib/store";
-import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { fetchWithAuth } from "@/lib/cloudSync";
 import LegalFooter from "@/components/LegalFooter";
 
 export default function BajaCuentaPage() {
-  const { isCloudConnected, cloudUserEmail, clearAllData } =
-    useNutritionStore();
+  const {
+    isCloudConnected,
+    cloudUserEmail,
+    clearAllData,
+    signOutAndResetSession,
+  } = useNutritionStore();
 
   const [confirmChecked, setConfirmChecked] = useState(false);
   const [confirmText, setConfirmText] = useState("");
@@ -27,6 +31,17 @@ export default function BajaCuentaPage() {
     text: string;
   } | null>(null);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const isNative =
+      Boolean(
+        (window as unknown as { Capacitor?: unknown }).Capacitor
+      ) || /; wv\)|Android.*Version\/\d/i.test(navigator.userAgent);
+    if (isNative) {
+      document.documentElement.classList.add("is-native-app");
+    }
+  }, []);
+
   const canDelete =
     confirmChecked && confirmText.trim().toUpperCase() === "ELIMINAR";
 
@@ -35,20 +50,13 @@ export default function BajaCuentaPage() {
     setDeleting(true);
     setResult(null);
 
-    try {
-      let accessToken: string | undefined;
-      const client = getSupabaseBrowserClient();
-      if (client) {
-        const { data } = await client.auth.getSession();
-        accessToken = data.session?.access_token;
-      }
+    const hasCloudSession = Boolean(cloudUserEmail);
 
-      // Llamada al endpoint servidor para eliminar cuenta en Supabase (si aplica)
-      const res = await fetch("/api/account/delete", {
+    try {
+      const res = await fetchWithAuth("/api/account/delete", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         },
         body: JSON.stringify({
           email: cloudUserEmail || undefined,
@@ -56,41 +64,48 @@ export default function BajaCuentaPage() {
         }),
       });
 
-      // Borramos siempre los datos locales del dispositivo (IndexedDB + localStorage)
-      await clearAllData();
-      if (client) {
-        try {
-          await client.auth.signOut();
-        } catch {
-          // Ignorar si ya estaba cerrada la sesión
-        }
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        message?: string;
+      };
+
+      if (hasCloudSession && !res.ok) {
+        setResult({
+          type: "error",
+          text:
+            data.error ||
+            data.message ||
+            "No se pudo eliminar tu cuenta en el servidor. Inténtalo de nuevo o escríbenos al correo de soporte.",
+        });
+        return;
       }
 
-      if (res.ok) {
-        setResult({
-          type: "ok",
-          text: "Todos tus datos locales han sido eliminados y la solicitud de baja de cuenta se ha procesado correctamente.",
-        });
-      } else {
-        const data = (await res.json().catch(() => ({}))) as {
-          error?: string;
-          message?: string;
-        };
-        setResult({
-          type: "ok",
-          text:
-            data.message ||
-            "Tus datos locales en este dispositivo se han eliminado por completo. Si tenías una cuenta en la nube y deseas confirmación adicional, escríbenos al correo indicado abajo.",
-        });
-      }
+      await clearAllData();
+      await signOutAndResetSession();
+
+      setResult({
+        type: "ok",
+        text: hasCloudSession
+          ? "Tu cuenta y todos tus datos han sido eliminados permanentemente. Ya no podrás iniciar sesión con esa contraseña."
+          : "Todos tus datos locales en este dispositivo han sido eliminados permanentemente.",
+      });
       setConfirmChecked(false);
       setConfirmText("");
     } catch {
-      await clearAllData();
-      setResult({
-        type: "ok",
-        text: "Todos tus datos locales en este dispositivo han sido eliminados. Si tenías cuenta en la nube, puedes confirmar la baja escribiendo al correo de soporte.",
-      });
+      if (hasCloudSession) {
+        setResult({
+          type: "error",
+          text: "Error de conexión al intentar eliminar tu cuenta en el servidor. Comprueba tu conexión e inténtalo de nuevo.",
+        });
+      } else {
+        await clearAllData();
+        setResult({
+          type: "ok",
+          text: "Todos tus datos locales en este dispositivo han sido eliminados permanentemente.",
+        });
+        setConfirmChecked(false);
+        setConfirmText("");
+      }
     } finally {
       setDeleting(false);
     }
@@ -104,16 +119,16 @@ export default function BajaCuentaPage() {
 
   return (
     <div className="min-h-screen bg-background text-on-background flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-outline-variant/70 bg-surface-lowest/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6">
+      <header className="mobile-safe-top sticky top-0 z-30 border-b border-outline-variant/70 bg-surface-lowest/95 pt-[max(env(safe-area-inset-top,0px),14px)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
           <Link
             href="/diario"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-primary hover:underline underline-offset-4"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-primary-soft px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-on-primary"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Volver a Nutrievolution
           </Link>
-          <span className="text-xs text-outline">
+          <span className="hidden text-xs text-outline sm:inline">
             Google Play Data Safety · RGPD
           </span>
         </div>
@@ -264,17 +279,35 @@ export default function BajaCuentaPage() {
                 {result && (
                   <div
                     role="status"
-                    className={`flex items-start gap-2 rounded-2xl p-3.5 text-xs font-medium ${
+                    className={`space-y-3 rounded-2xl p-4 text-xs font-medium sm:text-sm ${
                       result.type === "ok"
                         ? "bg-primary-soft text-on-primary-soft"
-                        : "bg-error-container text-on-error-container"
+                        : "border border-error/30 bg-error-container text-on-error-container"
                     }`}
                   >
-                    <CheckCircle2
-                      className="mt-0.5 h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>{result.text}</span>
+                    <div className="flex items-start gap-2">
+                      {result.type === "ok" ? (
+                        <CheckCircle2
+                          className="mt-0.5 h-4 w-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <AlertTriangle
+                          className="mt-0.5 h-4 w-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>{result.text}</span>
+                    </div>
+                    {result.type === "ok" && (
+                      <Link
+                        href="/diario"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-semibold text-on-primary transition hover:bg-primary-container sm:text-sm"
+                      >
+                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                        Volver a Nutrievolution
+                      </Link>
+                    )}
                   </div>
                 )}
               </div>
@@ -305,6 +338,17 @@ export default function BajaCuentaPage() {
               </span>
             </div>
           </section>
+
+          {/* Botón claro y grande para volver a la app desde cualquier móvil */}
+          <div className="pt-2">
+            <Link
+              href="/diario"
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-6 py-3 text-sm font-semibold text-on-primary shadow-sm transition hover:bg-primary-container sm:w-auto"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Volver a Nutrievolution
+            </Link>
+          </div>
         </article>
       </main>
 

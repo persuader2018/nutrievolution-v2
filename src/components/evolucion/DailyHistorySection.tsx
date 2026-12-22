@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   BookOpen,
-  Download,
   Droplets,
   Scale,
   Trash2,
@@ -13,7 +12,6 @@ import {
 } from "lucide-react";
 import { useNutritionStore } from "@/lib/store";
 import {
-  exportPeriodToCsv,
   formatSpanishDateFull,
   type DaySummaryRecord,
 } from "./evolutionUtils";
@@ -90,16 +88,6 @@ export default function DailyHistorySection({
               en {periodLabel.toLowerCase()}
             </p>
           </div>
-
-          <button
-            type="button"
-            disabled={activeDays.length === 0}
-            onClick={() => exportPeriodToCsv(days)}
-            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-low border border-outline-variant text-on-surface text-xs font-semibold hover:bg-surface-container transition-all duration-150 disabled:opacity-50 cursor-pointer"
-          >
-            <Download className="w-4 h-4 text-primary" aria-hidden="true" />
-            <span>Exportar CSV</span>
-          </button>
         </div>
 
         {activeDays.length === 0 ? (

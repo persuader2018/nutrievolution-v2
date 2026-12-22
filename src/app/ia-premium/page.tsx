@@ -244,7 +244,7 @@ export default function IaPremiumPage() {
 
     if (!isProActive && !canUseAi) {
       setErrorMsg(
-        "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (3 meses gratis a 0 € sin tarjeta) para análisis ilimitados."
+        "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (3 meses gratis sin tarjeta y después 1,99 €/mes) para análisis ilimitados."
       );
       return;
     }
@@ -459,15 +459,15 @@ export default function IaPremiumPage() {
           >
             <p className="text-xs sm:text-sm font-medium text-on-accent-container">
               Has completado tus <strong>5 análisis IA gratis</strong> de este
-              mes. Activa <strong>Nutrievolution PRO</strong> (3 meses gratis a
-              0 € sin tarjeta).
+              mes. Activa <strong>Nutrievolution PRO</strong> (3 meses gratis
+              sin tarjeta y después 1,99 €/mes).
             </p>
             <Link
               href="/cuenta"
               className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-primary text-on-primary text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 hover:bg-primary-container transition-colors"
             >
               <Sparkles className="w-4 h-4 text-[#FDE68A]" aria-hidden="true" />
-              <span>Activar PRO</span>
+              <span>3 meses gratis</span>
             </Link>
           </div>
         ) : null}

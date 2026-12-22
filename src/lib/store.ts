@@ -598,6 +598,10 @@ export interface NutritionStoreContextValue {
 
   canUseAi: boolean;
   remainingAiAnalyses: number;
+  trialUsed: boolean;
+  trialExpired: boolean;
+  trialEndsAt: string | null;
+  trialDaysLeft: number | null;
 
   cloudSyncStatus: "idle" | "syncing" | "saving" | "synced" | "error";
   lastCloudSyncAt: string | null;
@@ -729,6 +733,10 @@ export function NutritionProvider({
   const [cloudDailyBackups, setCloudDailyBackups] = useState<
     CloudDailyBackupItem[]
   >([]);
+  const [trialUsed, setTrialUsed] = useState(false);
+  const [trialExpired, setTrialExpired] = useState(false);
+  const [trialEndsAt, setTrialEndsAt] = useState<string | null>(null);
+  const [trialDaysLeft, setTrialDaysLeft] = useState<number | null>(null);
   const cloudLoadedForUserRef = useRef<string | null>(null);
   const cloudSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(() =>
@@ -1058,6 +1066,10 @@ export function NutritionProvider({
     setCloudUserEmail(null);
     setCloudUserId(null);
     setSubscription(DEFAULT_FREE_PLAN);
+    setTrialUsed(false);
+    setTrialExpired(false);
+    setTrialEndsAt(null);
+    setTrialDaysLeft(null);
     setCloudSyncStatus("idle");
     setLastCloudSyncAt(null);
     setCloudDailyBackups([]);
@@ -1096,12 +1108,15 @@ export function NutritionProvider({
         const params = new URLSearchParams();
         if (targetEmail) params.set("email", targetEmail);
         if (targetUserId) params.set("userId", targetUserId);
-        const res = await fetch(`/api/billing/status?${params.toString()}`, {
+        const res = await fetchWithAuth(`/api/billing/status?${params.toString()}`, {
           cache: "no-store",
         });
         if (!res.ok) {
           return {
-            active: subscription.tier === "pro" && subscription.status === "active",
+            active:
+              subscription.tier === "pro" &&
+              (subscription.status === "active" ||
+                subscription.status === "trialing"),
             tier: subscription.tier,
             status: subscription.status,
             customerId: subscription.stripeCustomerId,
@@ -1114,11 +1129,26 @@ export function NutritionProvider({
           status?: "active" | "trialing" | "past_due" | "canceled" | "inactive";
           provider?: "stripe" | "google_play" | "manual";
           trialUsed?: boolean;
+          trialExpired?: boolean;
           trialEndsAt?: string;
+          daysLeft?: number;
+          trialDaysLeft?: number;
           cancelAtPeriodEnd?: boolean;
           customerId?: string;
           testMode?: boolean;
         };
+
+        const resolvedDaysLeft =
+          typeof data.trialDaysLeft === "number"
+            ? data.trialDaysLeft
+            : typeof data.daysLeft === "number"
+              ? data.daysLeft
+              : null;
+
+        setTrialUsed(Boolean(data.trialUsed));
+        setTrialExpired(Boolean(data.trialExpired));
+        setTrialEndsAt(data.trialEndsAt ?? null);
+        setTrialDaysLeft(resolvedDaysLeft);
 
         if (data.active) {
           const proStatus = data.status === "trialing" ? "trialing" : "active";
@@ -1139,7 +1169,9 @@ export function NutritionProvider({
             status: proStatus,
             provider: data.provider,
             trialUsed: data.trialUsed,
+            trialExpired: false,
             trialEndsAt: data.trialEndsAt,
+            trialDaysLeft: resolvedDaysLeft ?? undefined,
             cancelAtPeriodEnd: data.cancelAtPeriodEnd,
             customerId: data.customerId,
             testMode: data.testMode,
@@ -1149,6 +1181,7 @@ export function NutritionProvider({
         // El servidor confirma que NO tiene suscripción activa en el modo actual -> volver a Free (conservando trialUsed/trialEndsAt)
         const nextFree: SubscriptionPlan = {
           ...DEFAULT_FREE_PLAN,
+          status: data.trialExpired ? "canceled" : "inactive",
           ...(data.trialUsed !== undefined ? { trialUsed: data.trialUsed } : {}),
           ...(data.trialEndsAt ? { trialEndsAt: data.trialEndsAt } : {}),
         };
@@ -1180,7 +1213,9 @@ export function NutritionProvider({
           status: data.status ?? "inactive",
           provider: data.provider,
           trialUsed: data.trialUsed,
+          trialExpired: Boolean(data.trialExpired),
           trialEndsAt: data.trialEndsAt,
+          trialDaysLeft: resolvedDaysLeft ?? undefined,
           cancelAtPeriodEnd: data.cancelAtPeriodEnd,
           customerId: data.customerId,
           testMode: data.testMode,
@@ -1809,9 +1844,6 @@ export function NutritionProvider({
       if (p.savedFoodsCatalog && typeof p.savedFoodsCatalog === "object") {
         setSavedFoodsCatalog(p.savedFoodsCatalog);
       }
-      if (Array.isArray(p.hydratedPhotos) && p.hydratedPhotos.length > 0) {
-        setProgressPhotos(p.hydratedPhotos);
-      }
       setCloudSyncStatus("synced");
       setLastCloudSyncAt(res.updatedAt || new Date().toISOString());
       return { ok: true };
@@ -1868,11 +1900,6 @@ export function NutritionProvider({
               ...prev,
             }));
           }
-          if (Array.isArray(p.hydratedPhotos) && p.hydratedPhotos.length > 0) {
-            setProgressPhotos((prev) =>
-              prev.length > 0 ? prev : p.hydratedPhotos!
-            );
-          }
         }
         setLastCloudSyncAt(loaded.updatedAt || null);
         setCloudSyncStatus("synced");
@@ -1888,7 +1915,7 @@ export function NutritionProvider({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, cloudUserId]);
 
-  // Guardado automático con debounce de ~2s en Supabase ("live" + copia diaria de hoy)
+  // Guardado automático silencioso con debounce de 1.5s en Supabase ("live", sin fotos)
   useEffect(() => {
     if (!hydrated || !cloudUserId) return;
     if (cloudLoadedForUserRef.current !== cloudUserId) return;
@@ -1899,7 +1926,7 @@ export function NutritionProvider({
 
     cloudSyncTimerRef.current = setTimeout(() => {
       void syncNowToCloud();
-    }, 2000);
+    }, 1500);
 
     return () => {
       if (cloudSyncTimerRef.current) {
@@ -2110,6 +2137,10 @@ export function NutritionProvider({
       streak,
       canUseAi,
       remainingAiAnalyses,
+      trialUsed,
+      trialExpired,
+      trialEndsAt,
+      trialDaysLeft,
       cloudSyncStatus,
       lastCloudSyncAt,
       cloudDailyBackups,
@@ -2173,6 +2204,10 @@ export function NutritionProvider({
       streak,
       canUseAi,
       remainingAiAnalyses,
+      trialUsed,
+      trialExpired,
+      trialEndsAt,
+      trialDaysLeft,
       cloudSyncStatus,
       lastCloudSyncAt,
       cloudDailyBackups,

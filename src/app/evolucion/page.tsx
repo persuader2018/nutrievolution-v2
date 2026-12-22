@@ -50,6 +50,7 @@ export default function EvolucionPage() {
   const [customFrom, setCustomFrom] = useState<string>(defaultFrom);
   const [customTo, setCustomTo] = useState<string>(defaultTo);
   const [showCustomRange, setShowCustomRange] = useState<boolean>(false);
+  const [exportToast, setExportToast] = useState<string | null>(null);
 
   const analytics = useMemo(
     () =>
@@ -93,20 +94,37 @@ export default function EvolucionPage() {
     }
   }
 
+  async function handleExportPeriod() {
+    const res = await exportPeriodToCsv(analytics.daysInRange);
+    setExportToast(res.message);
+    setTimeout(() => {
+      setExportToast((prev) => (prev === res.message ? null : prev));
+    }, 3200);
+  }
+
   const headerActions = (
     <button
       type="button"
-      onClick={() => exportPeriodToCsv(analytics.daysInRange)}
+      onClick={() => void handleExportPeriod()}
+      aria-label="Exportar resumen del periodo"
       className="min-h-[40px] inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-lowest border border-outline-variant text-on-surface text-xs font-semibold hover:bg-surface-low transition-colors cursor-pointer"
     >
       <Download className="w-4 h-4 text-primary" aria-hidden="true" />
-      <span className="hidden sm:inline">Exportar CSV</span>
+      <span className="hidden sm:inline">Exportar</span>
     </button>
   );
 
   return (
     <AppShell activeTab="evolucion" headerActions={headerActions}>
       <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-10 flex flex-col gap-6">
+        {exportToast && (
+          <div
+            role="status"
+            className="rounded-2xl bg-primary-soft border border-primary/25 px-4 py-3 text-sm font-semibold text-on-primary-soft shadow-botanical animate-fade-up"
+          >
+            {exportToast}
+          </div>
+        )}
         {/* Cabecera con foto de fondo + Barra de filtros cristal */}
         <section className="relative overflow-hidden rounded-3xl shadow-botanical-elevated animate-fade-up">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -325,11 +343,11 @@ export default function EvolucionPage() {
                   {totalHistoryDays === 1 ? "día guardado" : "días guardados"}
                 </span>
                 <h2 className="font-display text-lg sm:text-xl font-semibold text-on-surface mt-1.5 leading-snug">
-                  Historial día a día y Exportar CSV
+                  Historial día a día
                 </h2>
                 <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5">
-                  Revisa tus registros diarios, amplía fotos, abre días en el
-                  Diario o descarga tu CSV.
+                  Revisa tus registros diarios, amplía tus fotos de progreso o
+                  abre cualquier día en el Diario.
                 </p>
               </div>
             </div>

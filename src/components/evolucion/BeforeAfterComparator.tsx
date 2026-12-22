@@ -600,8 +600,8 @@ export default function BeforeAfterComparator() {
                     Has usado tus 5 análisis IA gratis este mes
                   </p>
                   <p className="text-xs sm:text-sm text-[#C8E7D4]">
-                    Activa Nutrievolution PRO (3 meses gratis a 0 € sin tarjeta ·
-                    luego 2,99 €/mes) para análisis ilimitados.
+                    Activa Nutrievolution PRO (3 meses gratis sin tarjeta y
+                    después 1,99 €/mes) para análisis ilimitados.
                   </p>
                 </div>
                 <Link
