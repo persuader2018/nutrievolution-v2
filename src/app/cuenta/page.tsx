@@ -470,10 +470,10 @@ function CuentaPageContent() {
         {/* BLOQUE 1 — Tu cuenta */}
         <section
           ref={authSectionRef}
-          className="rounded-3xl bg-surface-lowest p-5 shadow-[var(--shadow-card)] ring-1 ring-outline-variant/60 sm:p-6"
+          className="overflow-hidden rounded-3xl bg-surface-lowest p-5 shadow-[var(--shadow-card)] ring-1 ring-outline-variant/60 sm:p-6"
         >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-start gap-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3.5">
+            <div className="flex items-start gap-3.5 min-w-0 flex-1">
               <div
                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
                   isCloudConnected
@@ -487,20 +487,20 @@ function CuentaPageContent() {
                   <HardDrive className="h-5 w-5" aria-hidden="true" />
                 )}
               </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-display text-lg font-bold text-on-surface">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <h2 className="font-display text-base sm:text-lg font-bold text-on-surface break-all leading-snug">
                     {isCloudConnected
                       ? cloudUserEmail
                       : "Iniciar sesión o crear cuenta"}
                   </h2>
                   {isCloudConnected && (
-                    <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-on-primary-soft">
+                    <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-on-primary-soft">
                       Conectada
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-sm text-on-surface-variant">
+                <p className="mt-1 text-sm text-on-surface-variant break-words">
                   {isCloudConnected
                     ? "Tus datos se guardan y recuperan solos en la nube. Tus fotos corporales se quedan únicamente en este dispositivo."
                     : "Crea una cuenta gratis en 10 segundos para usar la IA, guardar tus datos en la nube y activar 3 meses PRO gratis."}
@@ -513,7 +513,7 @@ function CuentaPageContent() {
                 type="button"
                 onClick={handleSignOut}
                 disabled={authLoading}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-outline-variant bg-surface-low px-4 py-2 text-xs sm:text-sm font-semibold text-on-surface transition hover:bg-surface-container disabled:opacity-50 cursor-pointer"
+                className="inline-flex min-h-[42px] w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface-low px-4 py-2 text-xs sm:text-sm font-semibold text-on-surface transition hover:bg-surface-container disabled:opacity-50 cursor-pointer"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 Cerrar sesión

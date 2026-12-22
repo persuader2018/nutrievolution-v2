@@ -34,6 +34,8 @@ import {
 } from "@/components/illustrations/BotanicalArt";
 import { formatDateKey, useNutritionStore } from "@/lib/store";
 
+const SHOW_WEEKLY_COACH = false;
+
 export default function EvolucionPage() {
   const { dailyLogs, progressPhotos, goals, streak } = useNutritionStore();
 
@@ -549,8 +551,8 @@ export default function EvolucionPage() {
           />
         </div>
 
-        {/* Coach Nutricional Semanal IA */}
-        <WeeklyCoachCard analytics={analytics} />
+        {/* Coach Nutricional Semanal IA (oculto temporalmente; cambiar SHOW_WEEKLY_COACH a true para reactivar) */}
+        {SHOW_WEEKLY_COACH && <WeeklyCoachCard analytics={analytics} />}
       </div>
     </AppShell>
   );
