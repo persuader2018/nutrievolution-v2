@@ -3,13 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { X, Plus, Check } from "lucide-react";
 import type { FoodItem, MealType } from "@/types/nutrition";
-
-const MEAL_LABELS: Record<MealType, string> = {
-  breakfast: "Desayuno",
-  lunch: "Almuerzo",
-  dinner: "Cena",
-  snack: "Tentempié",
-};
+import { useI18n } from "@/lib/i18n";
 
 interface CustomFoodModalProps {
   open: boolean;
@@ -27,6 +21,18 @@ export default function CustomFoodModal({
   selectedMealType,
   onCreateCustomFood,
 }: CustomFoodModalProps) {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
+
+  const mealLabel =
+    selectedMealType === "breakfast"
+      ? tr("Desayuno", "Breakfast")
+      : selectedMealType === "lunch"
+        ? tr("Almuerzo", "Lunch")
+        : selectedMealType === "dinner"
+          ? tr("Cena", "Dinner")
+          : tr("Tentempié", "Snacks");
+
   const [name, setName] = useState("");
   const [brand, setBrand] = useState("");
   const [calories, setCalories] = useState("");
@@ -61,7 +67,12 @@ export default function CustomFoodModal({
     e.preventDefault();
     const cleanName = name.trim();
     if (cleanName.length < 2) {
-      setError("Escribe el nombre del alimento (mínimo 2 letras).");
+      setError(
+        tr(
+          "Escribe el nombre del alimento (mínimo 2 letras).",
+          "Enter the food name (at least 2 characters)."
+        )
+      );
       return;
     }
 
@@ -72,19 +83,39 @@ export default function CustomFoodModal({
     const serving = parseNum(servingGrams);
 
     if (Number.isNaN(kcal) || kcal < 0 || kcal > 1000) {
-      setError("Indica unas calorías por 100g válidas (0 a 1000).");
+      setError(
+        tr(
+          "Indica unas calorías por 100g válidas (0 a 1000).",
+          "Enter valid calories per 100g (0 to 1000)."
+        )
+      );
       return;
     }
     if (Number.isNaN(prot) || prot < 0 || prot > 100) {
-      setError("Indica proteínas por 100g válidas (0 a 100).");
+      setError(
+        tr(
+          "Indica proteínas por 100g válidas (0 a 100).",
+          "Enter valid protein per 100g (0 to 100)."
+        )
+      );
       return;
     }
     if (Number.isNaN(carb) || carb < 0 || carb > 100) {
-      setError("Indica carbohidratos por 100g válidos (0 a 100).");
+      setError(
+        tr(
+          "Indica carbohidratos por 100g válidos (0 a 100).",
+          "Enter valid carbs per 100g (0 to 100)."
+        )
+      );
       return;
     }
     if (Number.isNaN(fats) || fats < 0 || fats > 100) {
-      setError("Indica grasas por 100g válidas (0 a 100).");
+      setError(
+        tr(
+          "Indica grasas por 100g válidas (0 a 100).",
+          "Enter valid fat per 100g (0 to 100)."
+        )
+      );
       return;
     }
 
@@ -124,16 +155,19 @@ export default function CustomFoodModal({
               id="custom-food-modal-title"
               className="font-display text-2xl font-bold text-[var(--on-surface)]"
             >
-              Crear alimento propio
+              {tr("Crear alimento propio", "Create custom food")}
             </h2>
             <p className="mt-0.5 text-sm text-[var(--on-surface-variant)]">
-              Introduce los valores por 100g. Se guardará en tu lista «Propios».
+              {tr(
+                "Introduce los valores por 100g. Se guardará en tu lista «Propios».",
+                "Enter values per 100g. It will be saved under your «Custom» tab."
+              )}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar modal"
+            aria-label={tr("Cerrar modal", "Close modal")}
             className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--outline-variant)] text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]"
           >
             <X className="h-5 w-5" />
@@ -146,7 +180,7 @@ export default function CustomFoodModal({
               htmlFor="cf-name"
               className="mb-1 block text-sm font-bold text-[var(--on-surface)]"
             >
-              Nombre del alimento *
+              {tr("Nombre del alimento *", "Food name *")}
             </label>
             <input
               id="cf-name"
@@ -154,7 +188,10 @@ export default function CustomFoodModal({
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ej: Tortitas de avena caseras"
+              placeholder={tr(
+                "Ej: Tortitas de avena caseras",
+                "e.g. Homemade oat pancakes"
+              )}
               className="min-h-[46px] w-full rounded-xl border-2 border-[#005036]/30 bg-white px-3.5 text-base text-[var(--on-surface)] focus:border-[#005036] focus:outline-none focus:ring-4 focus:ring-[#005036]/10"
             />
           </div>
@@ -164,14 +201,14 @@ export default function CustomFoodModal({
               htmlFor="cf-brand"
               className="mb-1 block text-sm font-semibold text-[var(--on-surface-variant)]"
             >
-              Marca (opcional)
+              {tr("Marca (opcional)", "Brand (optional)")}
             </label>
             <input
               id="cf-brand"
               type="text"
               value={brand}
               onChange={(e) => setBrand(e.target.value)}
-              placeholder="Ej: Casero, Hacendado..."
+              placeholder={tr("Ej: Casero, Hacendado...", "e.g. Homemade, Trader Joe's...")}
               className="min-h-[46px] w-full rounded-xl border-2 border-[var(--outline-variant)] bg-white px-3.5 text-base text-[var(--on-surface)] focus:border-[#005036] focus:outline-none"
             />
           </div>
@@ -182,7 +219,7 @@ export default function CustomFoodModal({
                 htmlFor="cf-kcal"
                 className="mb-1 block text-sm font-bold text-[var(--on-surface)]"
               >
-                Calorías / 100g *
+                {tr("Calorías / 100g *", "Calories / 100g *")}
               </label>
               <input
                 id="cf-kcal"
@@ -191,7 +228,7 @@ export default function CustomFoodModal({
                 required
                 value={calories}
                 onChange={(e) => setCalories(e.target.value)}
-                placeholder="Ej: 215"
+                placeholder={tr("Ej: 215", "e.g. 215")}
                 className="min-h-[46px] w-full rounded-xl border-2 border-[#005036]/30 bg-white px-3.5 font-mono text-base font-semibold tabular-nums focus:border-[#005036] focus:outline-none"
               />
             </div>
@@ -201,7 +238,7 @@ export default function CustomFoodModal({
                 htmlFor="cf-serving"
                 className="mb-1 block text-sm font-semibold text-[var(--on-surface-variant)]"
               >
-                Ración típica (g)
+                {tr("Ración típica (g)", "Typical serving (g)")}
               </label>
               <input
                 id="cf-serving"
@@ -221,7 +258,7 @@ export default function CustomFoodModal({
                 htmlFor="cf-prot"
                 className="mb-1 block text-xs font-bold text-[#0F766E] sm:text-sm"
               >
-                Prot / 100g *
+                {tr("Prot / 100g *", "Prot / 100g *")}
               </label>
               <input
                 id="cf-prot"
@@ -240,7 +277,7 @@ export default function CustomFoodModal({
                 htmlFor="cf-carbs"
                 className="mb-1 block text-xs font-bold text-[#B45309] sm:text-sm"
               >
-                Carbos / 100g *
+                {tr("Carbos / 100g *", "Carbs / 100g *")}
               </label>
               <input
                 id="cf-carbs"
@@ -259,7 +296,7 @@ export default function CustomFoodModal({
                 htmlFor="cf-fat"
                 className="mb-1 block text-xs font-bold text-[#914847] sm:text-sm"
               >
-                Grasas / 100g *
+                {tr("Grasas / 100g *", "Fat / 100g *")}
               </label>
               <input
                 id="cf-fat"
@@ -282,7 +319,10 @@ export default function CustomFoodModal({
               className="h-5 w-5 accent-[#005036]"
             />
             <span>
-              Añadir también ahora a {MEAL_LABELS[selectedMealType]}
+              {tr(
+                `Añadir también ahora a ${mealLabel}`,
+                `Also add now to ${mealLabel}`
+              )}
             </span>
           </label>
 
@@ -298,7 +338,7 @@ export default function CustomFoodModal({
               onClick={onClose}
               className="min-h-[46px] rounded-xl border border-[var(--outline-variant)] px-4 text-sm font-semibold text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]"
             >
-              Cancelar
+              {tr("Cancelar", "Cancel")}
             </button>
             <button
               type="submit"
@@ -310,7 +350,9 @@ export default function CustomFoodModal({
                 <Check className="h-4 w-4" />
               )}
               <span>
-                {addNow ? "Guardar y añadir" : "Guardar alimento propio"}
+                {addNow
+                  ? tr("Guardar y añadir", "Save & add")
+                  : tr("Guardar alimento propio", "Save custom food")}
               </span>
             </button>
           </div>

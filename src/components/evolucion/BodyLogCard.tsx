@@ -14,6 +14,7 @@ import {
   Trash2,
   ZoomIn,
 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { useNutritionStore, formatDateKey } from "@/lib/store";
 import { useIsNativeAndroidApp } from "@/lib/platform";
 import { isNativeHealthConnectAvailable } from "@/lib/healthConnect";
@@ -33,6 +34,8 @@ function parseDecimal(raw: string): number | null {
 }
 
 export default function BodyLogCard() {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
   const {
     hydrated,
     selectedDate,
@@ -126,7 +129,7 @@ export default function BodyLogCard() {
       });
     }
 
-    setSavedFeedback("Datos corporales guardados");
+    setSavedFeedback(tr("Datos corporales guardados", "Body metrics saved"));
     setTimeout(() => setSavedFeedback(null), 2600);
   }
 
@@ -150,7 +153,7 @@ export default function BodyLogCard() {
       label: "frontal",
     });
 
-    setSavedFeedback("Foto de progreso guardada");
+    setSavedFeedback(tr("Foto de progreso guardada", "Progress photo saved"));
     setTimeout(() => setSavedFeedback(null), 2600);
   }
 
@@ -167,7 +170,7 @@ export default function BodyLogCard() {
       setPhotoError(
         err instanceof Error
           ? err.message
-          : "No se pudo procesar la fotografía."
+          : tr("No se pudo procesar la fotografía.", "Could not process the photo.")
       );
     }
   }
@@ -204,7 +207,10 @@ export default function BodyLogCard() {
       const message =
         res && typeof res === "object" && "message" in res && res.message
           ? res.message
-          : "Peso y % grasa traídos de Health Connect";
+          : tr(
+              "Peso y % grasa traídos de Health Connect",
+              "Weight and body fat % imported from Health Connect"
+            );
       setSavedFeedback(message);
       setTimeout(() => setSavedFeedback(null), 3200);
     } finally {
@@ -223,14 +229,14 @@ export default function BodyLogCard() {
           <div className="flex flex-wrap items-center gap-3">
             <div>
               <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-primary">
-                Seguimiento físico privado
+                {tr("Seguimiento físico privado", "Private body tracking")}
               </span>
               <h2
                 id="body-log-heading"
                 className="font-display text-2xl sm:text-3xl font-semibold text-on-surface mt-0.5"
               >
-                Registro corporal de{" "}
-                <span className="italic text-primary">hoy</span>
+                {tr("Registro corporal de ", "Body log for ")}
+                <span className="italic text-primary">{tr("hoy", "today")}</span>
               </h2>
             </div>
 
@@ -246,14 +252,16 @@ export default function BodyLogCard() {
                 ) : (
                   <HeartPulse className="w-4 h-4 text-primary" aria-hidden="true" />
                 )}
-                <span>Traer de Health Connect</span>
+                <span>{tr("Traer de Health Connect", "Import from Health Connect")}</span>
               </button>
             )}
           </div>
 
           <label className="flex items-center gap-2 self-start sm:self-auto">
             <Calendar className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-            <span className="sr-only">Fecha del registro corporal</span>
+            <span className="sr-only">
+              {tr("Fecha del registro corporal", "Body log date")}
+            </span>
             <input
               type="date"
               value={logDate}
@@ -271,12 +279,12 @@ export default function BodyLogCard() {
               <label className="flex flex-col gap-1.5">
                 <span className="text-sm font-semibold text-on-surface inline-flex items-center gap-1.5">
                   <Scale className="w-4 h-4 text-primary" aria-hidden="true" />
-                  Peso corporal (kg)
+                  {tr("Peso corporal (kg)", "Body weight (kg)")}
                 </span>
                 <input
                   type="text"
                   inputMode="decimal"
-                  placeholder="Ej: 74,5"
+                  placeholder={tr("Ej: 74,5", "e.g., 74.5")}
                   value={weightInput}
                   onChange={(e) => setWeightDraft(e.target.value)}
                   onBlur={handleSaveMetrics}
@@ -287,12 +295,12 @@ export default function BodyLogCard() {
               <label className="flex flex-col gap-1.5">
                 <span className="text-sm font-semibold text-on-surface inline-flex items-center gap-1.5">
                   <Activity className="w-4 h-4 text-tertiary" aria-hidden="true" />
-                  % Grasa corporal
+                  {tr("% Grasa corporal", "Body fat %")}
                 </span>
                 <input
                   type="text"
                   inputMode="decimal"
-                  placeholder="Ej: 15,2"
+                  placeholder={tr("Ej: 15,2", "e.g., 15.2")}
                   value={bodyFatInput}
                   onChange={(e) => setBodyFatDraft(e.target.value)}
                   onBlur={handleSaveMetrics}
@@ -308,7 +316,7 @@ export default function BodyLogCard() {
                 className="min-h-[46px] px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm sm:text-base font-semibold shadow-sm hover:bg-primary-container transition-all duration-150 active:scale-[0.98] inline-flex items-center gap-2 cursor-pointer"
               >
                 <Check className="w-4 h-4" aria-hidden="true" />
-                <span>Guardar medidas</span>
+                <span>{tr("Guardar medidas", "Save metrics")}</span>
               </button>
 
               {savedFeedback && (
@@ -325,7 +333,7 @@ export default function BodyLogCard() {
             {/* Resumen del análisis del día seleccionado */}
             <div className="rounded-2xl bg-surface-low p-4 border border-outline-variant/60 flex flex-col gap-2">
               <span className="text-sm font-semibold text-on-surface">
-                Resumen del día ({formatSpanishDateFull(logDate)})
+                {tr("Resumen del día", "Daily summary")} ({formatSpanishDateFull(logDate, locale)})
               </span>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-mono tabular-nums">
                 <span className="font-bold text-primary">
@@ -338,7 +346,7 @@ export default function BodyLogCard() {
                   C {dayTotals.carbs}g
                 </span>
                 <span className="text-macro-fat font-semibold">
-                  G {dayTotals.fat}g
+                  {locale === "en" ? "F" : "G"} {dayTotals.fat}g
                 </span>
               </div>
             </div>
@@ -352,7 +360,7 @@ export default function BodyLogCard() {
               accept="image/*"
               onChange={handlePhotoSelected}
               className="hidden"
-              aria-label="Subir foto corporal desde galería"
+              aria-label={tr("Subir foto corporal desde galería", "Upload body photo from gallery")}
             />
 
             {latestPhoto && latestPhoto.imageDataUrl.trim() ? (
@@ -360,28 +368,31 @@ export default function BodyLogCard() {
                 <button
                   type="button"
                   onClick={() => setZoomUrl(latestPhoto.imageDataUrl)}
-                  aria-label="Ampliar foto corporal"
+                  aria-label={tr("Ampliar foto corporal", "Enlarge body photo")}
                   className="group block w-full h-56 sm:h-64 relative cursor-pointer"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={latestPhoto.imageDataUrl}
-                    alt={`Foto de progreso corporal del ${logDate}`}
+                    alt={tr(
+                      `Foto de progreso corporal del ${logDate}`,
+                      `Body progress photo from ${logDate}`
+                    )}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   <span className="absolute bottom-3 left-3 glass-dark px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-1.5">
                     <ZoomIn className="w-4 h-4" aria-hidden="true" />
-                    <span>Tocar para ampliar</span>
+                    <span>{tr("Tocar para ampliar", "Tap to enlarge")}</span>
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => deleteProgressPhoto(latestPhoto.id)}
-                  aria-label="Borrar foto de progreso"
+                  aria-label={tr("Borrar foto de progreso", "Delete progress photo")}
                   className="glass-light absolute top-3 right-3 min-h-[40px] px-3.5 py-1.5 rounded-full text-error text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-error-container cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" aria-hidden="true" />
-                  <span>Borrar</span>
+                  <span>{tr("Borrar", "Delete")}</span>
                 </button>
               </div>
             ) : (
@@ -389,11 +400,13 @@ export default function BodyLogCard() {
                 <BodyEvolutionIllustration className="w-20 h-20 shrink-0 text-primary" />
                 <div>
                   <p className="font-display text-lg font-semibold text-on-surface">
-                    Foto corporal de progreso
+                    {tr("Foto corporal de progreso", "Body progress photo")}
                   </p>
                   <p className="text-sm text-on-surface-variant mt-0.5">
-                    Se guarda de forma 100% privada en tu dispositivo para
-                    comparar tu evolución y compartir en Stories.
+                    {tr(
+                      "Se guarda de forma 100% privada en tu dispositivo para comparar tu evolución y compartir en Stories.",
+                      "Saved 100% privately on your device to compare your progress and share to Stories."
+                    )}
                   </p>
                 </div>
               </div>
@@ -406,7 +419,7 @@ export default function BodyLogCard() {
                 className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-low text-on-surface border-2 border-[#005036]/25 text-sm sm:text-base font-semibold hover:bg-surface-container transition-all cursor-pointer"
               >
                 <Camera className="w-4 h-4 text-primary" aria-hidden="true" />
-                <span>Hacer foto</span>
+                <span>{tr("Hacer foto", "Take photo")}</span>
               </button>
               <button
                 type="button"
@@ -414,7 +427,7 @@ export default function BodyLogCard() {
                 className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-low text-on-surface border-2 border-[#005036]/25 text-sm sm:text-base font-semibold hover:bg-surface-container transition-all cursor-pointer"
               >
                 <ImageIcon className="w-4 h-4 text-primary" aria-hidden="true" />
-                <span>Galería</span>
+                <span>{tr("Galería", "Gallery")}</span>
               </button>
             </div>
 
@@ -435,7 +448,12 @@ export default function BodyLogCard() {
               className="w-full min-h-[54px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#005036] via-[#0F6B4B] to-[#005036] text-white font-bold text-base shadow-md hover:brightness-105 transition-all duration-150 active:scale-[0.99] inline-flex items-center justify-center gap-2.5 cursor-pointer"
             >
               <Share2 className="w-5 h-5 text-[#FDE68A]" aria-hidden="true" />
-              <span>Compartir foto con análisis del día (Stories 9:16)</span>
+              <span>
+                {tr(
+                  "Compartir foto con análisis del día (Stories 9:16)",
+                  "Share photo with daily summary (Stories 9:16)"
+                )}
+              </span>
             </button>
           </div>
         )}
@@ -444,7 +462,7 @@ export default function BodyLogCard() {
       <StoriesShareModal
         open={storiesOpen}
         onClose={() => setStoriesOpen(false)}
-        dateLabel={formatSpanishDateFull(logDate)}
+        dateLabel={formatSpanishDateFull(logDate, locale)}
         totals={dayTotals}
         goals={goals}
         weightKg={effectiveWeight}
@@ -454,7 +472,7 @@ export default function BodyLogCard() {
 
       <PhotoZoomModal
         imageUrl={zoomUrl}
-        title={`Progreso corporal · ${formatSpanishDateFull(logDate)}`}
+        title={`${tr("Progreso corporal", "Body progress")} · ${formatSpanishDateFull(logDate, locale)}`}
         onClose={() => setZoomUrl(null)}
       />
 
@@ -464,7 +482,7 @@ export default function BodyLogCard() {
         onCapture={saveCapturedBodyPhoto}
         defaultFacingMode="environment"
         maxDimension={900}
-        title="Foto corporal de progreso"
+        title={tr("Foto corporal de progreso", "Body progress photo")}
       />
     </>
   );

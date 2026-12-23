@@ -27,39 +27,55 @@ import {
 } from "@/components/ia/imageUtils";
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
 import { fetchWithAuth } from "@/lib/cloudSync";
+import { useI18n } from "@/lib/i18n";
 import { useIsNativeAndroidApp } from "@/lib/platform";
 import { useNutritionStore } from "@/lib/store";
 import type { AiAnalysisResult, MealType } from "@/types/nutrition";
 
-const MEAL_OPTIONS: Array<{ value: MealType; label: string }> = [
-  { value: "breakfast", label: "Desayuno" },
-  { value: "lunch", label: "Almuerzo" },
-  { value: "dinner", label: "Cena" },
-  { value: "snack", label: "Tentempié" },
+const MEAL_OPTIONS: Array<{ value: MealType; es: string; en: string }> = [
+  { value: "breakfast", es: "Desayuno", en: "Breakfast" },
+  { value: "lunch", es: "Almuerzo", en: "Lunch" },
+  { value: "dinner", es: "Cena", en: "Dinner" },
+  { value: "snack", es: "Tentempié", en: "Snack" },
 ];
 
 const EXAMPLE_DISH = {
-  title: "Bol de salmón y quinoa",
+  titleEs: "Bol de salmón y quinoa",
+  titleEn: "Salmon and quinoa bowl",
   image: "/images/dish-salmon-bowl.png",
-  description:
+  descriptionEs:
     "Salmón a la plancha (160g) con 130g de quinoa cocida, medio aguacate, edamame y tomates cherry.",
+  descriptionEn:
+    "Grilled salmon (160g) with 130g cooked quinoa, half an avocado, edamame, and cherry tomatoes.",
   mealType: "lunch" as MealType,
 };
 
 const QUICK_TEXT_EXAMPLES = [
   {
-    label: "Desayuno español",
-    text: "2 tostadas de pan integral con tomate triturado, 1 cucharada de aceite de oliva virgen extra y 1 café con leche semidesnatada",
+    labelEs: "Desayuno español",
+    labelEn: "Spanish breakfast",
+    textEs:
+      "2 tostadas de pan integral con tomate triturado, 1 cucharada de aceite de oliva virgen extra y 1 café con leche semidesnatada",
+    textEn:
+      "2 slices of whole-wheat toast with crushed tomato, 1 tbsp extra virgin olive oil, and 1 latte with semi-skimmed milk",
     mealType: "breakfast" as MealType,
   },
   {
-    label: "Comida rápida",
-    text: "1 plato de lentejas estofadas con verduras, 1 pechuga de pollo a la plancha pequeña y 1 manzana mediana",
+    labelEs: "Comida rápida",
+    labelEn: "Quick lunch",
+    textEs:
+      "1 plato de lentejas estofadas con verduras, 1 pechuga de pollo a la plancha pequeña y 1 manzana mediana",
+    textEn:
+      "1 bowl of stewed lentils with vegetables, 1 small grilled chicken breast, and 1 medium apple",
     mealType: "lunch" as MealType,
   },
   {
-    label: "Merienda proteica",
-    text: "1 yogur griego natural 125g, 30g de copos de avena, un puñado de arándanos y 20g de nueces",
+    labelEs: "Merienda proteica",
+    labelEn: "Protein snack",
+    textEs:
+      "1 yogur griego natural 125g, 30g de copos de avena, un puñado de arándanos y 20g de nueces",
+    textEn:
+      "125g plain Greek yogurt, 30g rolled oats, a handful of blueberries, and 20g walnuts",
     mealType: "snack" as MealType,
   },
 ];
@@ -153,6 +169,8 @@ function normalizeApiResult(raw: unknown): AiAnalysisResult {
 }
 
 export default function IaPremiumPage() {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
   const {
     hydrated,
     authHydrated,
@@ -205,7 +223,10 @@ export default function IaPremiumPage() {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : "No se pudo procesar la imagen seleccionada."
+          : tr(
+              "No se pudo procesar la imagen seleccionada.",
+              "Could not process the selected image."
+            )
       );
     }
   }
@@ -237,35 +258,50 @@ export default function IaPremiumPage() {
 
     if (authReady && !isLoggedIn) {
       setErrorMsg(
-        "Inicia sesión gratis en 10 segundos en Cuenta para usar tus 5 análisis IA gratis al mes."
+        tr(
+          "Inicia sesión gratis en 10 segundos en Cuenta para usar tus 5 análisis IA gratis al mes.",
+          "Sign in for free in 10 seconds in Account to use your 5 free AI analyses per month."
+        )
       );
       return;
     }
 
     if (!isProActive && !canUseAi) {
       setErrorMsg(
-        "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (3 meses gratis sin tarjeta y después 1,99 €/mes) para análisis ilimitados."
+        tr(
+          "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (3 meses gratis y después 1,99 €/mes) para análisis ilimitados.",
+          "You have used your 5 free AI analyses this month. Activate Nutrievolution PRO (3 months free, then €1.99/mo) for unlimited analyses."
+        )
       );
       return;
     }
 
     if (activeMode === "dish" && !activeImage && !activeText) {
       setErrorMsg(
-        "Sube una fotografía del plato o describe sus ingredientes para analizarlo."
+        tr(
+          "Sube una fotografía del plato o describe sus ingredientes para analizarlo.",
+          "Upload a photo of your dish or describe its ingredients to analyze it."
+        )
       );
       return;
     }
 
     if (activeMode === "natural_language" && !activeText) {
       setErrorMsg(
-        "Escribe lo que has comido (por ejemplo: 2 tostadas con tomate, aceite y 1 café con leche)."
+        tr(
+          "Escribe lo que has comido (por ejemplo: 2 tostadas con tomate, aceite y 1 café con leche).",
+          "Type what you ate (e.g., 2 slices of toast with tomato, olive oil, and 1 latte)."
+        )
       );
       return;
     }
 
     if (activeMode === "nutrition_label" && !activeImage && !activeText) {
       setErrorMsg(
-        "Haz una foto a la tabla nutricional del envase para extraer los valores por 100 g."
+        tr(
+          "Haz una foto a la tabla nutricional del envase para extraer los valores por 100 g.",
+          "Take a photo of the nutrition facts table on the package to extract values per 100 g."
+        )
       );
       return;
     }
@@ -281,6 +317,7 @@ export default function IaPremiumPage() {
           imageBase64: activeImage?.base64 || undefined,
           mimeType: activeImage?.mimeType || undefined,
           mealType: activeMealType,
+          locale,
         }),
       });
 
@@ -293,7 +330,10 @@ export default function IaPremiumPage() {
           String(
             json.error ||
               json.message ||
-              "No se pudo completar el análisis con IA."
+              tr(
+                "No se pudo completar el análisis con IA.",
+                "Could not complete the AI analysis."
+              )
           )
         );
       }
@@ -306,7 +346,10 @@ export default function IaPremiumPage() {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : "Error de conexión con el analizador IA. Inténtalo de nuevo."
+          : tr(
+              "Error de conexión con el analizador IA. Inténtalo de nuevo.",
+              "Connection error with the AI analyzer. Please try again."
+            )
       );
     } finally {
       setAnalyzing(false);
@@ -318,7 +361,9 @@ export default function IaPremiumPage() {
     setLoadingExample(true);
     setMode("dish");
     setMealType(EXAMPLE_DISH.mealType);
-    setDescription(EXAMPLE_DISH.description);
+    const exampleDesc =
+      locale === "en" ? EXAMPLE_DISH.descriptionEn : EXAMPLE_DISH.descriptionEs;
+    setDescription(exampleDesc);
 
     try {
       const payload = await fetchLocalImageAsBase64(
@@ -329,7 +374,7 @@ export default function IaPremiumPage() {
       setImagePayload(payload);
       await runAnalysis({
         mode: "dish",
-        text: EXAMPLE_DISH.description,
+        text: exampleDesc,
         image: payload,
         mealType: EXAMPLE_DISH.mealType,
       });
@@ -337,7 +382,10 @@ export default function IaPremiumPage() {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : "No se pudo cargar el plato de ejemplo."
+          : tr(
+              "No se pudo cargar el plato de ejemplo.",
+              "Could not load the sample dish."
+            )
       );
     } finally {
       setLoadingExample(false);
@@ -380,7 +428,7 @@ export default function IaPremiumPage() {
               {!isNativeApp && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[#E6F4EC] text-xs sm:text-sm font-semibold">
                   <Sparkles className="w-3.5 h-3.5 text-[#FDE68A]" aria-hidden="true" />
-                  Escáner IA al instante
+                  {tr("Escáner IA al instante", "Instant AI Scanner")}
                 </span>
               )}
               <h1
@@ -388,13 +436,15 @@ export default function IaPremiumPage() {
                   isNativeApp ? "text-xl sm:text-3xl" : "text-3xl sm:text-4xl mt-3"
                 }`}
               >
-                Haz foto a tu plato y descubre sus{" "}
+                {tr("Haz foto a tu plato y descubre sus ", "Snap your dish and discover its ")}
                 <span className="italic text-[#FDE68A]">macros</span>
               </h1>
               {!isNativeApp && (
                 <p className="text-sm sm:text-base text-[#E2F2E9]/95 mt-2.5 leading-relaxed">
-                  Fácil, rápido y sin líos: sube una foto, escribe lo que has
-                  comido o escanea una etiqueta y añádelo a tu día en un toque.
+                  {tr(
+                    "Fácil, rápido y sin líos: sube una foto, escribe lo que has comido o escanea una etiqueta y añádelo a tu día en un toque.",
+                    "Easy, fast, and hassle-free: upload a photo, type what you ate, or scan a nutrition label and log it in one tap."
+                  )}
                 </p>
               )}
             </div>
@@ -403,7 +453,7 @@ export default function IaPremiumPage() {
               {!authReady ? (
                 <div className="glass-dark inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold text-white/85">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                  <span>Comprobando sesión...</span>
+                  <span>{tr("Comprobando sesión...", "Checking session...")}</span>
                 </div>
               ) : !isLoggedIn ? (
                 <Link
@@ -411,19 +461,27 @@ export default function IaPremiumPage() {
                   className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold shadow-sm hover:brightness-105 transition"
                 >
                   <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Inicia sesión · 5 análisis IA gratis/mes</span>
+                  <span>
+                    {tr(
+                      "Inicia sesión · 5 análisis IA gratis/mes",
+                      "Sign in · 5 free AI analyses/mo"
+                    )}
+                  </span>
                 </Link>
               ) : isProActive ? (
                 <div className="glass-dark inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold">
                   <Crown className="w-3.5 h-3.5 text-[#FDE68A]" aria-hidden="true" />
-                  <span className="text-white">PRO · Análisis IA ilimitados</span>
+                  <span className="text-white">
+                    {tr("PRO · Análisis IA ilimitados", "PRO · Unlimited AI analyses")}
+                  </span>
                 </div>
               ) : (
                 <div className="glass-dark inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold">
                   <Sparkles className="w-3.5 h-3.5 text-[#FDE68A]" aria-hidden="true" />
                   <span className="font-mono tabular-nums text-white">
-                    {remainingAiAnalyses} / 5 restantes
-                    {!isNativeApp && " (Platos, Coach y Físico)"}
+                    {remainingAiAnalyses} / 5 {tr("restantes", "left")}
+                    {!isNativeApp &&
+                      tr(" (Platos, Coach y Físico)", " (Dishes, Coach & Body)")}
                   </span>
                 </div>
               )}
@@ -440,15 +498,21 @@ export default function IaPremiumPage() {
           >
             <p className="text-xs sm:text-sm font-medium text-on-primary-soft">
               {isNativeApp
-                ? "Inicia sesión gratis para usar tus 5 análisis IA al mes."
-                : "Inicia sesión gratis en 10 segundos para usar tus 5 análisis IA gratis al mes (compartidos entre Platos, Coach semanal y Análisis físico)."}
+                ? tr(
+                    "Inicia sesión gratis para usar tus 5 análisis IA al mes.",
+                    "Sign in for free to use your 5 AI analyses per month."
+                  )
+                : tr(
+                    "Inicia sesión gratis en 10 segundos para usar tus 5 análisis IA gratis al mes (compartidos entre Platos, Coach semanal y Análisis físico).",
+                    "Sign in for free in 10 seconds to use your 5 free AI analyses per month (shared across Dishes, Weekly Coach, and Body Analysis)."
+                  )}
             </p>
             <Link
               href="/cuenta"
               className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-primary text-on-primary text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 hover:bg-primary-container transition-colors"
             >
               <LogIn className="w-4 h-4" aria-hidden="true" />
-              <span>Cuenta</span>
+              <span>{tr("Cuenta", "Account")}</span>
             </Link>
           </div>
         ) : authReady && !isProActive && remainingAiAnalyses === 0 ? (
@@ -458,16 +522,26 @@ export default function IaPremiumPage() {
             }`}
           >
             <p className="text-xs sm:text-sm font-medium text-on-accent-container">
-              Has completado tus <strong>5 análisis IA gratis</strong> de este
-              mes. Activa <strong>Nutrievolution PRO</strong> (3 meses gratis
-              sin tarjeta y después 1,99 €/mes).
+              {locale === "en" ? (
+                <>
+                  You have used your <strong>5 free AI analyses</strong> this
+                  month. Activate <strong>Nutrievolution PRO</strong> (3 months
+                  free, then €1.99/mo).
+                </>
+              ) : (
+                <>
+                  Has completado tus <strong>5 análisis IA gratis</strong> de
+                  este mes. Activa <strong>Nutrievolution PRO</strong> (3 meses
+                  gratis y después 1,99 €/mes).
+                </>
+              )}
             </p>
             <Link
               href="/cuenta"
               className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-primary text-on-primary text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 hover:bg-primary-container transition-colors"
             >
               <Sparkles className="w-4 h-4 text-[#FDE68A]" aria-hidden="true" />
-              <span>3 meses gratis</span>
+              <span>{tr("3 meses gratis", "3 months free")}</span>
             </Link>
           </div>
         ) : null}
@@ -490,7 +564,7 @@ export default function IaPremiumPage() {
                 isNativeApp ? "p-1" : "p-1.5 gap-1.5"
               }`}
               role="tablist"
-              aria-label="Modo de análisis IA"
+              aria-label={tr("Modo de análisis IA", "AI analysis mode")}
             >
               <button
                 type="button"
@@ -508,8 +582,8 @@ export default function IaPremiumPage() {
                 }`}
               >
                 <Utensils className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span className="sm:hidden">Plato</span>
-                <span className="hidden sm:inline">Analizar plato</span>
+                <span className="sm:hidden">{tr("Plato", "Dish")}</span>
+                <span className="hidden sm:inline">{tr("Analizar plato", "Analyze dish")}</span>
               </button>
               <button
                 type="button"
@@ -530,8 +604,8 @@ export default function IaPremiumPage() {
                   className="w-3.5 h-3.5 shrink-0"
                   aria-hidden="true"
                 />
-                <span className="sm:hidden">Texto</span>
-                <span className="hidden sm:inline">Texto natural</span>
+                <span className="sm:hidden">{tr("Texto", "Text")}</span>
+                <span className="hidden sm:inline">{tr("Texto natural", "Natural text")}</span>
               </button>
               <button
                 type="button"
@@ -549,8 +623,8 @@ export default function IaPremiumPage() {
                 }`}
               >
                 <ScanLine className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span className="sm:hidden">Etiqueta</span>
-                <span className="hidden sm:inline">Leer etiqueta</span>
+                <span className="sm:hidden">{tr("Etiqueta", "Label")}</span>
+                <span className="hidden sm:inline">{tr("Leer etiqueta", "Scan label")}</span>
               </button>
             </div>
 
@@ -561,7 +635,7 @@ export default function IaPremiumPage() {
               accept="image/*"
               onChange={handleFileSelected}
               className="hidden"
-              aria-label="Elegir imagen de la galería"
+              aria-label={tr("Elegir imagen de la galería", "Choose image from gallery")}
             />
 
             {/* Bloque visual de foto con animación de escaneo luminoso */}
@@ -574,8 +648,8 @@ export default function IaPremiumPage() {
                       src={imagePayload.dataUrl}
                       alt={
                         mode === "nutrition_label"
-                          ? "Etiqueta nutricional seleccionada"
-                          : "Fotografía del plato seleccionado"
+                          ? tr("Etiqueta nutricional seleccionada", "Selected nutrition label")
+                          : tr("Fotografía del plato seleccionado", "Selected dish photo")
                       }
                       className={`w-full object-cover ${
                         isNativeApp ? "h-40 sm:h-64" : "h-64 sm:h-76"
@@ -591,7 +665,7 @@ export default function IaPremiumPage() {
                         <div className="animate-scan-line absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#6EE7B7] to-transparent shadow-[0_0_24px_6px_rgba(110,231,183,0.65)]" />
                         <div className="glass-dark px-4 py-2 rounded-full inline-flex items-center gap-2 text-xs font-semibold text-white">
                           <Loader2 className="w-4 h-4 animate-spin text-[#FDE68A]" />
-                          <span>Analizando ingredientes y macros...</span>
+                          <span>{tr("Analizando ingredientes y macros...", "Analyzing ingredients & macros...")}</span>
                         </div>
                       </div>
                     )}
@@ -600,11 +674,11 @@ export default function IaPremiumPage() {
                       <button
                         type="button"
                         onClick={() => setImagePayload(null)}
-                        aria-label="Quitar fotografía"
+                        aria-label={tr("Quitar fotografía", "Remove photo")}
                         className="glass-light absolute top-3 right-3 min-h-[38px] px-3.5 py-1.5 rounded-full text-on-surface text-xs font-semibold inline-flex items-center gap-1 hover:bg-surface-lowest cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Quitar</span>
+                        <span>{tr("Quitar", "Remove")}</span>
                       </button>
                     )}
                   </div>
@@ -650,14 +724,20 @@ export default function IaPremiumPage() {
                         }`}
                       >
                         {mode === "nutrition_label"
-                          ? "Fotografía la tabla nutricional"
-                          : "Sube una fotografía de tu plato"}
+                          ? tr("Fotografía la tabla nutricional", "Snap the nutrition label")
+                          : tr("Sube una fotografía de tu plato", "Upload a photo of your dish")}
                       </p>
                       {!isNativeApp && (
                         <p className="text-xs sm:text-sm text-on-surface-variant mt-1 max-w-sm">
                           {mode === "nutrition_label"
-                            ? "Enfoca bien los valores por 100 g para que la IA los extraiga con precisión."
-                            : "Compresión automática en tu dispositivo antes de calcular ingredientes y gramos."}
+                            ? tr(
+                                "Enfoca bien los valores por 100 g para que la IA los extraiga con precisión.",
+                                "Focus clearly on the values per 100 g so AI extracts them accurately."
+                              )
+                            : tr(
+                                "Compresión automática en tu dispositivo antes de calcular ingredientes y gramos.",
+                                "Automatic on-device compression before estimating ingredients and grams."
+                              )}
                         </p>
                       )}
                     </div>
@@ -684,7 +764,7 @@ export default function IaPremiumPage() {
                             aria-hidden="true"
                           />
                         )}
-                        <span>Probar con plato de ejemplo</span>
+                        <span>{tr("Probar con plato de ejemplo", "Try with a sample dish")}</span>
                       </button>
                     )}
                   </div>
@@ -699,7 +779,7 @@ export default function IaPremiumPage() {
                     }`}
                   >
                     <Camera className="w-4 h-4 text-primary" aria-hidden="true" />
-                    <span>Hacer foto</span>
+                    <span>{tr("Hacer foto", "Take photo")}</span>
                   </button>
                   <button
                     type="button"
@@ -712,7 +792,7 @@ export default function IaPremiumPage() {
                       className="w-4 h-4 text-primary"
                       aria-hidden="true"
                     />
-                    <span>Galería</span>
+                    <span>{tr("Galería", "Gallery")}</span>
                   </button>
                 </div>
               </>
@@ -722,20 +802,20 @@ export default function IaPremiumPage() {
             {mode === "natural_language" && (
               <div className="flex flex-col gap-2">
                 <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
-                  Ejemplos rápidos para probar
+                  {tr("Ejemplos rápidos para probar", "Quick examples to try")}
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {QUICK_TEXT_EXAMPLES.map((ex) => (
                     <button
-                      key={ex.label}
+                      key={ex.labelEs}
                       type="button"
                       onClick={() => {
-                        setDescription(ex.text);
+                        setDescription(locale === "en" ? ex.textEn : ex.textEs);
                         setMealType(ex.mealType);
                       }}
                       className="min-h-[36px] px-3 py-1 rounded-full bg-surface-low border border-outline-variant text-xs font-semibold text-on-surface hover:bg-primary-soft hover:text-on-primary-soft hover:border-primary/30 transition-colors cursor-pointer"
                     >
-                      {ex.label}
+                      {locale === "en" ? ex.labelEn : ex.labelEs}
                     </button>
                   ))}
                 </div>
@@ -750,10 +830,10 @@ export default function IaPremiumPage() {
                 }`}
               >
                 {mode === "natural_language"
-                  ? "Describe tu comida en lenguaje natural"
+                  ? tr("Describe tu comida en lenguaje natural", "Describe your meal in natural language")
                   : mode === "nutrition_label"
-                    ? "Nombre del producto o notas (opcional)"
-                    : "Ingredientes o detalles (opcional si subes foto)"}
+                    ? tr("Nombre del producto o notas (opcional)", "Product name or notes (optional)")
+                    : tr("Ingredientes o detalles (opcional si subes foto)", "Ingredients or details (optional if you upload a photo)")}
               </span>
               <textarea
                 rows={
@@ -769,10 +849,19 @@ export default function IaPremiumPage() {
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder={
                   mode === "natural_language"
-                    ? "Ej: 2 tostadas integrales con tomate triturado, AOVE y 1 café"
+                    ? tr(
+                        "Ej: 2 tostadas integrales con tomate triturado, AOVE y 1 café",
+                        "e.g., 2 slices of whole-wheat toast with tomato, olive oil, and 1 coffee"
+                      )
                     : mode === "nutrition_label"
-                      ? "Ej: Yogur proteico natural de Mercadona"
-                      : "Ej: Salmón a la plancha con 120 g de quinoa y aguacate"
+                      ? tr(
+                          "Ej: Yogur proteico natural",
+                          "e.g., Plain high-protein Greek yogurt"
+                        )
+                      : tr(
+                          "Ej: Salmón a la plancha con 120 g de quinoa y aguacate",
+                          "e.g., Grilled salmon with 120 g quinoa and avocado"
+                        )
                 }
                 className={`w-full rounded-xl bg-white border-2 border-[#005036]/30 px-3.5 text-on-surface placeholder:text-outline focus:border-[#005036] focus:ring-4 focus:ring-[#005036]/10 focus:outline-none transition-all ${
                   isNativeApp ? "py-2 text-sm" : "py-3 text-base"
@@ -791,7 +880,7 @@ export default function IaPremiumPage() {
                   isNativeApp ? "grid grid-cols-4" : "flex flex-wrap"
                 }`}
                 role="radiogroup"
-                aria-label="Toma del día"
+                aria-label={tr("Toma del día", "Meal of the day")}
               >
                 {MEAL_OPTIONS.map((opt) => {
                   const active = mealType === opt.value;
@@ -812,7 +901,7 @@ export default function IaPremiumPage() {
                           : "bg-surface-low text-on-surface-variant border border-outline-variant hover:bg-surface-container"
                       }`}
                     >
-                      {opt.label}
+                      {locale === "en" ? opt.en : opt.es}
                     </button>
                   );
                 })}
@@ -832,17 +921,17 @@ export default function IaPremiumPage() {
                       className="w-4 h-4 animate-spin"
                       aria-hidden="true"
                     />
-                    <span>Analizando...</span>
+                    <span>{tr("Analizando...", "Analyzing...")}</span>
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4" aria-hidden="true" />
                     <span>
                       {mode === "natural_language"
-                        ? "Interpretar comida"
+                        ? tr("Interpretar comida", "Parse meal")
                         : mode === "nutrition_label"
-                          ? "Extraer etiqueta"
-                          : "Analizar plato"}
+                          ? tr("Extraer etiqueta", "Extract label")
+                          : tr("Analizar plato", "Analyze dish")}
                     </span>
                   </>
                 )}
@@ -884,8 +973,8 @@ export default function IaPremiumPage() {
         maxDimension={800}
         title={
           mode === "nutrition_label"
-            ? "Fotografiar etiqueta nutricional"
-            : "Fotografiar tu plato"
+            ? tr("Fotografiar etiqueta nutricional", "Snap nutrition label")
+            : tr("Fotografiar tu plato", "Snap your dish")
         }
       />
     </AppShell>

@@ -10,6 +10,7 @@ import {
   X,
   ZoomIn,
 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { useNutritionStore } from "@/lib/store";
 import {
   formatSpanishDateFull,
@@ -26,6 +27,8 @@ export default function DailyHistorySection({
   days,
   periodLabel,
 }: DailyHistorySectionProps) {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
   const router = useRouter();
   const {
     setSelectedDate,
@@ -79,13 +82,17 @@ export default function DailyHistorySection({
               id="daily-history-heading"
               className="font-display text-2xl font-semibold text-on-surface"
             >
-              Historial{" "}
-              <span className="italic text-primary">día a día</span>
+              {tr("Historial ", "Day-by-day ")}
+              <span className="italic text-primary">
+                {tr("día a día", "history")}
+              </span>
             </h2>
             <p className="text-sm text-on-surface-variant mt-0.5">
               {activeDays.length}{" "}
-              {activeDays.length === 1 ? "día con actividad" : "días con actividad"}{" "}
-              en {periodLabel.toLowerCase()}
+              {activeDays.length === 1
+                ? tr("día con actividad", "active day")
+                : tr("días con actividad", "active days")}{" "}
+              {tr("en", "in")} {periodLabel.toLowerCase()}
             </p>
           </div>
         </div>
@@ -93,8 +100,10 @@ export default function DailyHistorySection({
         {activeDays.length === 0 ? (
           <div className="rounded-2xl bg-surface-low/60 border border-dashed border-outline-variant p-8 text-center">
             <p className="text-sm text-on-surface-variant">
-              No hay registros en este periodo. Empieza añadiendo comidas en tu
-              Diario o cambia el filtro de fechas.
+              {tr(
+                "No hay registros en este periodo. Empieza añadiendo comidas en tu Diario o cambia el filtro de fechas.",
+                "No logs in this period. Start by adding meals in your Diary or change the date filter."
+              )}
             </p>
           </div>
         ) : (
@@ -110,13 +119,15 @@ export default function DailyHistorySection({
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h3 className="font-display font-bold text-base text-on-surface capitalize">
-                        {formatSpanishDateFull(day.date)}
+                        {formatSpanishDateFull(day.date, locale)}
                       </h3>
                       <span className="text-xs text-on-surface-variant">
                         {day.mealCount}{" "}
-                        {day.mealCount === 1 ? "comida" : "comidas"}
+                        {day.mealCount === 1
+                          ? tr("comida", "meal")
+                          : tr("comidas", "meals")}
                         {day.waterMl > 0
-                          ? ` · ${(day.waterMl / 1000).toFixed(2)} L agua`
+                          ? ` · ${(day.waterMl / 1000).toFixed(2)} L ${tr("agua", "water")}`
                           : ""}
                       </span>
                     </div>
@@ -134,7 +145,7 @@ export default function DailyHistorySection({
                       C {day.carbs}g
                     </span>
                     <span className="px-2.5 py-1 rounded-lg bg-surface-lowest border border-outline-variant/60 text-macro-fat font-semibold">
-                      G {day.fat}g
+                      {locale === "en" ? "F" : "G"} {day.fat}g
                     </span>
                     {typeof day.weightKg === "number" && (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-lowest border border-outline-variant/60 text-on-surface font-semibold">
@@ -144,7 +155,7 @@ export default function DailyHistorySection({
                     )}
                     {typeof day.bodyFatPercent === "number" && (
                       <span className="px-2.5 py-1 rounded-lg bg-surface-lowest border border-outline-variant/60 text-on-surface-variant font-semibold">
-                        {day.bodyFatPercent}% grasa
+                        {day.bodyFatPercent}% {tr("grasa", "fat")}
                       </span>
                     )}
                     {day.waterMl > 0 && (
@@ -169,13 +180,16 @@ export default function DailyHistorySection({
                             key={photo.id}
                             type="button"
                             onClick={() => setZoomPhoto(photo)}
-                            aria-label={`Ampliar foto del ${day.date}`}
+                            aria-label={tr(
+                              `Ampliar foto del ${day.date}`,
+                              `Enlarge photo from ${day.date}`
+                            )}
                             className="group relative w-20 h-20 rounded-xl overflow-hidden border border-outline-variant shrink-0 cursor-pointer"
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={photo.imageDataUrl}
-                              alt={`Progreso ${day.date}`}
+                              alt={tr(`Progreso ${day.date}`, `Progress ${day.date}`)}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-150"
                             />
                             <span className="absolute inset-0 bg-on-surface/0 group-hover:bg-on-surface/25 transition-colors flex items-center justify-center">
@@ -197,7 +211,7 @@ export default function DailyHistorySection({
                       className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-surface-lowest border border-outline-variant text-on-surface text-xs font-semibold hover:bg-primary-soft hover:text-on-primary-soft hover:border-primary/30 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <BookOpen className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-                      <span>Abrir en Diario</span>
+                      <span>{tr("Abrir en Diario", "Open in Diary")}</span>
                     </button>
 
                     {isConfirming ? (
@@ -207,14 +221,14 @@ export default function DailyHistorySection({
                           onClick={() => handleDeleteDay(day)}
                           className="min-h-[38px] px-3 py-1.5 rounded-xl bg-error text-on-error text-xs font-semibold cursor-pointer"
                         >
-                          Confirmar
+                          {tr("Confirmar", "Confirm")}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteDate(null)}
                           className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-surface-lowest border border-outline-variant text-xs font-semibold text-on-surface cursor-pointer"
                         >
-                          Cancelar
+                          {tr("Cancelar", "Cancel")}
                         </button>
                       </div>
                     ) : (
@@ -224,7 +238,7 @@ export default function DailyHistorySection({
                         className="min-h-[40px] px-3 py-1.5 rounded-xl text-error hover:bg-error-container/70 text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Borrar día</span>
+                        <span>{tr("Borrar día", "Delete day")}</span>
                       </button>
                     )}
                   </div>
@@ -240,7 +254,7 @@ export default function DailyHistorySection({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Foto de progreso ampliada"
+          aria-label={tr("Foto de progreso ampliada", "Enlarged progress photo")}
           className="fixed inset-0 z-50 bg-on-surface/75 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setZoomPhoto(null)}
         >
@@ -251,7 +265,7 @@ export default function DailyHistorySection({
             <button
               type="button"
               onClick={() => setZoomPhoto(null)}
-              aria-label="Cerrar foto"
+              aria-label={tr("Cerrar foto", "Close photo")}
               className="absolute top-3 right-3 z-10 w-10 h-10 rounded-full bg-surface-lowest/95 text-on-surface flex items-center justify-center shadow-sm cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -259,12 +273,15 @@ export default function DailyHistorySection({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={zoomPhoto.imageDataUrl}
-              alt={`Foto de progreso del ${zoomPhoto.date}`}
+              alt={tr(
+                `Foto de progreso del ${zoomPhoto.date}`,
+                `Progress photo from ${zoomPhoto.date}`
+              )}
               className="w-full max-h-[75vh] object-contain bg-surface-low"
             />
             <div className="p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
               <span className="font-display font-bold text-on-surface capitalize">
-                {formatSpanishDateFull(zoomPhoto.date)}
+                {formatSpanishDateFull(zoomPhoto.date, locale)}
               </span>
               <span className="font-mono text-xs text-on-surface-variant tabular-nums">
                 {typeof zoomPhoto.weightKg === "number"
@@ -275,7 +292,7 @@ export default function DailyHistorySection({
                   ? " · "
                   : ""}
                 {typeof zoomPhoto.bodyFatPercent === "number"
-                  ? `${zoomPhoto.bodyFatPercent}% grasa`
+                  ? `${zoomPhoto.bodyFatPercent}% ${tr("grasa", "fat")}`
                   : ""}
               </span>
             </div>

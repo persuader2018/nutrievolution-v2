@@ -1,5 +1,4 @@
 import type { NextRequest } from "next/server";
-import Stripe from "stripe";
 import {
   getSupabaseAdminClient,
   getSupabaseServerAnonClient,
@@ -7,9 +6,6 @@ import {
 } from "@/lib/supabase";
 
 export const FREE_MONTHLY_AI_LIMIT = 5;
-
-const ENABLE_REAL_PAYMENTS =
-  process.env.NEXT_PUBLIC_ENABLE_REAL_PAYMENTS === "true";
 
 export type AiQuotaActionType =
   | "analyze_dish"
@@ -54,15 +50,16 @@ export function getCurrentUsageMonth(date: Date = new Date()): string {
   return `${year}-${month}`;
 }
 
+/**
+ * Fuente única de verdad (0% Stripe): RPC `public.get_my_subscription_status()`.
+ * Cubre tanto la prueba de 90 días como suscripciones activas de Google Play Billing.
+ */
 async function checkIsUserPro(
   userId: string,
-  email: string | null,
   accessToken: string
 ): Promise<boolean> {
   const userClient = getSupabaseServerAnonClient(accessToken);
 
-  // 1. Fuente de verdad principal: RPC SECURITY DEFINER `get_my_subscription_status()`
-  // Garantiza que la prueba de 3 meses gratis da IA ilimitada y caduca automáticamente a los 90 días.
   if (userClient) {
     try {
       const { data, error } = await userClient.rpc("get_my_subscription_status");
@@ -70,52 +67,13 @@ async function checkIsUserPro(
         const row = (Array.isArray(data) ? data[0] : data) as {
           active?: boolean;
         };
-        if (row?.active) {
-          return true;
-        }
-        // Si los pagos reales no están habilitados, manda el RPC
-        if (!ENABLE_REAL_PAYMENTS) {
-          return false;
-        }
+        return Boolean(row?.active);
       }
     } catch {
-      // Continuar con respaldo
+      // Continuar con respaldo de tabla
     }
   }
 
-  // 2. Comprobar Stripe solo si ENABLE_REAL_PAYMENTS === true
-  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
-  if (ENABLE_REAL_PAYMENTS && secretKey && email) {
-    try {
-      const stripe = new Stripe(secretKey);
-      const customers = await stripe.customers.list({
-        email: email.trim().toLowerCase(),
-        limit: 5,
-      });
-
-      for (const customer of customers.data) {
-        const activeSubs = await stripe.subscriptions.list({
-          customer: customer.id,
-          status: "active",
-          limit: 1,
-        });
-        let matched = activeSubs.data[0];
-        if (!matched) {
-          const trialingSubs = await stripe.subscriptions.list({
-            customer: customer.id,
-            status: "trialing",
-            limit: 1,
-          });
-          matched = trialingSubs.data[0];
-        }
-        if (matched) return true;
-      }
-    } catch {
-      // Silencioso
-    }
-  }
-
-  // 3. Respaldo en tabla public.subscriptions
   const dbReader = getSupabaseAdminClient() ?? userClient;
   if (dbReader) {
     try {
@@ -186,7 +144,7 @@ export async function checkServerAiQuota(
 
   const userId = user.id;
   const email = user.email ?? null;
-  const isPro = await checkIsUserPro(userId, email, token);
+  const isPro = await checkIsUserPro(userId, token);
 
   const dbReader =
     getSupabaseAdminClient() ?? getSupabaseServerAnonClient(token);
@@ -224,7 +182,7 @@ export async function checkServerAiQuota(
       status: 403,
       code: "QUOTA_EXCEEDED",
       error:
-        "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (3 meses gratis sin tarjeta y después 1,99 €/mes) para análisis ilimitados.",
+        "Has usado tus 5 análisis IA gratis este mes. Activa Nutrievolution PRO (3 meses gratis y después 1,99 €/mes en Google Play) para análisis ilimitados.",
       used,
       limit: FREE_MONTHLY_AI_LIMIT,
       remaining: 0,

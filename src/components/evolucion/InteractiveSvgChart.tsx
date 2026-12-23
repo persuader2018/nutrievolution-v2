@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId, useState } from "react";
 import { Maximize2, X } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import type { ChartDataPoint } from "./evolutionUtils";
 
 export interface InteractiveSvgChartProps {
@@ -28,6 +29,7 @@ function SvgPlot({
   unit,
   heightClass,
   expanded,
+  locale,
 }: {
   data: ChartDataPoint[];
   type: "bar" | "line";
@@ -37,7 +39,9 @@ function SvgPlot({
   unit: string;
   heightClass: string;
   expanded?: boolean;
+  locale: "es" | "en";
 }) {
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const rawId = useId();
   const safeId = rawId.replace(/:/g, "");
@@ -123,8 +127,14 @@ function SvgPlot({
       >
         <p className="text-xs text-on-surface-variant max-w-xs">
           {type === "line"
-            ? "Añade registros de peso o % grasa en tu diario para ver la línea de tendencia."
-            : "Aún no hay comidas registradas en este periodo."}
+            ? tr(
+                "Añade registros de peso o % grasa en tu diario para ver la línea de tendencia.",
+                "Add weight or body fat % logs to see your trend line."
+              )
+            : tr(
+                "Aún no hay comidas registradas en este periodo.",
+                "No meals logged in this period yet."
+              )}
         </p>
       </div>
     );
@@ -142,7 +152,7 @@ function SvgPlot({
             <span className="font-mono font-bold tabular-nums text-white">
               {activePoint.value !== null
                 ? `${activePoint.value} ${unit}`
-                : "Sin dato"}
+                : tr("Sin dato", "No data")}
             </span>
             {typeof goalValue === "number" &&
               goalValue > 0 &&
@@ -154,7 +164,10 @@ function SvgPlot({
           </div>
         ) : (
           <span className="text-[11px] text-outline">
-            Pasa el cursor o toca un punto para ver el detalle
+            {tr(
+              "Pasa el cursor o toca un punto para ver el detalle",
+              "Hover or tap a point to see details"
+            )}
           </span>
         )}
       </div>
@@ -163,7 +176,7 @@ function SvgPlot({
         viewBox={`0 0 ${width} ${height}`}
         className={`w-full ${heightClass} select-none overflow-visible`}
         role="img"
-        aria-label={`Gráfica de valores en ${unit}`}
+        aria-label={tr(`Gráfica de valores en ${unit}`, `Chart of values in ${unit}`)}
         onMouseLeave={() => setHoveredIdx(null)}
       >
         <defs>
@@ -232,7 +245,7 @@ function SvgPlot({
                 fontSize={expanded ? 11 : 9.5}
                 fontWeight="600"
               >
-                Meta {goalValue} {unit}
+                {tr("Meta", "Goal")} {goalValue} {unit}
               </text>
             </g>
           )}
@@ -406,6 +419,8 @@ export default function InteractiveSvgChart({
   goalValue,
   icon,
 }: InteractiveSvgChartProps) {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
   const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
@@ -445,11 +460,11 @@ export default function InteractiveSvgChart({
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            aria-label={`Ampliar gráfica ${title}`}
+            aria-label={tr(`Ampliar gráfica ${title}`, `Expand chart ${title}`)}
             className="min-h-[38px] px-3 py-1.5 rounded-xl bg-surface-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
           >
             <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Ampliar</span>
+            <span className="hidden sm:inline">{tr("Ampliar", "Expand")}</span>
           </button>
         </div>
 
@@ -475,6 +490,7 @@ export default function InteractiveSvgChart({
           goalValue={goalValue}
           unit={unit}
           heightClass="h-44"
+          locale={locale}
         />
       </section>
 
@@ -483,7 +499,7 @@ export default function InteractiveSvgChart({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Vista ampliada de ${title}`}
+          aria-label={tr(`Vista ampliada de ${title}`, `Expanded view of ${title}`)}
           className="fixed inset-0 z-50 bg-on-surface/55 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setModalOpen(false)}
         >
@@ -505,7 +521,7 @@ export default function InteractiveSvgChart({
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                aria-label="Cerrar vista ampliada"
+                aria-label={tr("Cerrar vista ampliada", "Close expanded view")}
                 className="w-10 h-10 rounded-full bg-surface-low hover:bg-surface-container flex items-center justify-center text-on-surface cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -515,7 +531,7 @@ export default function InteractiveSvgChart({
             <div className="grid grid-cols-3 gap-3">
               <div className="bg-surface-low rounded-2xl p-3.5">
                 <span className="text-xs text-on-surface-variant block">
-                  Resumen periodo
+                  {tr("Resumen periodo", "Period summary")}
                 </span>
                 <span
                   className="font-display text-xl font-semibold tabular-nums"
@@ -526,7 +542,7 @@ export default function InteractiveSvgChart({
               </div>
               <div className="bg-surface-low rounded-2xl p-3.5">
                 <span className="text-xs text-on-surface-variant block">
-                  Mínimo
+                  {tr("Mínimo", "Minimum")}
                 </span>
                 <span className="font-mono text-lg font-bold text-on-surface tabular-nums">
                   {minStat !== null ? `${minStat} ${unit}` : "--"}
@@ -534,7 +550,7 @@ export default function InteractiveSvgChart({
               </div>
               <div className="bg-surface-low rounded-2xl p-3.5">
                 <span className="text-xs text-on-surface-variant block">
-                  Máximo
+                  {tr("Máximo", "Maximum")}
                 </span>
                 <span className="font-mono text-lg font-bold text-on-surface tabular-nums">
                   {maxStat !== null ? `${maxStat} ${unit}` : "--"}
@@ -551,6 +567,7 @@ export default function InteractiveSvgChart({
               unit={unit}
               heightClass="h-72 sm:h-80"
               expanded
+              locale={locale}
             />
           </div>
         </div>

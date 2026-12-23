@@ -35,51 +35,55 @@ import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt
 import { useIsNativeAndroidApp } from "@/lib/platform";
 import { formatDateKey, useNutritionStore } from "@/lib/store";
 import { sumMealEntries } from "@/lib/metabolic";
+import { useI18n } from "@/lib/i18n";
 import type { MealEntry, MealType } from "@/types/nutrition";
 
 const MEAL_CARDS: Array<{
   type: MealType;
   queryParam: string;
-  label: string;
-  subtitle: string;
+  labelEs: string;
+  labelEn: string;
+  subtitleEs: string;
+  subtitleEn: string;
   image: string;
 }> = [
   {
     type: "breakfast",
     queryParam: "desayuno",
-    label: "Desayuno",
-    subtitle: "Primera energía del día",
+    labelEs: "Desayuno",
+    labelEn: "Breakfast",
+    subtitleEs: "Primera energía del día",
+    subtitleEn: "First energy of the day",
     image: "/images/meal-desayuno.png",
   },
   {
     type: "lunch",
     queryParam: "almuerzo",
-    label: "Almuerzo",
-    subtitle: "Comida principal equilibrada",
+    labelEs: "Almuerzo",
+    labelEn: "Lunch",
+    subtitleEs: "Comida principal equilibrada",
+    subtitleEn: "Balanced main meal",
     image: "/images/meal-almuerzo.png",
   },
   {
     type: "dinner",
     queryParam: "cena",
-    label: "Cena",
-    subtitle: "Ligera y saciante",
+    labelEs: "Cena",
+    labelEn: "Dinner",
+    subtitleEs: "Ligera y saciante",
+    subtitleEn: "Light and filling",
     image: "/images/meal-cena.png",
   },
   {
     type: "snack",
     queryParam: "otros",
-    label: "Tentempié / Otros",
-    subtitle: "Entre horas y post-entreno",
+    labelEs: "Tentempié / Otros",
+    labelEn: "Snacks / Other",
+    subtitleEs: "Entre horas y post-entreno",
+    subtitleEn: "Between meals & post-workout",
     image: "/images/meal-snack.png",
   },
 ];
-
-const MEAL_LABELS: Record<MealType, string> = {
-  breakfast: "Desayuno",
-  lunch: "Almuerzo",
-  dinner: "Cena",
-  snack: "Tentempié",
-};
 
 function shiftDateKey(dateKey: string, deltaDays: number): string {
   const [y, m, d] = dateKey.split("-").map(Number);
@@ -88,29 +92,45 @@ function shiftDateKey(dateKey: string, deltaDays: number): string {
   return formatDateKey(dt);
 }
 
-function formatReadableDate(dateKey: string): string {
+function formatReadableDate(dateKey: string, locale: "es" | "en"): string {
   const [y, m, d] = dateKey.split("-").map(Number);
   const dt = new Date(y, (m || 1) - 1, d || 1);
-  const formatted = new Intl.DateTimeFormat("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(dt);
+  const formatted = new Intl.DateTimeFormat(
+    locale === "en" ? "en-US" : "es-ES",
+    {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    }
+  ).format(dt);
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
-function formatShortDate(dateKey: string): string {
+function formatShortDate(dateKey: string, locale: "es" | "en"): string {
   const [y, m, d] = dateKey.split("-").map(Number);
   const dt = new Date(y, (m || 1) - 1, d || 1);
-  const formatted = new Intl.DateTimeFormat("es-ES", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  }).format(dt);
+  const formatted = new Intl.DateTimeFormat(
+    locale === "en" ? "en-US" : "es-ES",
+    {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    }
+  ).format(dt);
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
 export default function DiarioPage() {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
+  const mealLabel = (m: MealType) =>
+    m === "breakfast"
+      ? tr("Desayuno", "Breakfast")
+      : m === "lunch"
+        ? tr("Almuerzo", "Lunch")
+        : m === "dinner"
+          ? tr("Cena", "Dinner")
+          : tr("Tentempié", "Snacks");
   const {
     selectedDate,
     setSelectedDate,
@@ -218,13 +238,16 @@ export default function DiarioPage() {
     setNlLoading(true);
     setNlFeedback(null);
     try {
-      const result = await analyzeNaturalLanguageMeal(text, nlMealType);
+      const result = await analyzeNaturalLanguageMeal(text, nlMealType, locale);
       if (!result.ok || result.items.length === 0) {
         setNlFeedback({
           tone: "error",
           text:
             result.error ||
-            "No pudimos analizar esa comida ahora. Inténtalo de nuevo.",
+            tr(
+              "No pudimos analizar esa comida ahora. Inténtalo de nuevo.",
+              "Could not analyze that meal right now. Please try again."
+            ),
         });
         return;
       }
@@ -251,7 +274,10 @@ export default function DiarioPage() {
       setNlText("");
       setNlFeedback({
         tone: "success",
-        text: `¡Añadido a ${MEAL_LABELS[nlMealType]}! ${result.items.length} ${result.items.length === 1 ? "alimento" : "alimentos"} (+${result.totalCalories} kcal).`,
+        text: tr(
+          `¡Añadido a ${mealLabel(nlMealType)}! ${result.items.length} ${result.items.length === 1 ? "alimento" : "alimentos"} (+${result.totalCalories} kcal).`,
+          `Added to ${mealLabel(nlMealType)}! ${result.items.length} ${result.items.length === 1 ? "item" : "items"} (+${result.totalCalories} kcal).`
+        ),
       });
     } catch {
       setNlFeedback({
@@ -330,7 +356,7 @@ export default function DiarioPage() {
           >
             <div className="space-y-1">
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-200 sm:text-xs">
-                {formatReadableDate(selectedDate)}
+                {formatReadableDate(selectedDate, locale)}
               </p>
               <h2
                 className={`font-display font-semibold leading-tight tracking-tight ${
@@ -369,8 +395,8 @@ export default function DiarioPage() {
                   <Calendar className="h-3.5 w-3.5 text-emerald-200" />
                   <span className="whitespace-nowrap">
                     {selectedDate === todayKey
-                      ? "Hoy"
-                      : formatShortDate(selectedDate)}
+                      ? tr("Hoy", "Today")
+                      : formatShortDate(selectedDate, locale)}
                   </span>
                   <input
                     type="date"
@@ -439,7 +465,7 @@ export default function DiarioPage() {
             <div>
               {!isNativeApp && (
                 <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
-                  Balance energético
+                  {tr("Balance energético", "Energy balance")}
                 </p>
               )}
               <h3
@@ -447,8 +473,10 @@ export default function DiarioPage() {
                   isNativeApp ? "text-[20px] sm:text-[26px]" : "text-[26px] sm:text-[30px]"
                 }`}
               >
-                Resumen de{" "}
-                <span className="italic text-[var(--primary)]">hoy</span>
+                {tr("Resumen de ", "Today's ")}
+                <span className="italic text-[var(--primary)]">
+                  {tr("hoy", "summary")}
+                </span>
               </h3>
             </div>
 
@@ -460,7 +488,7 @@ export default function DiarioPage() {
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>Ajustar metas</span>
+              <span>{tr("Ajustar metas", "Edit goals")}</span>
             </button>
           </div>
 
@@ -517,7 +545,7 @@ export default function DiarioPage() {
                     {totals.calories}
                   </p>
                   <p className="mt-0.5 text-[11px] font-semibold text-[var(--on-surface-variant)]">
-                    de {goals.calories} kcal
+                    {tr("de", "of")} {goals.calories} kcal
                   </p>
                 </div>
               </div>
@@ -528,7 +556,7 @@ export default function DiarioPage() {
                 }`}
               >
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--on-surface-variant)]">
-                  Estado calórico
+                  {tr("Estado calórico", "Calorie status")}
                 </p>
                 <p
                   className={`inline-flex rounded-full font-mono font-semibold tabular-nums ${
@@ -540,15 +568,22 @@ export default function DiarioPage() {
                   }`}
                 >
                   {kcalDiff >= 0
-                    ? `Te quedan ${kcalDiff} kcal`
-                    : `Exceso de +${Math.abs(kcalDiff)} kcal`}
+                    ? tr(
+                        `Te quedan ${kcalDiff} kcal`,
+                        `${kcalDiff} kcal left`
+                      )
+                    : tr(
+                        `Exceso de +${Math.abs(kcalDiff)} kcal`,
+                        `+${Math.abs(kcalDiff)} kcal over`
+                      )}
                 </p>
                 <p
                   className={`text-[var(--on-surface-variant)] ${
                     isNativeApp ? "text-xs" : "text-sm"
                   }`}
                 >
-                  {Math.round(kcalPct * 100)}% del objetivo completado
+                  {Math.round(kcalPct * 100)}%{" "}
+                  {tr("del objetivo completado", "of goal reached")}
                 </p>
               </div>
             </div>
@@ -561,24 +596,24 @@ export default function DiarioPage() {
             >
               {[
                 {
-                  label: "Proteínas",
-                  shortLabel: "Proteínas",
+                  label: tr("Proteínas", "Protein"),
+                  shortLabel: tr("Proteínas", "Protein"),
                   current: totals.protein,
                   target: goals.proteinGrams,
                   color: "#0F766E",
                   softBg: "rgba(15, 118, 110, 0.08)",
                 },
                 {
-                  label: "Carbohidratos",
-                  shortLabel: "Carbos",
+                  label: tr("Carbohidratos", "Carbs"),
+                  shortLabel: tr("Carbos", "Carbs"),
                   current: totals.carbs,
                   target: goals.carbsGrams,
                   color: "#B45309",
                   softBg: "rgba(180, 83, 9, 0.08)",
                 },
                 {
-                  label: "Grasas",
-                  shortLabel: "Grasas",
+                  label: tr("Grasas", "Fat"),
+                  shortLabel: tr("Grasas", "Fat"),
                   current: totals.fat,
                   target: goals.fatGrams,
                   color: "#914847",
@@ -738,12 +773,14 @@ export default function DiarioPage() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
-                Tus 4 tomas del día
+                {tr("Tus 4 tomas del día", "Your 4 daily meals")}
               </p>
               <h3 className="font-display text-[28px] font-semibold leading-tight text-[var(--on-surface)] sm:text-[32px]">
-                Diario de{" "}
-                <span className="italic text-[var(--primary)]">comidas</span> de
-                hoy
+                {tr("Diario de ", "Today's ")}
+                <span className="italic text-[var(--primary)]">
+                  {tr("comidas", "meals")}
+                </span>
+                {tr(" de hoy", "")}
               </h3>
             </div>
 
@@ -753,7 +790,7 @@ export default function DiarioPage() {
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 text-sm font-semibold text-[var(--on-surface)] shadow-xs transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
             >
               <Copy className="h-4 w-4" />
-              <span>Copiar día anterior</span>
+              <span>{tr("Copiar día anterior", "Copy previous day")}</span>
             </button>
           </div>
 
@@ -772,7 +809,7 @@ export default function DiarioPage() {
                   <div className="group relative h-44 overflow-hidden bg-[#00291B]">
                     <img
                       src={card.image}
-                      alt={card.label}
+                      alt={tr(card.labelEs, card.labelEn)}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#002216]/85 via-[#002216]/35 to-transparent" />
@@ -786,10 +823,10 @@ export default function DiarioPage() {
                     <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between gap-2 text-white">
                       <div>
                         <h4 className="font-display text-[24px] font-semibold leading-tight">
-                          {card.label}
+                          {tr(card.labelEs, card.labelEn)}
                         </h4>
                         <p className="text-xs text-emerald-100/90 sm:text-sm">
-                          {card.subtitle}
+                          {tr(card.subtitleEs, card.subtitleEn)}
                         </p>
                       </div>
 
@@ -798,7 +835,7 @@ export default function DiarioPage() {
                         className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-bold text-[#003825] shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#E6F4EC]"
                       >
                         <Plus className="h-4 w-4" />
-                        <span>Añadir</span>
+                        <span>{tr("Añadir", "Add")}</span>
                       </Link>
                     </div>
                   </div>
@@ -808,14 +845,19 @@ export default function DiarioPage() {
                     {entries.length === 0 ? (
                       <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-low)]/60 px-4 py-6 text-center">
                         <p className="text-sm font-medium text-[var(--on-surface-variant)]">
-                          Sin alimentos registrados en {card.label.toLowerCase()}.
+                          {tr(
+                            `Sin alimentos registrados en ${card.labelEs.toLowerCase()}.`,
+                            `No foods logged for ${card.labelEn.toLowerCase()} yet.`
+                          )}
                         </p>
                         <Link
                           href={`/diario/alimentos?meal=${card.queryParam}`}
                           className="mt-2.5 inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-[var(--primary)] hover:underline"
                         >
                           <Plus className="h-4 w-4" />
-                          <span>Añadir primer alimento</span>
+                          <span>
+                            {tr("Añadir primer alimento", "Add first food")}
+                          </span>
                         </Link>
                       </div>
                     ) : (
@@ -888,14 +930,14 @@ export default function DiarioPage() {
                             onClick={() =>
                               handleSaveMealGroupAsRecipe(
                                 card.type,
-                                card.label,
+                                tr(card.labelEs, card.labelEn),
                                 entries
                               )
                             }
                             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-white px-3.5 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)] sm:text-sm"
                           >
                             <BookmarkPlus className="h-4 w-4" />
-                            <span>Guardar receta</span>
+                            <span>{tr("Guardar receta", "Save recipe")}</span>
                           </button>
                         </div>
                       </>
@@ -1069,7 +1111,7 @@ export default function DiarioPage() {
       <StoriesShareModal
         open={storiesOpen}
         onClose={() => setStoriesOpen(false)}
-        dateLabel={formatShortDate(selectedDate)}
+        dateLabel={formatShortDate(selectedDate, locale)}
         totals={totals}
         goals={goals}
         weightKg={dayLog.weightKg}

@@ -1,7 +1,7 @@
 import type { FoodCategory, FoodItem } from "@/types/nutrition";
 
 /**
- * Base de datos nutricional verificada para España (BEDCA / USDA).
+ * Base de datos nutricional verificada para España (BEDCA / USDA) — Bilingüe ES/EN.
  * 285 alimentos habituales con valores exactos por 100g y ración típica.
  */
 export const FOOD_CATEGORY_LABELS: Record<FoodCategory, string> = {
@@ -16,6 +16,20 @@ export const FOOD_CATEGORY_LABELS: Record<FoodCategory, string> = {
   platos_preparados: "Platos Preparados",
   bebidas: "Bebidas",
   otros: "Otros",
+};
+
+export const FOOD_CATEGORY_LABELS_EN: Record<FoodCategory, string> = {
+  frutas: "Fruits",
+  verduras: "Vegetables",
+  carnes: "Meat & Poultry",
+  pescados: "Fish & Seafood",
+  huevos_lacteos: "Eggs & Dairy",
+  legumbres_cereales: "Legumes & Grains",
+  grasas_frutos_secos: "Fats & Nuts",
+  suplementos: "Supplements",
+  platos_preparados: "Prepared Meals",
+  bebidas: "Drinks",
+  otros: "Other",
 };
 
 export const SPANISH_FOOD_TAGS: Record<string, string[]> = {
@@ -175,7 +189,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.4,
     "defaultServingGrams": 180,
     "servingLabel": "1 pieza mediana (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh apple (with skin)",
+    "servingLabelEn": "1 medium apple (180g)"
   },
   {
     "id": "fru-02",
@@ -188,7 +204,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.6,
     "defaultServingGrams": 100,
     "servingLabel": "1 pieza pelada (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Canary banana",
+    "servingLabelEn": "1 peeled banana (100g)"
   },
   {
     "id": "fru-03",
@@ -201,7 +219,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.4,
     "defaultServingGrams": 180,
     "servingLabel": "1 pieza pelada (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh orange",
+    "servingLabelEn": "1 peeled orange (180g)"
   },
   {
     "id": "fru-04",
@@ -214,7 +234,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 0.2,
     "defaultServingGrams": 200,
     "servingLabel": "1 vaso (200ml)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh orange juice",
+    "servingLabelEn": "1 glass (200ml)"
   },
   {
     "id": "fru-05",
@@ -227,7 +249,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.8,
     "defaultServingGrams": 85,
     "servingLabel": "1 pieza (85g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Mandarin / Clementine",
+    "servingLabelEn": "1 piece (85g)"
   },
   {
     "id": "fru-06",
@@ -240,7 +264,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3.1,
     "defaultServingGrams": 170,
     "servingLabel": "1 pieza (170g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh pear",
+    "servingLabelEn": "1 pear (170g)"
   },
   {
     "id": "fru-07",
@@ -253,7 +279,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2,
     "defaultServingGrams": 150,
     "servingLabel": "1 bol mediano (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh strawberries",
+    "servingLabelEn": "1 medium bowl (150g)"
   },
   {
     "id": "fru-08",
@@ -266,7 +294,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3,
     "defaultServingGrams": 80,
     "servingLabel": "1 pieza pelada (80g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Green kiwi",
+    "servingLabelEn": "1 peeled kiwi (80g)"
   },
   {
     "id": "fru-09",
@@ -279,7 +309,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.4,
     "defaultServingGrams": 85,
     "servingLabel": "1 pieza pelada (85g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Gold kiwi",
+    "servingLabelEn": "1 peeled kiwi (85g)"
   },
   {
     "id": "fru-10",
@@ -292,7 +324,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.5,
     "defaultServingGrams": 150,
     "servingLabel": "1 pieza (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh peach",
+    "servingLabelEn": "1 peach (150g)"
   },
   {
     "id": "fru-11",
@@ -305,7 +339,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.7,
     "defaultServingGrams": 140,
     "servingLabel": "1 pieza (140g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh nectarine",
+    "servingLabelEn": "1 nectarine (140g)"
   },
   {
     "id": "fru-12",
@@ -318,7 +354,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2,
     "defaultServingGrams": 120,
     "servingLabel": "3 piezas (120g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh apricot",
+    "servingLabelEn": "3 apricots (120g)"
   },
   {
     "id": "fru-13",
@@ -331,7 +369,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.4,
     "defaultServingGrams": 130,
     "servingLabel": "2 piezas (130g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh plum",
+    "servingLabelEn": "2 plums (130g)"
   },
   {
     "id": "fru-14",
@@ -344,7 +384,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 0.4,
     "defaultServingGrams": 250,
     "servingLabel": "1 tajada (250g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh watermelon",
+    "servingLabelEn": "1 wedge (250g)"
   },
   {
     "id": "fru-15",
@@ -357,7 +399,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 0.9,
     "defaultServingGrams": 200,
     "servingLabel": "1 tajada (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Honeydew / Piel de Sapo melon",
+    "servingLabelEn": "1 wedge (200g)"
   },
   {
     "id": "fru-16",
@@ -370,7 +414,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 0.9,
     "defaultServingGrams": 120,
     "servingLabel": "1 racimo pequeño (120g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh grapes (green or red)",
+    "servingLabelEn": "1 small bunch (120g)"
   },
   {
     "id": "fru-17",
@@ -383,7 +429,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.4,
     "defaultServingGrams": 150,
     "servingLabel": "2 rodajas (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh pineapple",
+    "servingLabelEn": "2 slices (150g)"
   },
   {
     "id": "fru-18",
@@ -396,7 +444,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 0.8,
     "defaultServingGrams": 120,
     "servingLabel": "2 rodajas (120g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Canned pineapple in juice (drained)",
+    "servingLabelEn": "2 slices (120g)"
   },
   {
     "id": "fru-19",
@@ -409,7 +459,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.4,
     "defaultServingGrams": 100,
     "servingLabel": "1 puñado / taza (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh blueberries",
+    "servingLabelEn": "1 handful / cup (100g)"
   },
   {
     "id": "fru-20",
@@ -422,7 +474,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 6.5,
     "defaultServingGrams": 100,
     "servingLabel": "1 bol pequeño (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh raspberries",
+    "servingLabelEn": "1 small bowl (100g)"
   },
   {
     "id": "fru-21",
@@ -435,7 +489,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 5.3,
     "defaultServingGrams": 100,
     "servingLabel": "1 bol pequeño (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh blackberries",
+    "servingLabelEn": "1 small bowl (100g)"
   },
   {
     "id": "fru-22",
@@ -448,7 +504,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.1,
     "defaultServingGrams": 150,
     "servingLabel": "1 bol (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh cherries",
+    "servingLabelEn": "1 bowl (150g)"
   },
   {
     "id": "fru-23",
@@ -461,7 +519,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.6,
     "defaultServingGrams": 150,
     "servingLabel": "1/2 mango (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh mango",
+    "servingLabelEn": "1/2 mango (150g)"
   },
   {
     "id": "fru-24",
@@ -474,7 +534,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.7,
     "defaultServingGrams": 150,
     "servingLabel": "1 ración (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh papaya",
+    "servingLabelEn": "1 serving (150g)"
   },
   {
     "id": "fru-25",
@@ -487,7 +549,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 4,
     "defaultServingGrams": 100,
     "servingLabel": "1/2 granada (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Pomegranate seeds",
+    "servingLabelEn": "1/2 pomegranate (100g)"
   },
   {
     "id": "fru-26",
@@ -500,7 +564,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3.6,
     "defaultServingGrams": 180,
     "servingLabel": "1 pieza (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Persimmon",
+    "servingLabelEn": "1 fruit (180g)"
   },
   {
     "id": "fru-27",
@@ -513,7 +579,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.9,
     "defaultServingGrams": 100,
     "servingLabel": "2 piezas (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh figs",
+    "servingLabelEn": "2 figs (100g)"
   },
   {
     "id": "fru-28",
@@ -526,7 +594,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3,
     "defaultServingGrams": 150,
     "servingLabel": "1/2 pieza (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cherimoya / Custard apple",
+    "servingLabelEn": "1/2 fruit (150g)"
   },
   {
     "id": "fru-29",
@@ -539,7 +609,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.6,
     "defaultServingGrams": 150,
     "servingLabel": "1/2 pieza (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh grapefruit",
+    "servingLabelEn": "1/2 grapefruit (150g)"
   },
   {
     "id": "fru-30",
@@ -552,7 +624,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 0.3,
     "defaultServingGrams": 25,
     "servingLabel": "1 chorro / medio limón (25g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Lemon juice",
+    "servingLabelEn": "Juice of 1/2 lemon (25g)"
   },
   {
     "id": "fru-31",
@@ -565,7 +639,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.7,
     "defaultServingGrams": 120,
     "servingLabel": "3 piezas (120g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh loquat",
+    "servingLabelEn": "3 pieces (120g)"
   },
   {
     "id": "fru-32",
@@ -578,7 +654,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 6.7,
     "defaultServingGrams": 40,
     "servingLabel": "2 dátiles (40g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Medjool dates (pitted)",
+    "servingLabelEn": "2 dates (40g)"
   },
   {
     "id": "fru-33",
@@ -591,7 +669,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3.7,
     "defaultServingGrams": 30,
     "servingLabel": "1 puñado pequeño (30g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Raisins",
+    "servingLabelEn": "1 small handful (30g)"
   },
   {
     "id": "fru-34",
@@ -604,7 +684,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 7.3,
     "defaultServingGrams": 30,
     "servingLabel": "3 orejones (30g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Dried apricots",
+    "servingLabelEn": "3 dried apricots (30g)"
   },
   {
     "id": "fru-35",
@@ -617,7 +699,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 9,
     "defaultServingGrams": 40,
     "servingLabel": "1 trozo (40g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh coconut",
+    "servingLabelEn": "1 piece (40g)"
   },
   {
     "id": "ver-01",
@@ -630,7 +714,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.2,
     "defaultServingGrams": 150,
     "servingLabel": "1 plato / bolsa (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Spinach (fresh or cooked)",
+    "servingLabelEn": "1 plate / bag (150g)"
   },
   {
     "id": "ver-02",
@@ -643,7 +729,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.6,
     "defaultServingGrams": 200,
     "servingLabel": "1 plato (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Steamed or boiled broccoli",
+    "servingLabelEn": "1 plate (200g)"
   },
   {
     "id": "ver-03",
@@ -656,7 +744,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2,
     "defaultServingGrams": 200,
     "servingLabel": "1 plato (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Steamed or boiled cauliflower",
+    "servingLabelEn": "1 plate (200g)"
   },
   {
     "id": "ver-04",
@@ -669,7 +759,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.2,
     "defaultServingGrams": 150,
     "servingLabel": "1 tomate mediano (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Salad tomato",
+    "servingLabelEn": "1 medium tomato (150g)"
   },
   {
     "id": "ver-05",
@@ -682,7 +774,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.2,
     "defaultServingGrams": 100,
     "servingLabel": "1 puñado (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cherry tomatoes",
+    "servingLabelEn": "1 handful (100g)"
   },
   {
     "id": "ver-06",
@@ -695,7 +789,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.3,
     "defaultServingGrams": 60,
     "servingLabel": "2 cucharadas (60g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Crushed natural tomato (canned)",
+    "servingLabelEn": "2 tablespoons (60g)"
   },
   {
     "id": "ver-07",
@@ -708,7 +804,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.4,
     "defaultServingGrams": 50,
     "servingLabel": "2 cucharadas (50g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Homemade-style tomato sauce",
+    "servingLabelEn": "2 tablespoons (50g)"
   },
   {
     "id": "ver-08",
@@ -721,7 +819,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.7,
     "defaultServingGrams": 80,
     "servingLabel": "1/2 cebolla (80g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "White or sweet onion",
+    "servingLabelEn": "1/2 onion (80g)"
   },
   {
     "id": "ver-09",
@@ -734,7 +834,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.1,
     "defaultServingGrams": 100,
     "servingLabel": "1/2 pimiento (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Red bell pepper",
+    "servingLabelEn": "1/2 pepper (100g)"
   },
   {
     "id": "ver-10",
@@ -747,7 +849,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.7,
     "defaultServingGrams": 80,
     "servingLabel": "1 pimiento (80g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Green Italian pepper",
+    "servingLabelEn": "1 pepper (80g)"
   },
   {
     "id": "ver-11",
@@ -760,7 +864,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1,
     "defaultServingGrams": 180,
     "servingLabel": "1 ración (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Grilled or cooked zucchini",
+    "servingLabelEn": "1 serving (180g)"
   },
   {
     "id": "ver-12",
@@ -773,7 +879,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3,
     "defaultServingGrams": 180,
     "servingLabel": "1 ración (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Grilled or roasted eggplant",
+    "servingLabelEn": "1 serving (180g)"
   },
   {
     "id": "ver-13",
@@ -786,7 +894,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3.4,
     "defaultServingGrams": 200,
     "servingLabel": "1 plato (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked green beans",
+    "servingLabelEn": "1 plate (200g)"
   },
   {
     "id": "ver-14",
@@ -799,7 +909,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1,
     "defaultServingGrams": 150,
     "servingLabel": "1 plato (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Sliced white mushrooms",
+    "servingLabelEn": "1 plate (150g)"
   },
   {
     "id": "ver-15",
@@ -812,7 +924,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.3,
     "defaultServingGrams": 150,
     "servingLabel": "1 plato (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Mixed mushrooms (oyster / porcini)",
+    "servingLabelEn": "1 plate (150g)"
   },
   {
     "id": "ver-16",
@@ -825,7 +939,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.3,
     "defaultServingGrams": 100,
     "servingLabel": "1 bol ensalada (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Iceberg / Romaine lettuce",
+    "servingLabelEn": "1 salad bowl (100g)"
   },
   {
     "id": "ver-17",
@@ -838,7 +954,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.6,
     "defaultServingGrams": 60,
     "servingLabel": "1 bol (60g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Lamb's lettuce / Arugula",
+    "servingLabelEn": "1 bowl (60g)"
   },
   {
     "id": "ver-18",
@@ -851,7 +969,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 0.5,
     "defaultServingGrams": 120,
     "servingLabel": "1/2 pepino (120g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh cucumber",
+    "servingLabelEn": "1/2 cucumber (120g)"
   },
   {
     "id": "ver-19",
@@ -864,7 +984,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.8,
     "defaultServingGrams": 80,
     "servingLabel": "1 zanahoria grande (80g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Carrot (raw or cooked)",
+    "servingLabelEn": "1 large carrot (80g)"
   },
   {
     "id": "ver-20",
@@ -877,7 +999,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 0.5,
     "defaultServingGrams": 200,
     "servingLabel": "1 ración (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Roasted or boiled pumpkin",
+    "servingLabelEn": "1 serving (200g)"
   },
   {
     "id": "ver-21",
@@ -890,7 +1014,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.1,
     "defaultServingGrams": 150,
     "servingLabel": "1 manojo pequeño (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Green asparagus",
+    "servingLabelEn": "1 small bunch (150g)"
   },
   {
     "id": "ver-22",
@@ -903,7 +1029,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.5,
     "defaultServingGrams": 100,
     "servingLabel": "5 tallos (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "White asparagus (jarred)",
+    "servingLabelEn": "5 spears (100g)"
   },
   {
     "id": "ver-23",
@@ -916,7 +1044,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 5.4,
     "defaultServingGrams": 180,
     "servingLabel": "1 plato (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked or jarred artichokes",
+    "servingLabelEn": "1 plate (180g)"
   },
   {
     "id": "ver-24",
@@ -929,7 +1059,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.1,
     "defaultServingGrams": 200,
     "servingLabel": "1 plato (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked Swiss chard",
+    "servingLabelEn": "1 plate (200g)"
   },
   {
     "id": "ver-25",
@@ -942,7 +1074,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.8,
     "defaultServingGrams": 120,
     "servingLabel": "1 puerro (120g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked or sautéed leek",
+    "servingLabelEn": "1 leek (120g)"
   },
   {
     "id": "ver-26",
@@ -955,7 +1089,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.6,
     "defaultServingGrams": 80,
     "servingLabel": "2 tallos (80g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh celery",
+    "servingLabelEn": "2 stalks (80g)"
   },
   {
     "id": "ver-27",
@@ -968,7 +1104,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.5,
     "defaultServingGrams": 150,
     "servingLabel": "1 plato (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "White cabbage",
+    "servingLabelEn": "1 plate (150g)"
   },
   {
     "id": "ver-28",
@@ -981,7 +1119,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.1,
     "defaultServingGrams": 150,
     "servingLabel": "1 plato (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked red cabbage",
+    "servingLabelEn": "1 plate (150g)"
   },
   {
     "id": "ver-29",
@@ -994,7 +1134,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3.8,
     "defaultServingGrams": 180,
     "servingLabel": "1 plato (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Brussels sprouts",
+    "servingLabelEn": "1 plate (180g)"
   },
   {
     "id": "ver-30",
@@ -1007,7 +1149,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2,
     "defaultServingGrams": 100,
     "servingLabel": "1 pieza (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked beetroot",
+    "servingLabelEn": "1 beet (100g)"
   },
   {
     "id": "ver-31",
@@ -1020,7 +1164,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 5.5,
     "defaultServingGrams": 150,
     "servingLabel": "1 ración (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked green peas",
+    "servingLabelEn": "1 serving (150g)"
   },
   {
     "id": "ver-32",
@@ -1033,7 +1179,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 4.2,
     "defaultServingGrams": 150,
     "servingLabel": "1 ración (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked broad beans",
+    "servingLabelEn": "1 serving (150g)"
   },
   {
     "id": "ver-33",
@@ -1046,7 +1194,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2,
     "defaultServingGrams": 70,
     "servingLabel": "1/2 lata pequeña (70g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Sweet corn (canned, drained)",
+    "servingLabelEn": "1/2 small can (70g)"
   },
   {
     "id": "ver-34",
@@ -1059,7 +1209,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 5.2,
     "defaultServingGrams": 100,
     "servingLabel": "1 bol (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Shelled cooked edamame",
+    "servingLabelEn": "1 bowl (100g)"
   },
   {
     "id": "ver-35",
@@ -1072,7 +1224,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3.1,
     "defaultServingGrams": 100,
     "servingLabel": "1 pieza (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh endive",
+    "servingLabelEn": "1 head (100g)"
   },
   {
     "id": "ver-36",
@@ -1085,7 +1239,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.6,
     "defaultServingGrams": 80,
     "servingLabel": "5 unidades (80g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh radishes",
+    "servingLabelEn": "5 radishes (80g)"
   },
   {
     "id": "ver-37",
@@ -1098,7 +1254,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3.1,
     "defaultServingGrams": 250,
     "servingLabel": "1 plato (250g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked mixed vegetables",
+    "servingLabelEn": "1 plate (250g)"
   },
   {
     "id": "ver-38",
@@ -1111,7 +1269,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.1,
     "defaultServingGrams": 10,
     "servingLabel": "2 dientes (10g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh garlic",
+    "servingLabelEn": "2 cloves (10g)"
   },
   {
     "id": "car-01",
@@ -1123,7 +1283,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.5,
     "defaultServingGrams": 150,
     "servingLabel": "1 filete mediano (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Raw chicken breast",
+    "servingLabelEn": "1 medium fillet (150g)"
   },
   {
     "id": "car-02",
@@ -1135,7 +1297,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 3.2,
     "defaultServingGrams": 130,
     "servingLabel": "1 filete cocinado (130g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Grilled chicken breast",
+    "servingLabelEn": "1 cooked fillet (130g)"
   },
   {
     "id": "car-03",
@@ -1147,7 +1311,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 7.2,
     "defaultServingGrams": 130,
     "servingLabel": "1 pieza (130g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Skinless chicken thigh",
+    "servingLabelEn": "1 piece (130g)"
   },
   {
     "id": "car-04",
@@ -1159,7 +1325,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 7.4,
     "defaultServingGrams": 180,
     "servingLabel": "1 cuarto (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Roast chicken (skinless)",
+    "servingLabelEn": "1 quarter (180g)"
   },
   {
     "id": "car-05",
@@ -1171,7 +1339,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 16.5,
     "defaultServingGrams": 160,
     "servingLabel": "4 alitas (160g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Roasted chicken wings",
+    "servingLabelEn": "4 wings (160g)"
   },
   {
     "id": "car-06",
@@ -1183,7 +1353,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1,
     "defaultServingGrams": 140,
     "servingLabel": "1 filete (140g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh turkey breast",
+    "servingLabelEn": "1 fillet (140g)"
   },
   {
     "id": "car-07",
@@ -1195,7 +1367,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.8,
     "defaultServingGrams": 160,
     "servingLabel": "1 ración (160g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Turkey tenderloin",
+    "servingLabelEn": "1 serving (160g)"
   },
   {
     "id": "car-08",
@@ -1207,7 +1381,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 7.5,
     "defaultServingGrams": 160,
     "servingLabel": "1 filete (160g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Lean beef steak (grilled)",
+    "servingLabelEn": "1 steak (160g)"
   },
   {
     "id": "car-09",
@@ -1219,7 +1395,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 5.8,
     "defaultServingGrams": 160,
     "servingLabel": "1 medallón (160g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Beef tenderloin",
+    "servingLabelEn": "1 medallion (160g)"
   },
   {
     "id": "car-10",
@@ -1231,7 +1409,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 14.5,
     "defaultServingGrams": 220,
     "servingLabel": "1 pieza (220g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Beef entrecote / ribeye",
+    "servingLabelEn": "1 steak (220g)"
   },
   {
     "id": "car-11",
@@ -1243,7 +1423,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 18.5,
     "defaultServingGrams": 250,
     "servingLabel": "1 ración limpia (250g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Dry-aged beef T-bone steak",
+    "servingLabelEn": "1 trimmed serving (250g)"
   },
   {
     "id": "car-12",
@@ -1255,7 +1437,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 5,
     "defaultServingGrams": 150,
     "servingLabel": "1 ración (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Extra-lean ground beef (5% fat)",
+    "servingLabelEn": "1 serving (150g)"
   },
   {
     "id": "car-13",
@@ -1267,7 +1451,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 15.2,
     "defaultServingGrams": 150,
     "servingLabel": "1 ración (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Mixed ground beef & pork",
+    "servingLabelEn": "1 serving (150g)"
   },
   {
     "id": "car-14",
@@ -1279,7 +1465,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 12.2,
     "defaultServingGrams": 150,
     "servingLabel": "1 hamburguesa (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "100% beef burger patty (grilled)",
+    "servingLabelEn": "1 patty (150g)"
   },
   {
     "id": "car-15",
@@ -1291,7 +1479,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 5.5,
     "defaultServingGrams": 120,
     "servingLabel": "1 hamburguesa (120g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Chicken / turkey burger patty",
+    "servingLabelEn": "1 patty (120g)"
   },
   {
     "id": "car-16",
@@ -1303,7 +1493,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 6.5,
     "defaultServingGrams": 150,
     "servingLabel": "2 filetes (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh pork loin",
+    "servingLabelEn": "2 fillets (150g)"
   },
   {
     "id": "car-17",
@@ -1315,7 +1507,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 4.8,
     "defaultServingGrams": 160,
     "servingLabel": "1 ración (160g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Pork tenderloin",
+    "servingLabelEn": "1 serving (160g)"
   },
   {
     "id": "car-18",
@@ -1327,7 +1521,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 28,
     "defaultServingGrams": 150,
     "servingLabel": "1 ración (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Grilled Iberian pork secreto",
+    "servingLabelEn": "1 serving (150g)"
   },
   {
     "id": "car-19",
@@ -1339,7 +1535,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 18.2,
     "defaultServingGrams": 160,
     "servingLabel": "1 ración (160g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Iberian pork presa / pluma",
+    "servingLabelEn": "1 serving (160g)"
   },
   {
     "id": "car-20",
@@ -1351,7 +1549,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 14.5,
     "defaultServingGrams": 150,
     "servingLabel": "1 chuleta limpia (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Pork chop",
+    "servingLabelEn": "1 trimmed chop (150g)"
   },
   {
     "id": "car-21",
@@ -1363,7 +1563,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 24,
     "defaultServingGrams": 180,
     "servingLabel": "1 ración carne (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Roasted pork ribs",
+    "servingLabelEn": "1 meat serving (180g)"
   },
   {
     "id": "car-22",
@@ -1375,7 +1577,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 4.8,
     "defaultServingGrams": 180,
     "servingLabel": "1 ración (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Roasted or stewed rabbit",
+    "servingLabelEn": "1 serving (180g)"
   },
   {
     "id": "car-23",
@@ -1387,7 +1591,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 20,
     "defaultServingGrams": 150,
     "servingLabel": "1 ración carne (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Lamb chops",
+    "servingLabelEn": "1 meat serving (150g)"
   },
   {
     "id": "car-24",
@@ -1399,7 +1605,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 13,
     "defaultServingGrams": 40,
     "servingLabel": "3 lonchas (40g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Serrano cured ham",
+    "servingLabelEn": "3 slices (40g)"
   },
   {
     "id": "car-25",
@@ -1411,7 +1619,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 21,
     "defaultServingGrams": 40,
     "servingLabel": "1 platito / 4 lonchas (40g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Acorn-fed Iberian ham",
+    "servingLabelEn": "4 slices (40g)"
   },
   {
     "id": "car-26",
@@ -1423,7 +1633,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 2.5,
     "defaultServingGrams": 60,
     "servingLabel": "2 lonchas (60g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Extra cooked ham (>85% meat)",
+    "servingLabelEn": "2 slices (60g)"
   },
   {
     "id": "car-27",
@@ -1435,7 +1647,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1,
     "defaultServingGrams": 50,
     "servingLabel": "2 lonchas (50g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Sliced turkey breast (>90% meat)",
+    "servingLabelEn": "2 slices (50g)"
   },
   {
     "id": "car-28",
@@ -1447,7 +1661,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 2.2,
     "defaultServingGrams": 70,
     "servingLabel": "1/2 envase (70g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Packaged roast chicken strips",
+    "servingLabelEn": "1/2 pack (70g)"
   },
   {
     "id": "car-29",
@@ -1459,7 +1675,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 7.5,
     "defaultServingGrams": 40,
     "servingLabel": "5 lonchas (40g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cured pork loin (lomo embuchado)",
+    "servingLabelEn": "5 slices (40g)"
   },
   {
     "id": "car-30",
@@ -1471,7 +1689,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 8,
     "defaultServingGrams": 40,
     "servingLabel": "4 lonchas (40g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cured beef (Cecina de León)",
+    "servingLabelEn": "4 slices (40g)"
   },
   {
     "id": "car-31",
@@ -1483,7 +1703,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 34,
     "defaultServingGrams": 30,
     "servingLabel": "4 rodajas (30g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Iberian / cured chorizo",
+    "servingLabelEn": "4 slices (30g)"
   },
   {
     "id": "car-32",
@@ -1495,7 +1717,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 33,
     "defaultServingGrams": 30,
     "servingLabel": "5 rodajas (30g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Salchichón / Fuet salami",
+    "servingLabelEn": "5 slices (30g)"
   },
   {
     "id": "car-33",
@@ -1507,7 +1731,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 8,
     "defaultServingGrams": 100,
     "servingLabel": "2 salchichas (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh chicken / turkey sausage",
+    "servingLabelEn": "2 sausages (100g)"
   },
   {
     "id": "car-34",
@@ -1519,7 +1745,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 23,
     "defaultServingGrams": 80,
     "servingLabel": "2 unidades (80g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Frankfurter sausage",
+    "servingLabelEn": "2 sausages (80g)"
   },
   {
     "id": "car-35",
@@ -1531,7 +1759,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 40,
     "defaultServingGrams": 30,
     "servingLabel": "2 tiras (30g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Smoked bacon",
+    "servingLabelEn": "2 strips (30g)"
   },
   {
     "id": "car-36",
@@ -1543,7 +1773,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 4,
     "defaultServingGrams": 140,
     "servingLabel": "1 ración (140g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Beef / chicken liver",
+    "servingLabelEn": "1 serving (140g)"
   },
   {
     "id": "pes-01",
@@ -1555,7 +1787,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.2,
     "defaultServingGrams": 180,
     "servingLabel": "1 lomo / ración (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh hake fillet",
+    "servingLabelEn": "1 loin / serving (180g)"
   },
   {
     "id": "pes-02",
@@ -1567,7 +1801,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 0.7,
     "defaultServingGrams": 180,
     "servingLabel": "1 lomo (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh or desalted cod",
+    "servingLabelEn": "1 loin (180g)"
   },
   {
     "id": "pes-03",
@@ -1579,7 +1815,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 13,
     "defaultServingGrams": 160,
     "servingLabel": "1 lomo (160g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh salmon (grilled or baked)",
+    "servingLabelEn": "1 fillet (160g)"
   },
   {
     "id": "pes-04",
@@ -1591,7 +1829,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 10,
     "defaultServingGrams": 60,
     "servingLabel": "3 lonchas (60g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Smoked salmon",
+    "servingLabelEn": "3 slices (60g)"
   },
   {
     "id": "pes-05",
@@ -1603,7 +1843,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 4.9,
     "defaultServingGrams": 160,
     "servingLabel": "1 filete (160g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Grilled fresh tuna steak",
+    "servingLabelEn": "1 steak (160g)"
   },
   {
     "id": "pes-06",
@@ -1615,7 +1857,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1,
     "defaultServingGrams": 56,
     "servingLabel": "1 lata escurrida (56g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Canned light tuna in water (drained)",
+    "servingLabelEn": "1 drained can (56g)"
   },
   {
     "id": "pes-07",
@@ -1627,7 +1871,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 10.5,
     "defaultServingGrams": 56,
     "servingLabel": "1 lata escurrida (56g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Canned tuna in olive oil (drained)",
+    "servingLabelEn": "1 drained can (56g)"
   },
   {
     "id": "pes-08",
@@ -1639,7 +1885,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 11.2,
     "defaultServingGrams": 80,
     "servingLabel": "1 ración (80g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Albacore tuna in olive oil",
+    "servingLabelEn": "1 serving (80g)"
   },
   {
     "id": "pes-09",
@@ -1651,7 +1899,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 2,
     "defaultServingGrams": 200,
     "servingLabel": "1 ración limpia (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Baked or grilled sea bream",
+    "servingLabelEn": "1 clean serving (200g)"
   },
   {
     "id": "pes-10",
@@ -1663,7 +1913,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 2.3,
     "defaultServingGrams": 200,
     "servingLabel": "1 ración limpia (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Baked or grilled sea bass",
+    "servingLabelEn": "1 clean serving (200g)"
   },
   {
     "id": "pes-11",
@@ -1675,7 +1927,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 4.2,
     "defaultServingGrams": 160,
     "servingLabel": "1 filete (160g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Swordfish steak",
+    "servingLabelEn": "1 steak (160g)"
   },
   {
     "id": "pes-12",
@@ -1687,7 +1941,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.5,
     "defaultServingGrams": 160,
     "servingLabel": "1 ración limpia (160g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Grilled sole / megrim",
+    "servingLabelEn": "1 clean serving (160g)"
   },
   {
     "id": "pes-13",
@@ -1699,7 +1955,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.1,
     "defaultServingGrams": 180,
     "servingLabel": "1 ración (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh monkfish",
+    "servingLabelEn": "1 serving (180g)"
   },
   {
     "id": "pes-14",
@@ -1711,7 +1969,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 4,
     "defaultServingGrams": 180,
     "servingLabel": "1 pieza limpia (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh trout",
+    "servingLabelEn": "1 clean fish (180g)"
   },
   {
     "id": "pes-15",
@@ -1723,7 +1983,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 3,
     "defaultServingGrams": 180,
     "servingLabel": "1 ración (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Baked turbot",
+    "servingLabelEn": "1 serving (180g)"
   },
   {
     "id": "pes-16",
@@ -1735,7 +1997,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 11,
     "defaultServingGrams": 140,
     "servingLabel": "4 sardinas limpias (140g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Grilled fresh sardines",
+    "servingLabelEn": "4 clean sardines (140g)"
   },
   {
     "id": "pes-17",
@@ -1747,7 +2011,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 11.5,
     "defaultServingGrams": 85,
     "servingLabel": "1 lata escurrida (85g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Canned sardines in olive oil (drained)",
+    "servingLabelEn": "1 drained can (85g)"
   },
   {
     "id": "pes-18",
@@ -1759,7 +2025,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 10.5,
     "defaultServingGrams": 100,
     "servingLabel": "1 lata / lomo (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh or canned mackerel in water",
+    "servingLabelEn": "1 can / fillet (100g)"
   },
   {
     "id": "pes-19",
@@ -1771,7 +2039,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 6,
     "defaultServingGrams": 100,
     "servingLabel": "1 ración (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Marinated anchovies in vinegar",
+    "servingLabelEn": "1 serving (100g)"
   },
   {
     "id": "pes-20",
@@ -1783,7 +2053,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 9.7,
     "defaultServingGrams": 30,
     "servingLabel": "1 latita (30g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Canned anchovies in oil (drained)",
+    "servingLabelEn": "1 small tin (30g)"
   },
   {
     "id": "pes-21",
@@ -1795,7 +2067,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.5,
     "defaultServingGrams": 80,
     "servingLabel": "1 lata (80g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Canned frigate tuna in water",
+    "servingLabelEn": "1 can (80g)"
   },
   {
     "id": "pes-22",
@@ -1807,7 +2081,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.1,
     "defaultServingGrams": 180,
     "servingLabel": "1 ración (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Grilled cuttlefish",
+    "servingLabelEn": "1 serving (180g)"
   },
   {
     "id": "pes-23",
@@ -1819,7 +2095,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.4,
     "defaultServingGrams": 160,
     "servingLabel": "1 ración (160g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Grilled squid / calamari",
+    "servingLabelEn": "1 serving (160g)"
   },
   {
     "id": "pes-24",
@@ -1831,7 +2109,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1,
     "defaultServingGrams": 150,
     "servingLabel": "1 ración (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Boiled octopus",
+    "servingLabelEn": "1 serving (150g)"
   },
   {
     "id": "pes-25",
@@ -1843,7 +2123,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 0.5,
     "defaultServingGrams": 120,
     "servingLabel": "1 ración (120g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Peeled cooked prawns / shrimp",
+    "servingLabelEn": "1 serving (120g)"
   },
   {
     "id": "pes-26",
@@ -1855,7 +2137,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 2.2,
     "defaultServingGrams": 100,
     "servingLabel": "1 ración carne (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Steamed mussels (meat only)",
+    "servingLabelEn": "1 serving (100g)"
   },
   {
     "id": "pes-27",
@@ -1867,7 +2151,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 8,
     "defaultServingGrams": 70,
     "servingLabel": "1 lata escurrida (70g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Pickled mussels (escabeche, drained)",
+    "servingLabelEn": "1 drained can (70g)"
   },
   {
     "id": "pes-28",
@@ -1879,7 +2165,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.5,
     "defaultServingGrams": 65,
     "servingLabel": "1 lata escurrida (65g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Canned cockles in brine (drained)",
+    "servingLabelEn": "1 drained can (65g)"
   },
   {
     "id": "pes-29",
@@ -1891,7 +2179,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1,
     "defaultServingGrams": 100,
     "servingLabel": "1 ración carne (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Clams (meat only)",
+    "servingLabelEn": "1 serving (100g)"
   },
   {
     "id": "pes-30",
@@ -1903,7 +2193,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.2,
     "defaultServingGrams": 100,
     "servingLabel": "1 ración carne (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Grilled razor clams (meat only)",
+    "servingLabelEn": "1 serving (100g)"
   },
   {
     "id": "pes-31",
@@ -1915,7 +2207,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 0.8,
     "defaultServingGrams": 100,
     "servingLabel": "1 ración carne (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Scallops (meat only)",
+    "servingLabelEn": "1 serving (100g)"
   },
   {
     "id": "pes-32",
@@ -1927,7 +2221,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 6.5,
     "defaultServingGrams": 100,
     "servingLabel": "1/2 bandeja (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Surimi baby eels (gulas)",
+    "servingLabelEn": "1/2 tray (100g)"
   },
   {
     "id": "pes-33",
@@ -1939,7 +2235,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1,
     "defaultServingGrams": 65,
     "servingLabel": "4 palitos (65g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Surimi crab sticks",
+    "servingLabelEn": "4 sticks (65g)"
   },
   {
     "id": "pes-34",
@@ -1951,7 +2249,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.8,
     "defaultServingGrams": 160,
     "servingLabel": "1 filete (160g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Pangasius / Tilapia fillet",
+    "servingLabelEn": "1 fillet (160g)"
   },
   {
     "id": "lac-01",
@@ -1963,7 +2263,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 9.5,
     "defaultServingGrams": 60,
     "servingLabel": "1 huevo (60g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Whole egg (M/L)",
+    "servingLabelEn": "1 egg (60g)"
   },
   {
     "id": "lac-02",
@@ -1975,7 +2277,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 0.2,
     "defaultServingGrams": 130,
     "servingLabel": "1 vaso / 4 claras (130g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Pasteurized liquid egg whites",
+    "servingLabelEn": "1 glass / 4 whites (130g)"
   },
   {
     "id": "lac-03",
@@ -1987,7 +2291,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 26.5,
     "defaultServingGrams": 18,
     "servingLabel": "1 yema (18g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Egg yolk",
+    "servingLabelEn": "1 yolk (18g)"
   },
   {
     "id": "lac-04",
@@ -1999,7 +2305,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 11.1,
     "defaultServingGrams": 40,
     "servingLabel": "4 huevos (40g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Quail eggs",
+    "servingLabelEn": "4 eggs (40g)"
   },
   {
     "id": "lac-05",
@@ -2011,7 +2319,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 11.5,
     "defaultServingGrams": 120,
     "servingLabel": "1 tortilla (120g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Plain omelet (2 eggs)",
+    "servingLabelEn": "1 omelet (120g)"
   },
   {
     "id": "lac-06",
@@ -2023,7 +2333,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 3.6,
     "defaultServingGrams": 200,
     "servingLabel": "1 vaso (200ml)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Whole cow's milk",
+    "servingLabelEn": "1 glass (200ml)"
   },
   {
     "id": "lac-07",
@@ -2035,7 +2347,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.6,
     "defaultServingGrams": 200,
     "servingLabel": "1 vaso (200ml)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Semi-skimmed milk",
+    "servingLabelEn": "1 glass (200ml)"
   },
   {
     "id": "lac-08",
@@ -2047,7 +2361,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 0.2,
     "defaultServingGrams": 200,
     "servingLabel": "1 vaso (200ml)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Skimmed milk",
+    "servingLabelEn": "1 glass (200ml)"
   },
   {
     "id": "lac-09",
@@ -2059,7 +2375,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.6,
     "defaultServingGrams": 200,
     "servingLabel": "1 vaso (200ml)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Lactose-free semi-skimmed milk",
+    "servingLabelEn": "1 glass (200ml)"
   },
   {
     "id": "lac-10",
@@ -2071,7 +2389,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.8,
     "defaultServingGrams": 200,
     "servingLabel": "1 vaso (200ml)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Unsweetened soy milk",
+    "servingLabelEn": "1 glass (200ml)"
   },
   {
     "id": "lac-11",
@@ -2083,7 +2403,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.2,
     "defaultServingGrams": 200,
     "servingLabel": "1 vaso (200ml)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Unsweetened oat milk",
+    "servingLabelEn": "1 glass (200ml)"
   },
   {
     "id": "lac-12",
@@ -2095,7 +2417,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.2,
     "defaultServingGrams": 200,
     "servingLabel": "1 vaso (200ml)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Unsweetened almond milk",
+    "servingLabelEn": "1 glass (200ml)"
   },
   {
     "id": "lac-13",
@@ -2107,7 +2431,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 0.1,
     "defaultServingGrams": 200,
     "servingLabel": "1 tarrina / bol (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "0% fat whipped fresh cheese (quark)",
+    "servingLabelEn": "1 tub / bowl (200g)"
   },
   {
     "id": "lac-14",
@@ -2119,7 +2445,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 0.2,
     "defaultServingGrams": 150,
     "servingLabel": "1 envase (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "0% plain Skyr",
+    "servingLabelEn": "1 pot (150g)"
   },
   {
     "id": "lac-15",
@@ -2131,7 +2459,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 0.1,
     "defaultServingGrams": 120,
     "servingLabel": "1 envase (120g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "High-protein plain yogurt",
+    "servingLabelEn": "1 pot (120g)"
   },
   {
     "id": "lac-16",
@@ -2143,7 +2473,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 3.2,
     "defaultServingGrams": 125,
     "servingLabel": "1 envase (125g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Plain whole-milk yogurt (unsweetened)",
+    "servingLabelEn": "1 pot (125g)"
   },
   {
     "id": "lac-17",
@@ -2155,7 +2487,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 0.1,
     "defaultServingGrams": 125,
     "servingLabel": "1 envase (125g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "0% fat plain yogurt",
+    "servingLabelEn": "1 pot (125g)"
   },
   {
     "id": "lac-18",
@@ -2167,7 +2501,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 10,
     "defaultServingGrams": 125,
     "servingLabel": "1 envase (125g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Plain Greek yogurt (unsweetened)",
+    "servingLabelEn": "1 pot (125g)"
   },
   {
     "id": "lac-19",
@@ -2179,7 +2515,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 2,
     "defaultServingGrams": 125,
     "servingLabel": "1 envase (125g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Light 2% Greek yogurt",
+    "servingLabelEn": "1 pot (125g)"
   },
   {
     "id": "lac-20",
@@ -2191,7 +2529,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 3,
     "defaultServingGrams": 200,
     "servingLabel": "1 vaso / bol (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Plain kefir",
+    "servingLabelEn": "1 glass / bowl (200g)"
   },
   {
     "id": "lac-21",
@@ -2203,7 +2543,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 13,
     "defaultServingGrams": 75,
     "servingLabel": "1 tarrina individual (75g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh Burgos cheese (full fat)",
+    "servingLabelEn": "1 individual tub (75g)"
   },
   {
     "id": "lac-22",
@@ -2215,7 +2557,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 0.2,
     "defaultServingGrams": 75,
     "servingLabel": "1 tarrina individual (75g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "0% fat fresh Burgos cheese",
+    "servingLabelEn": "1 individual tub (75g)"
   },
   {
     "id": "lac-23",
@@ -2227,7 +2571,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 3.5,
     "defaultServingGrams": 200,
     "servingLabel": "1 tarrina (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Low-fat cottage cheese",
+    "servingLabelEn": "1 tub (200g)"
   },
   {
     "id": "lac-24",
@@ -2239,7 +2585,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 9,
     "defaultServingGrams": 100,
     "servingLabel": "1 ración (100g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh ricotta / curd cheese",
+    "servingLabelEn": "1 serving (100g)"
   },
   {
     "id": "lac-25",
@@ -2251,7 +2599,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 19,
     "defaultServingGrams": 62,
     "servingLabel": "1/2 bola (62g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh mozzarella ball",
+    "servingLabelEn": "1/2 ball (62g)"
   },
   {
     "id": "lac-26",
@@ -2263,7 +2613,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 8.5,
     "defaultServingGrams": 62,
     "servingLabel": "1/2 bola (62g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Light fresh mozzarella",
+    "servingLabelEn": "1/2 ball (62g)"
   },
   {
     "id": "lac-27",
@@ -2275,7 +2627,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 21.3,
     "defaultServingGrams": 40,
     "servingLabel": "1 porción (40g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Feta cheese",
+    "servingLabelEn": "1 portion (40g)"
   },
   {
     "id": "lac-28",
@@ -2287,7 +2641,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 25,
     "defaultServingGrams": 40,
     "servingLabel": "2 medallones (40g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Goat cheese log",
+    "servingLabelEn": "2 medallions (40g)"
   },
   {
     "id": "lac-29",
@@ -2299,7 +2655,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 28,
     "defaultServingGrams": 40,
     "servingLabel": "2 lonchas (40g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Mild / Havarti cheese",
+    "servingLabelEn": "2 slices (40g)"
   },
   {
     "id": "lac-30",
@@ -2311,7 +2669,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 30.5,
     "defaultServingGrams": 40,
     "servingLabel": "2 cuñas finas (40g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Semi-cured sheep/mixed cheese",
+    "servingLabelEn": "2 thin wedges (40g)"
   },
   {
     "id": "lac-31",
@@ -2323,7 +2683,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 34,
     "defaultServingGrams": 35,
     "servingLabel": "2 cuñas finas (35g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Aged Manchego cheese",
+    "servingLabelEn": "2 thin wedges (35g)"
   },
   {
     "id": "lac-32",
@@ -2335,7 +2697,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 28,
     "defaultServingGrams": 20,
     "servingLabel": "2 cucharadas (20g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Grated Parmesan / Grana Padano",
+    "servingLabelEn": "2 tablespoons (20g)"
   },
   {
     "id": "lac-33",
@@ -2347,7 +2711,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 3,
     "defaultServingGrams": 40,
     "servingLabel": "2 lonchas (40g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "High-protein sliced cheese (Eatlean)",
+    "servingLabelEn": "2 slices (40g)"
   },
   {
     "id": "lac-34",
@@ -2359,7 +2725,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 23,
     "defaultServingGrams": 25,
     "servingLabel": "1 cucharada (25g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Original cream cheese (Philadelphia)",
+    "servingLabelEn": "1 tablespoon (25g)"
   },
   {
     "id": "lac-35",
@@ -2371,7 +2739,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 11.5,
     "defaultServingGrams": 25,
     "servingLabel": "1 cucharada (25g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Light cream cheese",
+    "servingLabelEn": "1 tablespoon (25g)"
   },
   {
     "id": "lac-36",
@@ -2383,7 +2753,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 5.5,
     "defaultServingGrams": 125,
     "servingLabel": "1 tarrina (125g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Plain milk curd (cuajada, unsweetened)",
+    "servingLabelEn": "1 pot (125g)"
   },
   {
     "id": "cer-01",
@@ -2396,7 +2768,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 6.4,
     "defaultServingGrams": 200,
     "servingLabel": "1 plato (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked chickpeas (jarred, drained)",
+    "servingLabelEn": "1 plate (200g)"
   },
   {
     "id": "cer-02",
@@ -2409,7 +2783,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 17.4,
     "defaultServingGrams": 70,
     "servingLabel": "1 ración en seco (70g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Dry chickpeas (raw)",
+    "servingLabelEn": "1 dry serving (70g)"
   },
   {
     "id": "cer-03",
@@ -2422,7 +2798,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 7.9,
     "defaultServingGrams": 220,
     "servingLabel": "1 plato (220g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked lentils (jarred, drained)",
+    "servingLabelEn": "1 plate (220g)"
   },
   {
     "id": "cer-04",
@@ -2435,7 +2813,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 10.7,
     "defaultServingGrams": 70,
     "servingLabel": "1 ración en seco (70g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Dry lentils (raw)",
+    "servingLabelEn": "1 dry serving (70g)"
   },
   {
     "id": "cer-05",
@@ -2448,7 +2828,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 6.3,
     "defaultServingGrams": 200,
     "servingLabel": "1 plato (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked white beans",
+    "servingLabelEn": "1 plate (200g)"
   },
   {
     "id": "cer-06",
@@ -2461,7 +2843,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 7.4,
     "defaultServingGrams": 200,
     "servingLabel": "1 plato (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked black / red kidney beans",
+    "servingLabelEn": "1 plate (200g)"
   },
   {
     "id": "cer-07",
@@ -2474,7 +2858,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 14,
     "defaultServingGrams": 50,
     "servingLabel": "1 ración en seco (50g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Textured soy protein (dry)",
+    "servingLabelEn": "1 dry serving (50g)"
   },
   {
     "id": "cer-08",
@@ -2487,7 +2873,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.2,
     "defaultServingGrams": 150,
     "servingLabel": "1 bloque / ración (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Plain firm tofu",
+    "servingLabelEn": "1 serving (150g)"
   },
   {
     "id": "cer-09",
@@ -2500,7 +2888,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 0.6,
     "defaultServingGrams": 125,
     "servingLabel": "1 ración (125g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Plain seitan",
+    "servingLabelEn": "1 serving (125g)"
   },
   {
     "id": "cer-10",
@@ -2513,7 +2903,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 4,
     "defaultServingGrams": 80,
     "servingLabel": "1/2 envase (80g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Plant-based soy chunks (Heura)",
+    "servingLabelEn": "1/2 pack (80g)"
   },
   {
     "id": "cer-11",
@@ -2526,7 +2918,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 0.4,
     "defaultServingGrams": 150,
     "servingLabel": "1 plato / vasito (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked white / basmati rice",
+    "servingLabelEn": "1 plate / cup (150g)"
   },
   {
     "id": "cer-12",
@@ -2539,7 +2933,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.3,
     "defaultServingGrams": 70,
     "servingLabel": "1 ración en crudo (70g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Uncooked white / basmati rice",
+    "servingLabelEn": "1 dry serving (70g)"
   },
   {
     "id": "cer-13",
@@ -2552,7 +2948,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.6,
     "defaultServingGrams": 150,
     "servingLabel": "1 plato (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked brown rice",
+    "servingLabelEn": "1 plate (150g)"
   },
   {
     "id": "cer-14",
@@ -2565,7 +2963,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 0.8,
     "defaultServingGrams": 125,
     "servingLabel": "1 vasito (125g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Microwave basmati rice cup",
+    "servingLabelEn": "1 cup (125g)"
   },
   {
     "id": "cer-15",
@@ -2578,7 +2978,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.2,
     "defaultServingGrams": 200,
     "servingLabel": "1 plato (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked white pasta",
+    "servingLabelEn": "1 plate (200g)"
   },
   {
     "id": "cer-16",
@@ -2591,7 +2993,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3.9,
     "defaultServingGrams": 200,
     "servingLabel": "1 plato (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked whole-wheat pasta",
+    "servingLabelEn": "1 plate (200g)"
   },
   {
     "id": "cer-17",
@@ -2604,7 +3008,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3,
     "defaultServingGrams": 80,
     "servingLabel": "1 ración en crudo (80g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Dry pasta (uncooked)",
+    "servingLabelEn": "1 dry serving (80g)"
   },
   {
     "id": "cer-18",
@@ -2617,7 +3023,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 7.5,
     "defaultServingGrams": 70,
     "servingLabel": "1 ración en crudo (70g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Red lentil / chickpea pasta (dry)",
+    "servingLabelEn": "1 dry serving (70g)"
   },
   {
     "id": "cer-19",
@@ -2630,7 +3038,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.8,
     "defaultServingGrams": 150,
     "servingLabel": "1 ración (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked quinoa",
+    "servingLabelEn": "1 serving (150g)"
   },
   {
     "id": "cer-20",
@@ -2643,7 +3053,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.4,
     "defaultServingGrams": 150,
     "servingLabel": "1 ración (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cooked couscous",
+    "servingLabelEn": "1 serving (150g)"
   },
   {
     "id": "cer-21",
@@ -2656,7 +3068,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.8,
     "defaultServingGrams": 170,
     "servingLabel": "1 patata mediana (170g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Boiled or steamed potato",
+    "servingLabelEn": "1 medium potato (170g)"
   },
   {
     "id": "cer-22",
@@ -2669,7 +3083,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.2,
     "defaultServingGrams": 180,
     "servingLabel": "1 ración (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Baked or air-fried potato",
+    "servingLabelEn": "1 serving (180g)"
   },
   {
     "id": "cer-23",
@@ -2682,7 +3098,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3,
     "defaultServingGrams": 120,
     "servingLabel": "1 guarnición (120g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Homemade french fries",
+    "servingLabelEn": "1 side serving (120g)"
   },
   {
     "id": "cer-24",
@@ -2695,7 +3113,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3.3,
     "defaultServingGrams": 180,
     "servingLabel": "1 pieza mediana (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Baked sweet potato",
+    "servingLabelEn": "1 medium sweet potato (180g)"
   },
   {
     "id": "cer-25",
@@ -2708,7 +3128,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.8,
     "defaultServingGrams": 120,
     "servingLabel": "1 ración (120g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Boiled cassava / yuca",
+    "servingLabelEn": "1 serving (120g)"
   },
   {
     "id": "cer-26",
@@ -2721,7 +3143,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 10,
     "defaultServingGrams": 50,
     "servingLabel": "1 bol ración (50g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Whole rolled oats",
+    "servingLabelEn": "1 bowl serving (50g)"
   },
   {
     "id": "cer-27",
@@ -2734,7 +3158,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 9,
     "defaultServingGrams": 50,
     "servingLabel": "1 ración tortitas (50g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Oat flour",
+    "servingLabelEn": "1 pancake serving (50g)"
   },
   {
     "id": "cer-28",
@@ -2747,7 +3173,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 7,
     "defaultServingGrams": 40,
     "servingLabel": "1 rebanada (40g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "100% whole-wheat rustic bread",
+    "servingLabelEn": "1 slice (40g)"
   },
   {
     "id": "cer-29",
@@ -2760,7 +3188,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.7,
     "defaultServingGrams": 50,
     "servingLabel": "1 trozo / pulga (50g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "White baguette bread",
+    "servingLabelEn": "1 piece / mini roll (50g)"
   },
   {
     "id": "cer-30",
@@ -2773,7 +3203,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 8.5,
     "defaultServingGrams": 45,
     "servingLabel": "1 rebanada (45g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "100% rye bread",
+    "servingLabelEn": "1 slice (45g)"
   },
   {
     "id": "cer-31",
@@ -2786,7 +3218,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 6.5,
     "defaultServingGrams": 28,
     "servingLabel": "1 rebanada (28g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "100% whole-wheat sandwich bread",
+    "servingLabelEn": "1 slice (28g)"
   },
   {
     "id": "cer-32",
@@ -2799,7 +3233,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.8,
     "defaultServingGrams": 28,
     "servingLabel": "1 rebanada (28g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "White sandwich bread",
+    "servingLabelEn": "1 slice (28g)"
   },
   {
     "id": "cer-33",
@@ -2812,7 +3248,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 7.5,
     "defaultServingGrams": 39,
     "servingLabel": "1 unidad completa (39g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Whole-wheat sandwich thins",
+    "servingLabelEn": "1 full thin (39g)"
   },
   {
     "id": "cer-34",
@@ -2825,7 +3263,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 8,
     "defaultServingGrams": 30,
     "servingLabel": "3 biscotes (30g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Whole-wheat rusks / crispbread",
+    "servingLabelEn": "3 rusks (30g)"
   },
   {
     "id": "cer-35",
@@ -2838,7 +3278,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 22,
     "defaultServingGrams": 25,
     "servingLabel": "2 rebanadas (25g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Wasa high-fiber rye crispbread",
+    "servingLabelEn": "2 slices (25g)"
   },
   {
     "id": "cer-36",
@@ -2851,7 +3293,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3.5,
     "defaultServingGrams": 16,
     "servingLabel": "2 tortitas (16g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Puffed rice cakes",
+    "servingLabelEn": "2 cakes (16g)"
   },
   {
     "id": "cer-37",
@@ -2864,7 +3308,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 4,
     "defaultServingGrams": 16,
     "servingLabel": "2 tortitas (16g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Puffed corn cakes",
+    "servingLabelEn": "2 cakes (16g)"
   },
   {
     "id": "cer-38",
@@ -2877,7 +3323,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3,
     "defaultServingGrams": 40,
     "servingLabel": "1 tortilla mediana (40g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Wheat flour tortilla wrap",
+    "servingLabelEn": "1 medium wrap (40g)"
   },
   {
     "id": "cer-39",
@@ -2890,7 +3338,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 7,
     "defaultServingGrams": 40,
     "servingLabel": "1 tortilla mediana (40g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "100% whole-wheat tortilla wrap",
+    "servingLabelEn": "1 medium wrap (40g)"
   },
   {
     "id": "cer-40",
@@ -2903,7 +3353,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3,
     "defaultServingGrams": 40,
     "servingLabel": "1 bol (40g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Unsweetened corn flakes (0% sugar)",
+    "servingLabelEn": "1 bowl (40g)"
   },
   {
     "id": "cer-41",
@@ -2916,7 +3368,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 10,
     "defaultServingGrams": 38,
     "servingLabel": "2 galletas (38g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Weetabix whole-wheat biscuits",
+    "servingLabelEn": "2 biscuits (38g)"
   },
   {
     "id": "cer-42",
@@ -2929,7 +3383,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 8.5,
     "defaultServingGrams": 45,
     "servingLabel": "1 ración (45g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "No-added-sugar granola / muesli",
+    "servingLabelEn": "1 serving (45g)"
   },
   {
     "id": "gra-01",
@@ -2941,7 +3397,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 100,
     "defaultServingGrams": 10,
     "servingLabel": "1 cucharada sopera (10g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Extra virgin olive oil (EVOO)",
+    "servingLabelEn": "1 tablespoon (10g)"
   },
   {
     "id": "gra-02",
@@ -2953,7 +3411,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 100,
     "defaultServingGrams": 5,
     "servingLabel": "1 cucharadita (5g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Virgin coconut oil",
+    "servingLabelEn": "1 teaspoon (5g)"
   },
   {
     "id": "gra-03",
@@ -2965,7 +3425,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 81.1,
     "defaultServingGrams": 10,
     "servingLabel": "1 porción (10g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Traditional butter",
+    "servingLabelEn": "1 pat (10g)"
   },
   {
     "id": "gra-04",
@@ -2978,7 +3440,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 6.7,
     "defaultServingGrams": 90,
     "servingLabel": "1/2 aguacate (90g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh avocado (pitted & peeled)",
+    "servingLabelEn": "1/2 avocado (90g)"
   },
   {
     "id": "gra-05",
@@ -2991,7 +3455,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3.3,
     "defaultServingGrams": 35,
     "servingLabel": "8-10 aceitunas (35g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Pitted green or black olives",
+    "servingLabelEn": "8-10 olives (35g)"
   },
   {
     "id": "gra-06",
@@ -3004,7 +3470,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 6.7,
     "defaultServingGrams": 30,
     "servingLabel": "1 puñado (30g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Raw shelled walnuts",
+    "servingLabelEn": "1 handful (30g)"
   },
   {
     "id": "gra-07",
@@ -3017,7 +3485,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 12.5,
     "defaultServingGrams": 25,
     "servingLabel": "1 puñado (25g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Raw or roasted almonds",
+    "servingLabelEn": "1 handful (25g)"
   },
   {
     "id": "gra-08",
@@ -3030,7 +3500,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 9.7,
     "defaultServingGrams": 25,
     "servingLabel": "1 puñado (25g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Raw or roasted hazelnuts",
+    "servingLabelEn": "1 handful (25g)"
   },
   {
     "id": "gra-09",
@@ -3043,7 +3515,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 3.3,
     "defaultServingGrams": 25,
     "servingLabel": "1 puñado (25g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Raw or roasted cashews",
+    "servingLabelEn": "1 handful (25g)"
   },
   {
     "id": "gra-10",
@@ -3056,7 +3530,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 10.6,
     "defaultServingGrams": 25,
     "servingLabel": "1 puñado pelado (25g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Shelled pistachios",
+    "servingLabelEn": "1 handful (25g)"
   },
   {
     "id": "gra-11",
@@ -3069,7 +3545,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 8.5,
     "defaultServingGrams": 30,
     "servingLabel": "1 puñado (30g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Unsalted roasted peanuts",
+    "servingLabelEn": "1 handful (30g)"
   },
   {
     "id": "gra-12",
@@ -3082,7 +3560,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 6,
     "defaultServingGrams": 15,
     "servingLabel": "1 cucharada (15g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Shelled pumpkin seeds",
+    "servingLabelEn": "1 tablespoon (15g)"
   },
   {
     "id": "gra-13",
@@ -3095,7 +3575,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 8.6,
     "defaultServingGrams": 15,
     "servingLabel": "1 cucharada (15g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Shelled sunflower seeds",
+    "servingLabelEn": "1 tablespoon (15g)"
   },
   {
     "id": "gra-14",
@@ -3108,7 +3590,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 34.4,
     "defaultServingGrams": 12,
     "servingLabel": "1 cucharada (12g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Chia seeds",
+    "servingLabelEn": "1 tablespoon (12g)"
   },
   {
     "id": "gra-15",
@@ -3121,7 +3605,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 27.3,
     "defaultServingGrams": 10,
     "servingLabel": "1 cucharada (10g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Ground flaxseeds",
+    "servingLabelEn": "1 tablespoon (10g)"
   },
   {
     "id": "gra-16",
@@ -3134,7 +3620,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 9.3,
     "defaultServingGrams": 15,
     "servingLabel": "1 cucharada (15g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Sesame seeds / Tahini",
+    "servingLabelEn": "1 tablespoon (15g)"
   },
   {
     "id": "gra-17",
@@ -3147,7 +3635,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 6,
     "defaultServingGrams": 20,
     "servingLabel": "1 cucharada (20g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "100% peanut butter",
+    "servingLabelEn": "1 tablespoon (20g)"
   },
   {
     "id": "gra-18",
@@ -3160,7 +3650,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 10.3,
     "defaultServingGrams": 20,
     "servingLabel": "1 cucharada (20g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "100% almond butter",
+    "servingLabelEn": "1 tablespoon (20g)"
   },
   {
     "id": "gra-19",
@@ -3173,7 +3665,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 11,
     "defaultServingGrams": 10,
     "servingLabel": "1 onza (10g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "85% dark chocolate",
+    "servingLabelEn": "1 square (10g)"
   },
   {
     "id": "gra-20",
@@ -3186,7 +3680,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 9,
     "defaultServingGrams": 10,
     "servingLabel": "1 onza (10g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "70% dark chocolate",
+    "servingLabelEn": "1 square (10g)"
   },
   {
     "id": "gra-21",
@@ -3199,7 +3695,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 28,
     "defaultServingGrams": 7,
     "servingLabel": "1 cucharadita (7g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Unsweetened pure cocoa powder",
+    "servingLabelEn": "1 teaspoon (7g)"
   },
   {
     "id": "gra-22",
@@ -3211,7 +3709,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 0,
     "defaultServingGrams": 10,
     "servingLabel": "1 cucharadita (10g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Natural bee honey",
+    "servingLabelEn": "1 teaspoon (10g)"
   },
   {
     "id": "gra-23",
@@ -3223,7 +3723,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 74,
     "defaultServingGrams": 15,
     "servingLabel": "1 cucharada (15g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Traditional mayonnaise",
+    "servingLabelEn": "1 tablespoon (15g)"
   },
   {
     "id": "gra-24",
@@ -3235,7 +3737,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 29,
     "defaultServingGrams": 15,
     "servingLabel": "1 cucharada (15g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Light mayonnaise",
+    "servingLabelEn": "1 tablespoon (15g)"
   },
   {
     "id": "gra-25",
@@ -3247,7 +3751,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 0.6,
     "defaultServingGrams": 15,
     "servingLabel": "1 cucharada (15ml)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Soy sauce",
+    "servingLabelEn": "1 tablespoon (15ml)"
   },
   {
     "id": "gra-26",
@@ -3259,7 +3765,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 5.5,
     "defaultServingGrams": 30,
     "servingLabel": "1 cazo dosificador (30g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Whey protein concentrate powder",
+    "servingLabelEn": "1 scoop (30g)"
   },
   {
     "id": "gra-27",
@@ -3271,7 +3779,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.2,
     "defaultServingGrams": 30,
     "servingLabel": "1 cazo dosificador (30g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Whey protein isolate (ISO)",
+    "servingLabelEn": "1 scoop (30g)"
   },
   {
     "id": "gra-28",
@@ -3283,7 +3793,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 3,
     "defaultServingGrams": 30,
     "servingLabel": "1 cazo dosificador (30g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Micellar casein powder",
+    "servingLabelEn": "1 scoop (30g)"
   },
   {
     "id": "gra-29",
@@ -3295,7 +3807,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 5,
     "defaultServingGrams": 30,
     "servingLabel": "1 cazo dosificador (30g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Plant protein powder (pea/rice)",
+    "servingLabelEn": "1 scoop (30g)"
   },
   {
     "id": "gra-30",
@@ -3308,7 +3822,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 6,
     "defaultServingGrams": 60,
     "servingLabel": "1 barrita (60g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Standard protein bar",
+    "servingLabelEn": "1 bar (60g)"
   },
   {
     "id": "gra-31",
@@ -3320,7 +3836,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 0,
     "defaultServingGrams": 100,
     "servingLabel": "1 taza (100ml)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Black coffee / Americano (no sugar)",
+    "servingLabelEn": "1 cup (100ml)"
   },
   {
     "id": "gra-32",
@@ -3332,7 +3850,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 1.1,
     "defaultServingGrams": 200,
     "servingLabel": "1 taza (200ml)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Coffee with semi-skimmed milk (latte)",
+    "servingLabelEn": "1 cup (200ml)"
   },
   {
     "id": "gra-33",
@@ -3344,7 +3864,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 0,
     "defaultServingGrams": 330,
     "servingLabel": "1 tercio (330ml)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Regular lager beer",
+    "servingLabelEn": "1 bottle / can (330ml)"
   },
   {
     "id": "gra-34",
@@ -3356,7 +3878,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 0,
     "defaultServingGrams": 330,
     "servingLabel": "1 tercio (330ml)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "0.0% alcohol-free beer",
+    "servingLabelEn": "1 bottle / can (330ml)"
   },
   {
     "id": "pla-01",
@@ -3368,7 +3892,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 8.8,
     "defaultServingGrams": 150,
     "servingLabel": "1 pincho / porción (150g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Homemade Spanish potato omelet (tortilla)",
+    "servingLabelEn": "1 slice / wedge (150g)"
   },
   {
     "id": "pla-02",
@@ -3381,7 +3907,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.1,
     "defaultServingGrams": 250,
     "servingLabel": "1 vaso / bol (250ml)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Traditional Andalusian gazpacho",
+    "servingLabelEn": "1 glass / bowl (250ml)"
   },
   {
     "id": "pla-03",
@@ -3394,7 +3922,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.3,
     "defaultServingGrams": 200,
     "servingLabel": "1 bol (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Traditional Cordoban salmorejo",
+    "servingLabelEn": "1 bowl (200g)"
   },
   {
     "id": "pla-04",
@@ -3407,7 +3937,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 2.1,
     "defaultServingGrams": 220,
     "servingLabel": "1 plato (220g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Spanish ratatouille (pisto) with olive oil",
+    "servingLabelEn": "1 plate (220g)"
   },
   {
     "id": "pla-05",
@@ -3419,7 +3951,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 3.8,
     "defaultServingGrams": 300,
     "servingLabel": "1 plato (300g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Valencian paella (chicken & rabbit)",
+    "servingLabelEn": "1 plate (300g)"
   },
   {
     "id": "pla-06",
@@ -3431,7 +3965,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 3.2,
     "defaultServingGrams": 300,
     "servingLabel": "1 plato (300g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Seafood paella",
+    "servingLabelEn": "1 plate (300g)"
   },
   {
     "id": "pla-07",
@@ -3443,7 +3979,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 4.5,
     "defaultServingGrams": 300,
     "servingLabel": "1 plato (300g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Cuban-style rice (rice, tomato & egg)",
+    "servingLabelEn": "1 plate (300g)"
   },
   {
     "id": "pla-08",
@@ -3456,7 +3994,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 4.8,
     "defaultServingGrams": 320,
     "servingLabel": "1 plato hondo (320g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Stewed lentils with vegetables",
+    "servingLabelEn": "1 deep bowl (320g)"
   },
   {
     "id": "pla-09",
@@ -3469,7 +4009,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 4.5,
     "defaultServingGrams": 320,
     "servingLabel": "1 plato hondo (320g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Stewed lentils with chorizo",
+    "servingLabelEn": "1 deep bowl (320g)"
   },
   {
     "id": "pla-10",
@@ -3482,7 +4024,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 4.5,
     "defaultServingGrams": 300,
     "servingLabel": "1 plato hondo (300g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Chickpeas with spinach & boiled egg",
+    "servingLabelEn": "1 deep bowl (300g)"
   },
   {
     "id": "pla-11",
@@ -3494,7 +4038,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 5.8,
     "defaultServingGrams": 350,
     "servingLabel": "1 plato completo (350g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Madrid chickpea stew (cocido)",
+    "servingLabelEn": "1 full bowl (350g)"
   },
   {
     "id": "pla-12",
@@ -3506,7 +4052,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 9.4,
     "defaultServingGrams": 320,
     "servingLabel": "1 plato hondo (320g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Asturian bean stew (fabada)",
+    "servingLabelEn": "1 deep bowl (320g)"
   },
   {
     "id": "pla-13",
@@ -3519,7 +4067,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.2,
     "defaultServingGrams": 280,
     "servingLabel": "1 plato hondo (280g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Homemade zucchini cream soup",
+    "servingLabelEn": "1 bowl (280g)"
   },
   {
     "id": "pla-14",
@@ -3532,7 +4082,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 1.5,
     "defaultServingGrams": 280,
     "servingLabel": "1 plato hondo (280g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Pumpkin & carrot cream soup",
+    "servingLabelEn": "1 bowl (280g)"
   },
   {
     "id": "pla-15",
@@ -3544,7 +4096,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 2.6,
     "defaultServingGrams": 180,
     "servingLabel": "1 guarnición (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Homemade mashed potatoes",
+    "servingLabelEn": "1 side serving (180g)"
   },
   {
     "id": "pla-16",
@@ -3556,7 +4110,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 13.5,
     "defaultServingGrams": 180,
     "servingLabel": "1 ración (180g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Spanish potato salad (ensaladilla rusa)",
+    "servingLabelEn": "1 serving (180g)"
   },
   {
     "id": "pla-17",
@@ -3568,7 +4124,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 8,
     "defaultServingGrams": 280,
     "servingLabel": "1 bol grande (280g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Chicken Caesar salad",
+    "servingLabelEn": "1 large bowl (280g)"
   },
   {
     "id": "pla-18",
@@ -3581,7 +4139,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 5.5,
     "defaultServingGrams": 50,
     "servingLabel": "2 cucharadas (50g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Classic chickpea hummus",
+    "servingLabelEn": "2 tablespoons (50g)"
   },
   {
     "id": "pla-19",
@@ -3594,7 +4154,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fiberPer100g": 5.2,
     "defaultServingGrams": 50,
     "servingLabel": "2 cucharadas (50g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Fresh guacamole (95% avocado)",
+    "servingLabelEn": "2 tablespoons (50g)"
   },
   {
     "id": "pla-20",
@@ -3606,7 +4168,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 12,
     "defaultServingGrams": 105,
     "servingLabel": "3 croquetas (105g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Homemade ham / chicken croquettes",
+    "servingLabelEn": "3 croquettes (105g)"
   },
   {
     "id": "pla-21",
@@ -3618,7 +4182,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 11,
     "defaultServingGrams": 140,
     "servingLabel": "1 porción (140g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Galician tuna pie (empanada)",
+    "servingLabelEn": "1 slice (140g)"
   },
   {
     "id": "pla-22",
@@ -3630,7 +4196,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 5.2,
     "defaultServingGrams": 200,
     "servingLabel": "1 ración (200g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Galician octopus with olive oil & potatoes",
+    "servingLabelEn": "1 serving (200g)"
   },
   {
     "id": "pla-23",
@@ -3642,7 +4210,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 7.2,
     "defaultServingGrams": 280,
     "servingLabel": "1 ración (280g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Beef Bolognese lasagna",
+    "servingLabelEn": "1 serving (280g)"
   },
   {
     "id": "pla-24",
@@ -3654,7 +4224,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 4.4,
     "defaultServingGrams": 280,
     "servingLabel": "1 plato (280g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Macaroni Bolognese",
+    "servingLabelEn": "1 plate (280g)"
   },
   {
     "id": "pla-25",
@@ -3666,7 +4238,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 9.5,
     "defaultServingGrams": 160,
     "servingLabel": "2 porciones (160g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Margherita / ham & cheese pizza",
+    "servingLabelEn": "2 slices (160g)"
   },
   {
     "id": "pla-26",
@@ -3678,7 +4252,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 4.8,
     "defaultServingGrams": 350,
     "servingLabel": "1 bol completo (350g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Salmon, rice & avocado poke bowl",
+    "servingLabelEn": "1 full bowl (350g)"
   },
   {
     "id": "pla-27",
@@ -3690,7 +4266,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 2.2,
     "defaultServingGrams": 220,
     "servingLabel": "8 piezas (220g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Assorted sushi (salmon maki & nigiri)",
+    "servingLabelEn": "8 pieces (220g)"
   },
   {
     "id": "pla-28",
@@ -3702,7 +4280,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 9,
     "defaultServingGrams": 90,
     "servingLabel": "1 tostada mediana (90g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Toast with crushed tomato & EVOO",
+    "servingLabelEn": "1 medium toast (90g)"
   },
   {
     "id": "pla-29",
@@ -3714,7 +4294,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 7.5,
     "defaultServingGrams": 140,
     "servingLabel": "1/2 barra / pulguita (140g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Serrano ham & tomato baguette sandwich",
+    "servingLabelEn": "1/2 baguette (140g)"
   },
   {
     "id": "pla-30",
@@ -3726,7 +4308,9 @@ export const SPANISH_FOODS: FoodItem[] = [
     "fatPer100g": 10.2,
     "defaultServingGrams": 120,
     "servingLabel": "1 sándwich (120g)",
-    "source": "local"
+    "source": "local",
+    "nameEn": "Toasted ham & cheese sandwich",
+    "servingLabelEn": "1 sandwich (120g)"
   }
 ];
 
@@ -3740,9 +4324,14 @@ export function normalizeSearchText(input: string): string {
 
 export function searchLocalSpanishFoods(
   query: string,
-  category?: FoodCategory | "all",
-  limit = 40
+  categoryOrLimit?: FoodCategory | "all" | number,
+  limitParam = 40
 ): FoodItem[] {
+  const category =
+    typeof categoryOrLimit === "string" ? categoryOrLimit : "all";
+  const limit =
+    typeof categoryOrLimit === "number" ? categoryOrLimit : limitParam;
+
   const qNorm = normalizeSearchText(query);
   const tokens = qNorm ? qNorm.split(/\s+/).filter(Boolean) : [];
   const filtered = SPANISH_FOODS.filter((item) => {
@@ -3752,7 +4341,7 @@ export function searchLocalSpanishFoods(
     if (tokens.length === 0) return true;
     const tags = SPANISH_FOOD_TAGS[item.id]?.join(" ") ?? "";
     const haystack = normalizeSearchText(
-      `${item.name} ${item.brand ?? ""} ${FOOD_CATEGORY_LABELS[item.category]} ${tags}`
+      `${item.name} ${item.nameEn ?? ""} ${item.brand ?? ""} ${FOOD_CATEGORY_LABELS[item.category]} ${FOOD_CATEGORY_LABELS_EN[item.category]} ${tags}`
     );
     return tokens.every((token) => haystack.includes(token));
   });

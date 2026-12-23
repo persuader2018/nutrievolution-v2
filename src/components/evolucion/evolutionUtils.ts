@@ -48,8 +48,9 @@ export interface PeriodAnalytics {
   bodyFatSeries: ChartDataPoint[];
 }
 
-const WEEKDAY_SHORT = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
-const MONTH_SHORT = [
+const WEEKDAY_SHORT_ES = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const WEEKDAY_SHORT_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const MONTH_SHORT_ES = [
   "Ene",
   "Feb",
   "Mar",
@@ -63,6 +64,20 @@ const MONTH_SHORT = [
   "Nov",
   "Dic",
 ];
+const MONTH_SHORT_EN = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 function parseDateKey(dateKey: string): Date {
   const [y, m, d] = dateKey.split("-").map(Number);
@@ -73,17 +88,23 @@ function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
-export function formatSpanishDateShort(dateKey: string): string {
+export function formatSpanishDateShort(
+  dateKey: string,
+  locale: "es" | "en" = "es"
+): string {
   const dt = parseDateKey(dateKey);
-  return new Intl.DateTimeFormat("es-ES", {
+  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-ES", {
     day: "numeric",
     month: "short",
   }).format(dt);
 }
 
-export function formatSpanishDateFull(dateKey: string): string {
+export function formatSpanishDateFull(
+  dateKey: string,
+  locale: "es" | "en" = "es"
+): string {
   const dt = parseDateKey(dateKey);
-  return new Intl.DateTimeFormat("es-ES", {
+  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-ES", {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -151,9 +172,20 @@ export function computePeriodAnalytics(params: {
   customTo: string;
   dailyLogs: Record<string, DailyLog>;
   progressPhotos: ProgressPhoto[];
+  locale?: "es" | "en";
 }): PeriodAnalytics {
-  const { mode, offset, customFrom, customTo, dailyLogs, progressPhotos } =
-    params;
+  const {
+    mode,
+    offset,
+    customFrom,
+    customTo,
+    dailyLogs,
+    progressPhotos,
+    locale = "es",
+  } = params;
+  const isEn = locale === "en";
+  const WEEKDAY_SHORT = isEn ? WEEKDAY_SHORT_EN : WEEKDAY_SHORT_ES;
+  const MONTH_SHORT = isEn ? MONTH_SHORT_EN : MONTH_SHORT_ES;
 
   const photosByDate = new Map<string, ProgressPhoto[]>();
   for (const photo of progressPhotos) {
@@ -176,11 +208,17 @@ export function computePeriodAnalytics(params: {
     endDate.setDate(monday.getDate() + 6);
     periodTitle =
       offset === 0
-        ? "Semana actual"
+        ? isEn
+          ? "Current week"
+          : "Semana actual"
         : offset === -1
-          ? "Semana pasada"
-          : `Semana del ${formatSpanishDateShort(formatDateKey(startDate))}`;
-    periodSubtitle = `${formatSpanishDateShort(formatDateKey(startDate))} – ${formatSpanishDateShort(formatDateKey(endDate))}`;
+          ? isEn
+            ? "Last week"
+            : "Semana pasada"
+          : isEn
+            ? `Week of ${formatSpanishDateShort(formatDateKey(startDate), locale)}`
+            : `Semana del ${formatSpanishDateShort(formatDateKey(startDate), locale)}`;
+    periodSubtitle = `${formatSpanishDateShort(formatDateKey(startDate), locale)} – ${formatSpanishDateShort(formatDateKey(endDate), locale)}`;
   } else if (mode === "weekly") {
     const targetMonth = new Date(now.getFullYear(), now.getMonth() + offset, 1);
     startDate = new Date(targetMonth.getFullYear(), targetMonth.getMonth(), 1);
@@ -189,18 +227,22 @@ export function computePeriodAnalytics(params: {
       targetMonth.getMonth() + 1,
       0
     );
-    const monthName = new Intl.DateTimeFormat("es-ES", {
+    const monthName = new Intl.DateTimeFormat(isEn ? "en-US" : "es-ES", {
       month: "long",
       year: "numeric",
     }).format(startDate);
     periodTitle = monthName.charAt(0).toUpperCase() + monthName.slice(1);
-    periodSubtitle = "Resumen por semanas (Sem 1 – Sem 5)";
+    periodSubtitle = isEn
+      ? "Weekly summary (Wk 1 – Wk 5)"
+      : "Resumen por semanas (Sem 1 – Sem 5)";
   } else if (mode === "monthly") {
     const year = now.getFullYear() + offset;
     startDate = new Date(year, 0, 1);
     endDate = new Date(year, 11, 31);
-    periodTitle = `Año ${year}`;
-    periodSubtitle = "Promedios mensuales (Ene – Dic)";
+    periodTitle = isEn ? `Year ${year}` : `Año ${year}`;
+    periodSubtitle = isEn
+      ? "Monthly averages (Jan – Dec)"
+      : "Promedios mensuales (Ene – Dic)";
   } else {
     const fromDt = customFrom
       ? parseDateKey(customFrom)
@@ -213,8 +255,8 @@ export function computePeriodAnalytics(params: {
       startDate = toDt;
       endDate = fromDt;
     }
-    periodTitle = "Periodo personalizado";
-    periodSubtitle = `${formatSpanishDateShort(formatDateKey(startDate))} – ${formatSpanishDateShort(formatDateKey(endDate))}`;
+    periodTitle = isEn ? "Custom range" : "Periodo personalizado";
+    periodSubtitle = `${formatSpanishDateShort(formatDateKey(startDate), locale)} – ${formatSpanishDateShort(formatDateKey(endDate), locale)}`;
   }
 
   const startKey = formatDateKey(startDate);
@@ -315,8 +357,9 @@ export function computePeriodAnalytics(params: {
 
   if (mode === "daily") {
     daysInRange.forEach((day, idx) => {
-      const shortLabel = WEEKDAY_SHORT[idx] ?? formatSpanishDateShort(day.date);
-      const fullLabel = formatSpanishDateFull(day.date);
+      const shortLabel =
+        WEEKDAY_SHORT[idx] ?? formatSpanishDateShort(day.date, locale);
+      const fullLabel = formatSpanishDateFull(day.date, locale);
       caloriesSeries.push({
         key: day.date,
         label: shortLabel,
@@ -364,10 +407,10 @@ export function computePeriodAnalytics(params: {
       const activeWeights = slice.filter((d) => typeof d.weightKg === "number");
       const activeFat = slice.filter((d) => typeof d.bodyFatPercent === "number");
 
-      const label = `Sem ${w + 1}`;
+      const label = isEn ? `Wk ${w + 1}` : `Sem ${w + 1}`;
       const fullLabel =
         slice.length > 0
-          ? `${label} (${formatSpanishDateShort(slice[0].date)} – ${formatSpanishDateShort(slice[slice.length - 1].date)})`
+          ? `${label} (${formatSpanishDateShort(slice[0].date, locale)} – ${formatSpanishDateShort(slice[slice.length - 1].date, locale)})`
           : label;
 
       const avg = (fn: (d: DaySummaryRecord) => number) =>
@@ -502,11 +545,11 @@ export function computePeriodAnalytics(params: {
 
       const first = chunk[0];
       const last = chunk[chunk.length - 1];
-      const label = formatSpanishDateShort(first.date);
+      const label = formatSpanishDateShort(first.date, locale);
       const fullLabel =
         chunk.length === 1
-          ? formatSpanishDateFull(first.date)
-          : `${formatSpanishDateShort(first.date)} – ${formatSpanishDateShort(last.date)}`;
+          ? formatSpanishDateFull(first.date, locale)
+          : `${formatSpanishDateShort(first.date, locale)} – ${formatSpanishDateShort(last.date, locale)}`;
 
       const avg = (fn: (d: DaySummaryRecord) => number) =>
         activeMeals.length > 0
@@ -602,8 +645,10 @@ export interface ExportCsvResult {
  */
 export async function exportPeriodToCsv(
   days: DaySummaryRecord[],
-  filenamePrefix = "nutrievolution-evolucion"
+  filenamePrefix = "nutrievolution-evolucion",
+  locale: "es" | "en" = "es"
 ): Promise<ExportCsvResult> {
+  const isEn = locale === "en";
   const activeDays = days.filter(
     (d) =>
       d.mealCount > 0 ||
@@ -617,22 +662,37 @@ export async function exportPeriodToCsv(
     return {
       ok: false,
       method: "empty",
-      message: "No hay registros en este periodo para exportar.",
+      message: isEn
+        ? "There are no logs in this period to export."
+        : "No hay registros en este periodo para exportar.",
     };
   }
 
-  const header = [
-    "Fecha",
-    "Comidas",
-    "Calorias (kcal)",
-    "Proteinas (g)",
-    "Carbohidratos (g)",
-    "Grasas (g)",
-    "Agua (ml)",
-    "Peso (kg)",
-    "% Grasa corporal",
-    "Fotos",
-  ];
+  const header = isEn
+    ? [
+        "Date",
+        "Meals",
+        "Calories (kcal)",
+        "Protein (g)",
+        "Carbs (g)",
+        "Fat (g)",
+        "Water (ml)",
+        "Weight (kg)",
+        "Body Fat (%)",
+        "Photos",
+      ]
+    : [
+        "Fecha",
+        "Comidas",
+        "Calorias (kcal)",
+        "Proteinas (g)",
+        "Carbohidratos (g)",
+        "Grasas (g)",
+        "Agua (ml)",
+        "Peso (kg)",
+        "% Grasa corporal",
+        "Fotos",
+      ];
 
   const rows = activeDays.map((d) => [
     d.date,
@@ -673,12 +733,14 @@ export async function exportPeriodToCsv(
       ) {
         await navigator.share({
           files: [file],
-          title: "Evolución Nutrievolution",
+          title: isEn ? "Nutrievolution Progress" : "Evolución Nutrievolution",
         });
         return {
           ok: true,
           method: "share",
-          message: "Archivo CSV listo para compartir o guardar.",
+          message: isEn
+            ? "CSV file ready to share or save."
+            : "Archivo CSV listo para compartir o guardar.",
         };
       }
     } catch {
@@ -686,23 +748,27 @@ export async function exportPeriodToCsv(
     }
 
     const summaryText = [
-      `Evolución Nutrievolution (${activeDays.length} días)`,
+      isEn
+        ? `Nutrievolution Progress (${activeDays.length} days)`
+        : `Evolución Nutrievolution (${activeDays.length} días)`,
       ...activeDays.slice(-14).map((d) => {
         const w = typeof d.weightKg === "number" ? ` · ${d.weightKg} kg` : "";
-        return `${d.date}: ${d.calories} kcal (P ${d.protein}g / C ${d.carbs}g / G ${d.fat}g)${w}`;
+        return `${d.date}: ${d.calories} kcal (P ${d.protein}g / C ${d.carbs}g / ${isEn ? "F" : "G"} ${d.fat}g)${w}`;
       }),
     ].join("\n");
 
     try {
       if (typeof navigator.share === "function") {
         await navigator.share({
-          title: "Evolución Nutrievolution",
+          title: isEn ? "Nutrievolution Progress" : "Evolución Nutrievolution",
           text: summaryText,
         });
         return {
           ok: true,
           method: "share",
-          message: "Resumen de evolución compartido.",
+          message: isEn
+            ? "Progress summary shared."
+            : "Resumen de evolución compartido.",
         };
       }
     } catch {
@@ -715,7 +781,9 @@ export async function exportPeriodToCsv(
         return {
           ok: true,
           method: "clipboard",
-          message: "Datos CSV copiados al portapapeles.",
+          message: isEn
+            ? "CSV data copied to clipboard."
+            : "Datos CSV copiados al portapapeles.",
         };
       }
     } catch {
@@ -737,13 +805,17 @@ export async function exportPeriodToCsv(
     return {
       ok: true,
       method: "download",
-      message: `Archivo descargado (${filename}).`,
+      message: isEn
+        ? `File downloaded (${filename}).`
+        : `Archivo descargado (${filename}).`,
     };
   } catch {
     return {
       ok: false,
       method: "empty",
-      message: "No se pudo exportar el archivo en este dispositivo.",
+      message: isEn
+        ? "Could not export the file on this device."
+        : "No se pudo exportar el archivo en este dispositivo.",
     };
   }
 }

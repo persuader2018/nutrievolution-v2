@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { X, Download, Share2, Sparkles, Loader2 } from "lucide-react";
 import type { MacroTotals, MetabolicGoals } from "@/types/nutrition";
+import { useI18n } from "@/lib/i18n";
 
 interface StoriesShareModalProps {
   open: boolean;
@@ -61,9 +62,17 @@ export default function StoriesShareModal({
   bodyFatPercent,
   bodyPhotoUrl,
 }: StoriesShareModalProps) {
+  const { locale } = useI18n();
+  const tr = useCallback(
+    (es: string, en: string) => (locale === "en" ? en : es),
+    [locale]
+  );
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [phrase, setPhrase] = useState<string>(
-    "Constancia diaria, resultados reales."
+    locale === "en"
+      ? "Daily consistency, real results."
+      : "Constancia diaria, resultados reales."
   );
   const [loadingPhrase, setLoadingPhrase] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -258,7 +267,10 @@ export default function StoriesShareModal({
       if (!active) return;
       setShareMsg(null);
       setLoadingPhrase(true);
-      let nextPhrase = "Constancia diaria, resultados reales.";
+      let nextPhrase = tr(
+        "Constancia diaria, resultados reales.",
+        "Daily consistency, real results."
+      );
       try {
         const res = await fetch("/api/ai/story-phrase", {
           method: "POST",
@@ -272,6 +284,7 @@ export default function StoriesShareModal({
             fat: Math.max(0, Number(totals.fat) || 0),
             ...(weightKg && weightKg > 0 ? { weightKg } : {}),
             ...(bodyFatPercent && bodyFatPercent > 0 ? { bodyFatPercent } : {}),
+            locale,
           }),
         });
         if (res.ok) {
@@ -298,11 +311,13 @@ export default function StoriesShareModal({
     bodyFatPercent,
     goals.calories,
     goals.proteinGrams,
+    locale,
     renderCanvas,
     totals.calories,
     totals.carbs,
     totals.fat,
     totals.protein,
+    tr,
     weightKg,
   ]);
 
@@ -357,13 +372,13 @@ export default function StoriesShareModal({
               id="stories-modal-title"
               className="font-display text-[19px] font-bold text-[var(--on-surface)]"
             >
-              Compartir Stories 9:16
+              {tr("Compartir Stories 9:16", "Share Stories 9:16")}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar compartir"
+            aria-label={tr("Cerrar compartir", "Close share modal")}
             className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--outline-variant)] text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]"
           >
             <X className="h-5 w-5" />
@@ -376,20 +391,26 @@ export default function StoriesShareModal({
           {previewUrl && previewUrl.trim() ? (
             <img
               src={previewUrl}
-              alt="Vista previa de composición Stories 9:16"
+              alt={tr(
+                "Vista previa de composición Stories 9:16",
+                "Stories 9:16 preview"
+              )}
               className="max-h-[430px] w-auto rounded-2xl border border-[var(--outline-variant)] shadow-botanical"
             />
           ) : (
             <div className="flex h-[320px] w-[180px] flex-col items-center justify-center gap-2 rounded-2xl bg-[var(--surface-container-low)] text-[13px] text-[var(--on-surface-variant)]">
               <Loader2 className="h-5 w-5 animate-spin text-[var(--primary)]" />
-              <span>Generando...</span>
+              <span>{tr("Generando...", "Generating...")}</span>
             </div>
           )}
         </div>
 
         <div className="mt-4">
           <label className="mb-1 block text-[12px] font-semibold text-[var(--on-surface-variant)]">
-            Frase motivadora {loadingPhrase ? "(generando con IA...)" : ""}
+            {tr("Frase motivadora", "Motivational caption")}{" "}
+            {loadingPhrase
+              ? tr("(generando con IA...)", "(generating with AI...)")
+              : ""}
           </label>
           <div className="flex gap-2">
             <input
@@ -403,7 +424,7 @@ export default function StoriesShareModal({
               onClick={() => void renderCanvas(phrase)}
               className="min-h-[42px] rounded-xl border border-[var(--outline-variant)] px-3 text-[12px] font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)]"
             >
-              Aplicar
+              {tr("Aplicar", "Apply")}
             </button>
           </div>
         </div>
@@ -421,7 +442,7 @@ export default function StoriesShareModal({
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-4 text-[13px] font-semibold text-[var(--on-surface)] hover:bg-[var(--surface-container)]"
           >
             <Download className="h-4 w-4" />
-            Descargar PNG
+            {tr("Descargar PNG", "Download PNG")}
           </button>
           <button
             type="button"
@@ -429,7 +450,7 @@ export default function StoriesShareModal({
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-[13px] font-semibold text-[var(--on-primary)] hover:bg-[var(--primary-container)]"
           >
             <Share2 className="h-4 w-4" />
-            Compartir
+            {tr("Compartir", "Share")}
           </button>
         </div>
       </div>

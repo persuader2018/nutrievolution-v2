@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Cookie, Settings2, ShieldCheck, X } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 
 export const COOKIE_CONSENT_KEY = "nutrievolution_cookie_consent_v1";
 export const OPEN_COOKIE_SETTINGS_EVENT = "nutrievolution:open-cookie-settings";
@@ -59,6 +60,9 @@ export function saveCookieConsent(
 }
 
 export function CookieBanner() {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
+
   const [mounted, setMounted] = useState(false);
   const [showBanner, setShowBanner] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -125,7 +129,10 @@ export function CookieBanner() {
       {showBanner && !showModal && (
         <aside
           role="dialog"
-          aria-label="Aviso de cookies y privacidad"
+          aria-label={tr(
+            "Aviso de cookies y privacidad",
+            "Cookies and privacy notice"
+          )}
           className="fixed inset-x-3 bottom-20 z-50 mx-auto max-w-2xl rounded-2xl border border-outline-variant/80 bg-surface-lowest/98 p-4 shadow-[0_10px_32px_rgba(24,29,26,0.12)] backdrop-blur-md md:bottom-5 md:p-5"
         >
           <div className="flex items-start gap-3.5">
@@ -134,18 +141,21 @@ export function CookieBanner() {
             </div>
             <div className="min-w-0 flex-1">
               <h2 className="font-display text-sm font-semibold text-on-surface">
-                Tu privacidad y el uso de cookies en Nutrievolution
+                {tr(
+                  "Tu privacidad y el uso de cookies en Nutrievolution",
+                  "Your privacy and cookies on Nutrievolution"
+                )}
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
-                Utilizamos almacenamiento técnico imprescindible para guardar tu
-                diario nutricional en tu dispositivo y mantener tu sesión. No
-                usamos cookies publicitarias ni vendemos tus datos. Puedes
-                consultar nuestra{" "}
+                {tr(
+                  "Utilizamos almacenamiento técnico imprescindible para guardar tu diario nutricional en tu dispositivo y mantener tu sesión. No usamos cookies publicitarias ni vendemos tus datos. Puedes consultar nuestra ",
+                  "We use essential technical storage to save your nutrition diary on your device and keep your session active. We never use advertising cookies or sell your data. Read our "
+                )}
                 <Link
                   href="/legal/cookies"
                   className="font-medium text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
                 >
-                  Política de Cookies
+                  {tr("Política de Cookies", "Cookie Policy")}
                 </Link>
                 .
               </p>
@@ -156,14 +166,14 @@ export function CookieBanner() {
                   onClick={handleAcceptAll}
                   className="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-on-primary transition hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  Aceptar todas
+                  {tr("Aceptar todas", "Accept all")}
                 </button>
                 <button
                   type="button"
                   onClick={handleNecessaryOnly}
                   className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-outline-variant bg-surface-low px-4 py-2 text-xs font-semibold text-on-surface transition hover:bg-surface-container"
                 >
-                  Solo necesarias
+                  {tr("Solo necesarias", "Necessary only")}
                 </button>
                 <button
                   type="button"
@@ -171,7 +181,7 @@ export function CookieBanner() {
                   className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-primary transition hover:bg-primary-soft"
                 >
                   <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Configurar
+                  {tr("Configurar", "Settings")}
                 </button>
               </div>
             </div>
@@ -197,17 +207,26 @@ export function CookieBanner() {
                     id="cookie-modal-title"
                     className="font-display text-lg font-bold text-on-surface"
                   >
-                    Configurar cookies y almacenamiento
+                    {tr(
+                      "Configurar cookies y almacenamiento",
+                      "Cookie & storage preferences"
+                    )}
                   </h2>
                   <p className="text-xs text-on-surface-variant">
-                    Cumplimiento RGPD y LSSI-CE (España)
+                    {tr(
+                      "Cumplimiento RGPD y LSSI-CE (España)",
+                      "GDPR & EU privacy compliant"
+                    )}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                aria-label="Cerrar configuración de cookies"
+                aria-label={tr(
+                  "Cerrar configuración de cookies",
+                  "Close cookie settings"
+                )}
                 className="flex h-9 w-9 items-center justify-center rounded-xl text-on-surface-variant transition hover:bg-surface-container hover:text-on-surface"
               >
                 <X className="h-4 w-4" />
@@ -215,34 +234,38 @@ export function CookieBanner() {
             </div>
 
             <div className="mt-5 space-y-3">
-              {/* Técnicas necesarias */}
               <div className="rounded-2xl border border-outline-variant/70 bg-surface-low/60 p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold text-on-surface">
-                      Cookies y almacenamiento técnico (necesarias)
+                      {tr(
+                        "Almacenamiento técnico (necesario)",
+                        "Technical storage (required)"
+                      )}
                     </p>
                     <p className="mt-0.5 text-xs leading-relaxed text-on-surface-variant">
-                      Imprescindibles para guardar tu diario en local
-                      (IndexedDB/localStorage), tu sesión si inicias cuenta y
-                      recordar esta elección.
+                      {tr(
+                        "Imprescindible para guardar tu diario en este dispositivo, mantener tu sesión si inicias cuenta y recordar esta elección.",
+                        "Essential to store your diary on this device, keep your account session signed in, and remember this choice."
+                      )}
                     </p>
                   </div>
                   <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-on-primary-soft">
-                    Siempre activas
+                    {tr("Siempre activo", "Always on")}
                   </span>
                 </div>
               </div>
 
-              {/* Preferencias */}
               <label className="flex cursor-pointer items-start justify-between gap-3 rounded-2xl border border-outline-variant/70 bg-surface-lowest p-4 transition hover:bg-surface-low/50">
                 <div>
                   <p className="text-sm font-semibold text-on-surface">
-                    Preferencias de interfaz
+                    {tr("Preferencias de interfaz", "Interface preferences")}
                   </p>
                   <p className="mt-0.5 text-xs leading-relaxed text-on-surface-variant">
-                    Recuerda tus filtros recientes de alimentos, unidad de
-                    medida preferida y vista habitual de gráficas.
+                    {tr(
+                      "Recuerda tu idioma, filtros recientes de alimentos, unidad preferida y vista habitual de gráficas.",
+                      "Remembers your language, recent food filters, preferred units, and chart view."
+                    )}
                   </p>
                 </div>
                 <input
@@ -253,16 +276,16 @@ export function CookieBanner() {
                 />
               </label>
 
-              {/* Analítica agregada */}
               <label className="flex cursor-pointer items-start justify-between gap-3 rounded-2xl border border-outline-variant/70 bg-surface-lowest p-4 transition hover:bg-surface-low/50">
                 <div>
                   <p className="text-sm font-semibold text-on-surface">
-                    Métricas técnicas anónimas
+                    {tr("Métricas técnicas anónimas", "Anonymous technical metrics")}
                   </p>
                   <p className="mt-0.5 text-xs leading-relaxed text-on-surface-variant">
-                    Nos ayuda a detectar errores de carga y mejorar el
-                    rendimiento de la app sin identificarte ni compartir datos
-                    con terceros publicitarios.
+                    {tr(
+                      "Nos ayuda a detectar errores de carga y mejorar el rendimiento sin identificarte ni compartir datos con terceros publicitarios.",
+                      "Helps us spot loading issues and improve performance without identifying you or sharing data with advertisers."
+                    )}
                   </p>
                 </div>
                 <input
@@ -280,21 +303,21 @@ export function CookieBanner() {
                 onClick={handleNecessaryOnly}
                 className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-outline-variant bg-surface-low px-4 py-2 text-xs font-semibold text-on-surface transition hover:bg-surface-container"
               >
-                Solo necesarias
+                {tr("Solo necesarias", "Necessary only")}
               </button>
               <button
                 type="button"
                 onClick={handleSaveCustom}
                 className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-primary/25 bg-primary-soft px-4 py-2 text-xs font-semibold text-on-primary-soft transition hover:bg-secondary-container"
               >
-                Guardar preferencias
+                {tr("Guardar preferencias", "Save preferences")}
               </button>
               <button
                 type="button"
                 onClick={handleAcceptAll}
                 className="inline-flex min-h-[42px] items-center justify-center rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-on-primary transition hover:bg-primary-container"
               >
-                Aceptar todas
+                {tr("Aceptar todas", "Accept all")}
               </button>
             </div>
           </div>

@@ -18,6 +18,7 @@ import type {
   AiDetectedItem,
   MealType,
 } from "@/types/nutrition";
+import { useI18n } from "@/lib/i18n";
 import { useNutritionStore } from "@/lib/store";
 
 export type AnalyzerMode = "dish" | "natural_language" | "nutrition_label";
@@ -40,11 +41,11 @@ interface AiResultCardProps {
   previewImageUrl?: string | null;
 }
 
-const MEAL_LABELS: Record<MealType, string> = {
-  breakfast: "Desayuno",
-  lunch: "Almuerzo",
-  dinner: "Cena",
-  snack: "Tentempié",
+const MEAL_LABELS: Record<MealType, { es: string; en: string }> = {
+  breakfast: { es: "Desayuno", en: "Breakfast" },
+  lunch: { es: "Almuerzo", en: "Lunch" },
+  dinner: { es: "Cena", en: "Dinner" },
+  snack: { es: "Tentempié", en: "Snack" },
 };
 
 function round1(val: number): number {
@@ -55,10 +56,12 @@ function MacroDistributionBar({
   protein,
   carbs,
   fat,
+  locale,
 }: {
   protein: number;
   carbs: number;
   fat: number;
+  locale: "es" | "en";
 }) {
   const pKcal = Math.max(0, protein * 4);
   const cKcal = Math.max(0, carbs * 4);
@@ -74,9 +77,13 @@ function MacroDistributionBar({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between text-[11px] font-semibold">
-        <span className="text-macro-protein tabular-nums">Prot {pPct}%</span>
+        <span className="text-macro-protein tabular-nums">
+          {locale === "en" ? "Protein" : "Prot"} {pPct}%
+        </span>
         <span className="text-macro-carbs tabular-nums">Carbs {cPct}%</span>
-        <span className="text-macro-fat tabular-nums">Grasas {fPct}%</span>
+        <span className="text-macro-fat tabular-nums">
+          {locale === "en" ? "Fat" : "Grasas"} {fPct}%
+        </span>
       </div>
       <div className="h-2.5 w-full rounded-full bg-surface-container overflow-hidden flex gap-0.5">
         <div
@@ -97,6 +104,9 @@ function MacroDistributionBar({
 }
 
 export default function AiResultCard(props: AiResultCardProps) {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
+
   if (!props.result) {
     return (
       <section className="card-elevated bg-surface-lowest rounded-3xl p-6 border border-outline-variant/60 shadow-botanical flex flex-col gap-4 animate-fade-up-delay-1">
@@ -106,25 +116,35 @@ export default function AiResultCard(props: AiResultCardProps) {
           </div>
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-primary block">
-              Resultado del análisis
+              {tr("Resultado del análisis", "Analysis result")}
             </span>
             <h2 className="font-display text-xl font-semibold text-on-surface">
-              Listo para calcular <span className="italic text-primary">macros</span>
+              {tr("Listo para calcular ", "Ready to calculate ")}
+              <span className="italic text-primary">macros</span>
             </h2>
           </div>
         </div>
         <p className="text-sm text-on-surface-variant leading-relaxed">
           {props.mode === "dish" &&
-            "Sube una foto de tu plato, escribe sus ingredientes o prueba uno de los ejemplos fotográficos. Podrás ajustar los gramos en tiempo real antes de añadirlo al diario."}
+            tr(
+              "Sube una foto de tu plato, escribe sus ingredientes o prueba uno de los ejemplos fotográficos. Podrás ajustar los gramos en tiempo real antes de añadirlo al diario.",
+              "Upload a photo of your dish, describe its ingredients, or try the sample dish. You can adjust grams in real time before adding it to your diary."
+            )}
           {props.mode === "natural_language" &&
-            "Describe lo que has comido con tus propias palabras y la IA separará cada alimento con su ración y macros listos para registrar en un toque."}
+            tr(
+              "Describe lo que has comido con tus propias palabras y la IA separará cada alimento con su ración y macros listos para registrar en un toque.",
+              "Describe what you ate in your own words and AI will split each food with its portion and macros ready to log in one tap."
+            )}
           {props.mode === "nutrition_label" &&
-            "Fotografía la tabla nutricional de cualquier envase para extraer automáticamente los valores por 100 g y guardarlos en tus alimentos."}
+            tr(
+              "Fotografía la tabla nutricional de cualquier envase para extraer automáticamente los valores por 100 g y guardarlos en tus alimentos.",
+              "Snap any package's nutrition label to automatically extract values per 100 g and save them to your foods."
+            )}
         </p>
         <div className="grid grid-cols-3 gap-2.5 pt-1">
           <div className="bg-surface-low rounded-2xl p-3 text-center border border-outline-variant/40">
             <span className="text-xs font-semibold text-macro-protein block">
-              Proteínas
+              {tr("Proteínas", "Protein")}
             </span>
             <span className="font-display text-lg font-semibold text-on-surface-variant tabular-nums">
               -- g
@@ -132,7 +152,7 @@ export default function AiResultCard(props: AiResultCardProps) {
           </div>
           <div className="bg-surface-low rounded-2xl p-3 text-center border border-outline-variant/40">
             <span className="text-xs font-semibold text-macro-carbs block">
-              Carbos
+              Carbs
             </span>
             <span className="font-display text-lg font-semibold text-on-surface-variant tabular-nums">
               -- g
@@ -140,7 +160,7 @@ export default function AiResultCard(props: AiResultCardProps) {
           </div>
           <div className="bg-surface-low rounded-2xl p-3 text-center border border-outline-variant/40">
             <span className="text-xs font-semibold text-macro-fat block">
-              Grasas
+              {tr("Grasas", "Fat")}
             </span>
             <span className="font-display text-lg font-semibold text-on-surface-variant tabular-nums">
               -- g
@@ -173,6 +193,9 @@ function AiResultCardPopulated({
   mealType: MealType;
   previewImageUrl?: string | null;
 }) {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
+  const fatLetter = locale === "en" ? "F" : "G";
   const {
     selectedDate,
     addMealEntry,
@@ -447,14 +470,19 @@ function AiResultCardPopulated({
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-semibold uppercase tracking-wider text-primary">
               {mode === "nutrition_label"
-                ? "Etiqueta extraída (por 100 g)"
+                ? tr("Etiqueta extraída (por 100 g)", "Extracted label (per 100 g)")
                 : mode === "natural_language"
-                  ? "Desglose detectado"
-                  : "Resultado estimado"}
+                  ? tr("Desglose detectado", "Detected breakdown")
+                  : tr("Resultado estimado", "Estimated result")}
             </span>
             {result.confidence && (
               <span className="px-2.5 py-0.5 rounded-full bg-surface-low text-on-surface-variant text-[11px] font-medium">
-                Confianza {result.confidence}
+                {tr("Confianza", "Confidence")}{" "}
+                {result.confidence === "alta"
+                  ? tr("alta", "high")
+                  : result.confidence === "baja"
+                    ? tr("baja", "low")
+                    : tr("media", "medium")}
               </span>
             )}
           </div>
@@ -462,7 +490,7 @@ function AiResultCardPopulated({
           {mode === "dish" ? (
             <input
               type="text"
-              aria-label="Nombre del plato"
+              aria-label={tr("Nombre del plato", "Dish name")}
               value={dishName}
               onChange={(e) => setDishName(e.target.value)}
               className="mt-1 w-full font-display text-xl font-semibold text-on-surface bg-transparent border-b border-transparent hover:border-outline-variant focus:border-primary focus:outline-none pb-0.5"
@@ -470,20 +498,20 @@ function AiResultCardPopulated({
           ) : mode === "nutrition_label" ? (
             <input
               type="text"
-              aria-label="Nombre del producto"
+              aria-label={tr("Nombre del producto", "Product name")}
               value={labelName}
               onChange={(e) => setLabelName(e.target.value)}
               className="mt-1 w-full font-display text-xl font-semibold text-on-surface bg-transparent border-b border-transparent hover:border-outline-variant focus:border-primary focus:outline-none pb-0.5"
             />
           ) : (
             <h2 className="mt-1 font-display text-xl font-semibold text-on-surface">
-              {result.dishName || "Comida interpretada"}
+              {result.dishName || tr("Comida interpretada", "Parsed meal")}
             </h2>
           )}
         </div>
 
         <span className="px-3 py-1 rounded-full bg-primary-soft text-on-primary-soft text-xs font-semibold shrink-0">
-          {MEAL_LABELS[mealType]}
+          {locale === "en" ? MEAL_LABELS[mealType].en : MEAL_LABELS[mealType].es}
         </span>
       </div>
 
@@ -501,13 +529,13 @@ function AiResultCardPopulated({
             <div className="flex items-center gap-2">
               <Scale className="w-4 h-4 text-primary" aria-hidden="true" />
               <span className="text-xs font-semibold text-on-surface">
-                Peso estimado del plato
+                {tr("Peso estimado del plato", "Estimated dish weight")}
               </span>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                aria-label="Restar 25 gramos"
+                aria-label={tr("Restar 25 gramos", "Subtract 25 grams")}
                 onClick={() => setCurrentGrams((g) => Math.max(25, g - 25))}
                 className="w-10 h-10 rounded-xl bg-surface-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container cursor-pointer"
               >
@@ -519,7 +547,7 @@ function AiResultCardPopulated({
                   min={10}
                   max={3000}
                   step={5}
-                  aria-label="Peso en gramos"
+                  aria-label={tr("Peso en gramos", "Weight in grams")}
                   value={currentGrams}
                   onChange={(e) =>
                     setCurrentGrams(Math.max(10, Number(e.target.value) || 10))
@@ -532,7 +560,7 @@ function AiResultCardPopulated({
               </div>
               <button
                 type="button"
-                aria-label="Sumar 25 gramos"
+                aria-label={tr("Sumar 25 gramos", "Add 25 grams")}
                 onClick={() => setCurrentGrams((g) => Math.min(3000, g + 25))}
                 className="w-10 h-10 rounded-xl bg-surface-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container cursor-pointer"
               >
@@ -545,7 +573,7 @@ function AiResultCardPopulated({
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-surface-low rounded-2xl p-4 border border-outline-variant/40">
               <span className="text-xs font-medium text-on-surface-variant block">
-                Proteínas
+                {tr("Proteínas", "Protein")}
               </span>
               <span className="font-display text-3xl font-semibold text-macro-protein tabular-nums">
                 {dishScaled.protein}
@@ -554,7 +582,7 @@ function AiResultCardPopulated({
             </div>
             <div className="bg-surface-low rounded-2xl p-4 border border-outline-variant/40">
               <span className="text-xs font-medium text-on-surface-variant block">
-                Carbohidratos
+                {tr("Carbohidratos", "Carbs")}
               </span>
               <span className="font-display text-3xl font-semibold text-macro-carbs tabular-nums">
                 {dishScaled.carbs}
@@ -563,7 +591,7 @@ function AiResultCardPopulated({
             </div>
             <div className="bg-surface-low rounded-2xl p-4 border border-outline-variant/40">
               <span className="text-xs font-medium text-on-surface-variant block">
-                Grasas
+                {tr("Grasas", "Fat")}
               </span>
               <span className="font-display text-3xl font-semibold text-macro-fat tabular-nums">
                 {dishScaled.fat}
@@ -572,7 +600,7 @@ function AiResultCardPopulated({
             </div>
             <div className="bg-primary-soft rounded-2xl p-4 border border-primary/20">
               <span className="text-xs font-medium text-on-primary-soft block">
-                Calorías totales
+                {tr("Calorías totales", "Total calories")}
               </span>
               <span className="font-display text-3xl font-semibold text-primary tabular-nums">
                 {dishScaled.calories}
@@ -586,13 +614,14 @@ function AiResultCardPopulated({
             protein={dishScaled.protein}
             carbs={dishScaled.carbs}
             fat={dishScaled.fat}
+            locale={locale}
           />
 
           {/* Desglose por ingrediente */}
           {result.items && result.items.length > 0 && (
             <div className="flex flex-col gap-2">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-                Desglose por ingrediente ({result.items.length})
+                {tr("Desglose por ingrediente", "Ingredient breakdown")} ({result.items.length})
               </h3>
               <ul className="flex flex-col gap-1.5">
                 {result.items.map((item, idx) => {
@@ -614,7 +643,7 @@ function AiResultCardPopulated({
                           {item.name}
                         </span>
                         <span className="text-on-surface-variant font-mono tabular-nums">
-                          {g} g · P {p}g · C {c}g · G {f}g
+                          {g} g · P {p}g · C {c}g · {fatLetter} {f}g
                         </span>
                       </div>
                       <span className="font-mono font-semibold text-primary tabular-nums shrink-0">
@@ -630,7 +659,7 @@ function AiResultCardPopulated({
           {/* Consejos de salud */}
           {result.healthTips && result.healthTips.length > 0 && (
             <div className="bg-primary-soft/60 rounded-2xl p-3.5 border border-primary/15 text-xs text-on-primary-soft flex flex-col gap-1">
-              <span className="font-semibold">Nota nutricional</span>
+              <span className="font-semibold">{tr("Nota nutricional", "Nutrition note")}</span>
               <p>{result.healthTips[0]}</p>
             </div>
           )}
@@ -651,7 +680,9 @@ function AiResultCardPopulated({
               ) : (
                 <Star className="w-4 h-4 text-accent" aria-hidden="true" />
               )}
-              <span>{savedAsFavorite ? "Guardado" : "Favorito"}</span>
+              <span>
+                {savedAsFavorite ? tr("Guardado", "Saved") : tr("Favorito", "Favorite")}
+              </span>
             </button>
             <button
               type="button"
@@ -663,7 +694,11 @@ function AiResultCardPopulated({
               ) : (
                 <PlusCircle className="w-4 h-4" aria-hidden="true" />
               )}
-              <span>{savedToDiary ? "Añadido al diario" : "Añadir al diario"}</span>
+              <span>
+                {savedToDiary
+                  ? tr("Añadido al diario", "Added to diary")
+                  : tr("Añadir al diario", "Add to diary")}
+              </span>
             </button>
           </div>
         </>
@@ -699,7 +734,7 @@ function AiResultCardPopulated({
                       type="number"
                       min={1}
                       max={3000}
-                      aria-label={`Gramos de ${item.name}`}
+                      aria-label={tr(`Gramos de ${item.name}`, `Grams of ${item.name}`)}
                       value={item.estimatedGrams}
                       onChange={(e) =>
                         updateNlItemGrams(item._key, Number(e.target.value))
@@ -715,7 +750,9 @@ function AiResultCardPopulated({
                   </span>
                   <span className="text-macro-protein">P {item.protein}g</span>
                   <span className="text-macro-carbs">C {item.carbs}g</span>
-                  <span className="text-macro-fat">G {item.fat}g</span>
+                  <span className="text-macro-fat">
+                    {fatLetter} {item.fat}g
+                  </span>
                 </div>
               </div>
             ))}
@@ -725,16 +762,20 @@ function AiResultCardPopulated({
             protein={nlTotals.protein}
             carbs={nlTotals.carbs}
             fat={nlTotals.fat}
+            locale={locale}
           />
 
           <div className="bg-primary-soft/75 rounded-2xl p-4 flex items-center justify-between gap-2 border border-primary/15">
             <div>
               <span className="text-xs font-semibold text-on-primary-soft block">
-                Total seleccionado ({nlTotals.count}{" "}
-                {nlTotals.count === 1 ? "ítem" : "ítems"})
+                {tr("Total seleccionado", "Selected total")} ({nlTotals.count}{" "}
+                {nlTotals.count === 1
+                  ? tr("ítem", "item")
+                  : tr("ítems", "items")}
+                )
               </span>
               <span className="text-xs font-mono tabular-nums text-on-surface-variant">
-                P {nlTotals.protein}g · C {nlTotals.carbs}g · G {nlTotals.fat}g
+                P {nlTotals.protein}g · C {nlTotals.carbs}g · {fatLetter} {nlTotals.fat}g
               </span>
             </div>
             <span className="font-display text-2xl font-semibold text-primary tabular-nums">
@@ -755,8 +796,11 @@ function AiResultCardPopulated({
             )}
             <span>
               {savedToDiary
-                ? "Ítems añadidos al diario"
-                : `Añadir ${nlTotals.count} ítems al diario`}
+                ? tr("Ítems añadidos al diario", "Items added to diary")
+                : tr(
+                    `Añadir ${nlTotals.count} ítems al diario`,
+                    `Add ${nlTotals.count} items to diary`
+                  )}
             </span>
           </button>
         </>
@@ -768,7 +812,7 @@ function AiResultCardPopulated({
           <div className="grid grid-cols-2 gap-3">
             <label className="bg-surface-low rounded-2xl p-3.5 border border-outline-variant/40 flex flex-col gap-1">
               <span className="text-xs font-medium text-on-surface-variant">
-                Calorías / 100 g
+                {tr("Calorías / 100 g", "Calories / 100 g")}
               </span>
               <input
                 type="number"
@@ -782,7 +826,7 @@ function AiResultCardPopulated({
             </label>
             <label className="bg-surface-low rounded-2xl p-3.5 border border-outline-variant/40 flex flex-col gap-1">
               <span className="text-xs font-medium text-on-surface-variant">
-                Proteínas / 100 g
+                {tr("Proteínas / 100 g", "Protein / 100 g")}
               </span>
               <input
                 type="number"
@@ -797,7 +841,7 @@ function AiResultCardPopulated({
             </label>
             <label className="bg-surface-low rounded-2xl p-3.5 border border-outline-variant/40 flex flex-col gap-1">
               <span className="text-xs font-medium text-on-surface-variant">
-                Carbohidratos / 100 g
+                {tr("Carbohidratos / 100 g", "Carbs / 100 g")}
               </span>
               <input
                 type="number"
@@ -812,7 +856,7 @@ function AiResultCardPopulated({
             </label>
             <label className="bg-surface-low rounded-2xl p-3.5 border border-outline-variant/40 flex flex-col gap-1">
               <span className="text-xs font-medium text-on-surface-variant">
-                Grasas / 100 g
+                {tr("Grasas / 100 g", "Fat / 100 g")}
               </span>
               <input
                 type="number"
@@ -831,16 +875,17 @@ function AiResultCardPopulated({
             protein={prot100}
             carbs={carbs100}
             fat={fat100}
+            locale={locale}
           />
 
           <div className="bg-primary-soft/60 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 border border-primary/15">
             <div className="flex flex-col gap-0.5">
               <span className="text-xs font-semibold text-on-primary-soft">
-                Tu ración a registrar
+                {tr("Tu ración a registrar", "Serving to log")}
               </span>
               <span className="text-xs font-mono tabular-nums text-on-surface-variant">
                 {labelServingMacros.calories} kcal · P {labelServingMacros.protein}g · C{" "}
-                {labelServingMacros.carbs}g · G {labelServingMacros.fat}g
+                {labelServingMacros.carbs}g · {fatLetter} {labelServingMacros.fat}g
               </span>
             </div>
             <div className="flex items-center gap-1.5">
@@ -848,7 +893,7 @@ function AiResultCardPopulated({
                 type="number"
                 min={1}
                 max={2000}
-                aria-label="Ración en gramos"
+                aria-label={tr("Ración en gramos", "Serving in grams")}
                 value={labelServingGrams}
                 onChange={(e) =>
                   setLabelServingGrams(Math.max(1, Number(e.target.value) || 1))
@@ -874,7 +919,11 @@ function AiResultCardPopulated({
               ) : (
                 <BookmarkPlus className="w-4 h-4 text-primary" aria-hidden="true" />
               )}
-              <span>{savedToFoods ? "En tus alimentos" : "Guardar alimento"}</span>
+              <span>
+                {savedToFoods
+                  ? tr("En tus alimentos", "In your foods")
+                  : tr("Guardar alimento", "Save food")}
+              </span>
             </button>
             <button
               type="button"
@@ -886,7 +935,11 @@ function AiResultCardPopulated({
               ) : (
                 <PlusCircle className="w-4 h-4" aria-hidden="true" />
               )}
-              <span>{savedToDiary ? "Añadido al diario" : "Añadir al diario"}</span>
+              <span>
+                {savedToDiary
+                  ? tr("Añadido al diario", "Added to diary")
+                  : tr("Añadir al diario", "Add to diary")}
+              </span>
             </button>
           </div>
         </>
@@ -894,12 +947,17 @@ function AiResultCardPopulated({
 
       {savedToDiary && (
         <div className="flex items-center justify-between gap-2 bg-primary-soft rounded-xl px-4 py-2.5 text-xs font-medium text-on-primary-soft border border-primary/15">
-          <span>Registrado correctamente en tu diario ({selectedDate}).</span>
+          <span>
+            {tr(
+              `Registrado correctamente en tu diario (${selectedDate}).`,
+              `Successfully logged in your diary (${selectedDate}).`
+            )}
+          </span>
           <Link
             href="/diario"
             className="font-semibold underline underline-offset-2 text-primary shrink-0"
           >
-            Ver en Diario →
+            {tr("Ver en Diario →", "View in Diary →")}
           </Link>
         </div>
       )}

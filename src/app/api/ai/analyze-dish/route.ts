@@ -23,6 +23,7 @@ const analyzeDishRequestSchema = z
     imageBase64: z.string().max(7_000_000).optional(),
     mimeType: z.string().max(64).optional(),
     mealType: z.enum(["breakfast", "lunch", "dinner", "snack"]).optional(),
+    locale: z.enum(["es", "en"]).default("es"),
   })
   .refine((v) => Boolean(v.text?.trim() || v.imageBase64?.trim()), {
     message: "Debes proporcionar una descripción de texto o una fotografía.",
@@ -102,15 +103,30 @@ function round1(n: number): number {
 
 function buildPrompt(
   mode: "dish" | "natural_language" | "nutrition_label",
-  text?: string
+  text?: string,
+  locale: "es" | "en" = "es"
 ): string {
+  const isEn = locale === "en";
   const userDesc = text?.trim()
-    ? `Descripción del usuario: "${text.trim()}".`
-    : "Analiza la imagen proporcionada.";
+    ? isEn
+      ? `User description: "${text.trim()}".`
+      : `Descripción del usuario: "${text.trim()}".`
+    : isEn
+      ? "Analyze the provided image."
+      : "Analiza la imagen proporcionada.";
 
   if (mode === "natural_language") {
+    if (isEn) {
+      return [
+        "You are an expert registered dietitian (USDA/BEDCA reference). Respond 100% in clear, natural English.",
+        userDesc,
+        "Break down the user's sentence into each individual food or drink item in `items`, respecting exact quantities, servings, or grams mentioned (e.g., 2 slices of toast, 1 latte, 150g chicken).",
+        "For each item compute `estimatedGrams`, `calories`, `protein`, `carbs`, `fat`, `fiber` (totals for that serving) and `confidence` (0 to 1).",
+        "Also compute `dishName` (short meal title in English), `summary` (1 clear sentence in English), `estimatedGrams` (sum of grams), average macros per 100g (`kcalPer100g`, `proteinPer100g`, `carbsPer100g`, `fatPer100g`, `fiberPer100g`), and 1-2 brief `healthTips` in English.",
+      ].join(" ");
+    }
     return [
-      "Eres un dietista-nutricionista español experto (referencia BEDCA/USDA).",
+      "Eres un dietista-nutricionista español experto (referencia BEDCA/USDA). Responde 100% en español de España.",
       userDesc,
       "Descompón la frase del usuario en cada alimento o bebida individual en `items`, respetando exactamente las unidades, raciones o gramos mencionados (ej. 2 tostadas, 1 café con leche, 150g pollo).",
       "Para cada ítem calcula `estimatedGrams`, `calories`, `protein`, `carbs`, `fat`, `fiber` (totales de esa porción) y `confidence` (0 a 1).",
@@ -119,8 +135,17 @@ function buildPrompt(
   }
 
   if (mode === "nutrition_label") {
+    if (isEn) {
+      return [
+        "You are an expert in reading nutrition facts labels. Respond 100% in clear English.",
+        userDesc,
+        "Extract exact values per 100g (or 100ml) from the nutrition table (`kcalPer100g`, `proteinPer100g`, `carbsPer100g`, `fatPer100g`, `fiberPer100g`).",
+        "Identify the product name in `dishName` and serving size in `estimatedGrams` (default 100 if not shown).",
+        "Return 1 element in `items` representing one standard serving with macros multiplied by `estimatedGrams / 100`, a clear `summary`, and brief `healthTips` in English.",
+      ].join(" ");
+    }
     return [
-      "Eres un experto en lectura de etiquetas nutricionales en España/UE.",
+      "Eres un experto en lectura de etiquetas nutricionales en España/UE. Responde 100% en español de España.",
       userDesc,
       "Extrae con exactitud los valores por 100g (o 100ml) que figuran en la tabla nutricional (`kcalPer100g`, `proteinPer100g`, `carbsPer100g`, `fatPer100g`, `fiberPer100g`).",
       "Identifica el nombre del producto en `dishName` y el tamaño de ración en `estimatedGrams` (si no aparece, usa 100).",
@@ -128,8 +153,18 @@ function buildPrompt(
     ].join(" ");
   }
 
+  if (isEn) {
+    return [
+      "You are an expert registered dietitian (USDA/BEDCA reference). Respond 100% in clear, natural English.",
+      userDesc,
+      "Analyze the full dish (image and/or text). Realistically estimate the total portion weight in grams (`estimatedGrams`), respecting any quantity specified by the user.",
+      "Break down visible or mentioned ingredients in `items` (each with `name` in English, `estimatedGrams`, `calories`, `protein`, `carbs`, `fat`, `fiber`, and `confidence` from 0 to 1).",
+      "Also calculate average values per 100g (`kcalPer100g`, `proteinPer100g`, `carbsPer100g`, `fatPer100g`, `fiberPer100g`), a useful `summary` in English, and 2 practical `healthTips` in English.",
+    ].join(" ");
+  }
+
   return [
-    "Eres un dietista-nutricionista español experto (referencia BEDCA/USDA).",
+    "Eres un dietista-nutricionista español experto (referencia BEDCA/USDA). Responde 100% en español de España.",
     userDesc,
     "Analiza el plato completo (imagen y/o texto). Estima con realismo el peso total en gramos (`estimatedGrams`), respetando cualquier cantidad indicada por el usuario.",
     "Desglosa los ingredientes visibles o mencionados en `items` (cada uno con `name` en español, `estimatedGrams`, `calories`, `protein`, `carbs`, `fat`, `fiber` y `confidence` de 0 a 1).",
@@ -189,8 +224,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { mode, text, imageBase64, mimeType } = parsed.data;
-  const parts: GeminiPart[] = [{ text: buildPrompt(mode, text) }];
+  const { mode, text, imageBase64, mimeType, locale } = parsed.data;
+  const parts: GeminiPart[] = [{ text: buildPrompt(mode, text, locale) }];
 
   if (imageBase64?.trim()) {
     const img = parseImageBase64(imageBase64, mimeType);

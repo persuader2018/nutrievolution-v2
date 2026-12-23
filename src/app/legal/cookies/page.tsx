@@ -6,14 +6,17 @@ import { ArrowLeft, Cookie, Settings2 } from "lucide-react";
 import { LEGAL_CONFIG } from "@/config/legal";
 import { openCookieSettingsModal } from "@/components/CookieBanner";
 import LegalFooter from "@/components/LegalFooter";
+import { useI18n } from "@/lib/i18n";
 
 export default function CookiesPage() {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     const isNative =
-      Boolean(
-        (window as unknown as { Capacitor?: unknown }).Capacitor
-      ) || /; wv\)|Android.*Version\/\d/i.test(navigator.userAgent);
+      Boolean((window as unknown as { Capacitor?: unknown }).Capacitor) ||
+      /; wv\)|Android.*Version\/\d/i.test(navigator.userAgent);
     if (isNative) {
       document.documentElement.classList.add("is-native-app");
     }
@@ -28,10 +31,10 @@ export default function CookiesPage() {
             className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-primary-soft px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-on-primary"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Volver a Nutrievolution
+            {tr("Volver a Nutrievolution", "Back to Nutrievolution")}
           </Link>
           <span className="hidden text-xs text-outline sm:inline">
-            Actualizado: {LEGAL_CONFIG.lastUpdated}
+            {tr("Actualizado:", "Updated:")} {LEGAL_CONFIG.lastUpdated}
           </span>
         </div>
       </header>
@@ -45,11 +48,13 @@ export default function CookiesPage() {
               </span>
               <div>
                 <h1 className="font-display text-2xl font-bold text-on-surface sm:text-3xl">
-                  Política de Cookies
+                  {tr("Política de Cookies", "Cookie Policy")}
                 </h1>
                 <p className="text-xs text-on-surface-variant">
-                  Transparencia sobre cookies y almacenamiento local (LSSI-CE y
-                  RGPD)
+                  {tr(
+                    "Transparencia sobre cookies y almacenamiento local (LSSI-CE y RGPD)",
+                    "Transparency on cookies and local storage (GDPR & ePrivacy)"
+                  )}
                 </p>
               </div>
             </div>
@@ -60,126 +65,59 @@ export default function CookiesPage() {
               className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-on-primary transition hover:bg-primary-container"
             >
               <Settings2 className="h-4 w-4" aria-hidden="true" />
-              Cambiar mi consentimiento
+              {tr("Cambiar mi consentimiento", "Change consent")}
             </button>
           </div>
 
           <div className="mt-8 space-y-6 text-sm leading-relaxed text-on-surface-variant">
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-on-surface">
-                1. Qué son las cookies y el almacenamiento local
+                {tr(
+                  "1. Qué son las cookies y el almacenamiento local",
+                  "1. What are cookies and local storage"
+                )}
               </h2>
               <p>
-                Las cookies y tecnologías equivalentes (como{" "}
-                <code className="font-mono text-xs">localStorage</code> e{" "}
-                <code className="font-mono text-xs">IndexedDB</code>) son
-                pequeños archivos o espacios de memoria en tu navegador que
-                permiten que {LEGAL_CONFIG.brandName} guarde tu diario
-                nutricional de forma privada en tu dispositivo, mantenga tu
-                sesión activa si te registras y recuerde tus preferencias.
+                {tr(
+                  "Nutrievolution utiliza almacenamiento local del dispositivo para guardar tu diario nutricional, idioma, metas y sesión sin depender de cookies publicitarias ni rastreadores de terceros.",
+                  "Nutrievolution uses local device storage to keep your nutrition diary, language, goals, and session without relying on advertising cookies or third-party trackers."
+                )}
               </p>
-              <p>
-                <strong className="text-on-surface">
-                  Nutrievolution no instala cookies publicitarias ni redes de
-                  seguimiento de terceros.
-                </strong>
-              </p>
-            </section>
-
-            <section className="space-y-3">
-              <h2 className="font-display text-lg font-bold text-on-surface">
-                2. Inventario de cookies y almacenamiento utilizado
-              </h2>
-
-              <div className="overflow-x-auto rounded-2xl border border-outline-variant/70">
-                <table className="w-full min-w-[540px] border-collapse text-left text-xs">
-                  <thead className="bg-surface-low text-on-surface">
-                    <tr>
-                      <th className="px-4 py-3 font-semibold">Nombre</th>
-                      <th className="px-4 py-3 font-semibold">Tipo</th>
-                      <th className="px-4 py-3 font-semibold">Finalidad</th>
-                      <th className="px-4 py-3 font-semibold">Duración</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-outline-variant/60">
-                    <tr>
-                      <td className="px-4 py-3 font-mono text-[11px] text-on-surface">
-                        nutrievolution_meta_v3
-                      </td>
-                      <td className="px-4 py-3">Técnica (localStorage)</td>
-                      <td className="px-4 py-3">
-                        Guarda tu perfil metabólico, metas, favoritos y contador
-                        local de uso IA.
-                      </td>
-                      <td className="px-4 py-3">Persistente (hasta borrado)</td>
-                    </tr>
-                    <tr>
-                      <td className="px-4 py-3 font-mono text-[11px] text-on-surface">
-                        nutrievolution-db
-                      </td>
-                      <td className="px-4 py-3">Técnica (IndexedDB)</td>
-                      <td className="px-4 py-3">
-                        Almacena en tu dispositivo tu diario de comidas,
-                        hidratación, recetas y fotos de progreso.
-                      </td>
-                      <td className="px-4 py-3">Persistente (hasta borrado)</td>
-                    </tr>
-                    <tr>
-                      <td className="px-4 py-3 font-mono text-[11px] text-on-surface">
-                        nutrievolution_cookie_consent_v1
-                      </td>
-                      <td className="px-4 py-3">Técnica (localStorage)</td>
-                      <td className="px-4 py-3">
-                        Registra tu elección sobre cookies para no volver a
-                        mostrar el aviso en cada visita.
-                      </td>
-                      <td className="px-4 py-3">Hasta cambio o borrado</td>
-                    </tr>
-                    <tr>
-                      <td className="px-4 py-3 font-mono text-[11px] text-on-surface">
-                        sb-*-auth-token
-                      </td>
-                      <td className="px-4 py-3">
-                        Técnica (Supabase, opcional)
-                      </td>
-                      <td className="px-4 py-3">
-                        Mantiene tu sesión iniciada solo si decides crear cuenta
-                        en la nube.
-                      </td>
-                      <td className="px-4 py-3">Sesión / hasta cierre</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-on-surface">
-                3. Cómo gestionar o revocar tu consentimiento
+                {tr("2. Tipos que utilizamos", "2. Categories we use")}
               </h2>
-              <p>
-                Puedes modificar tus preferencias en cualquier momento pulsando
-                el botón{" "}
-                <button
-                  type="button"
-                  onClick={openCookieSettingsModal}
-                  className="font-semibold text-primary underline underline-offset-2"
-                >
-                  Configurar cookies
-                </button>{" "}
-                o desde la configuración de privacidad de tu navegador (Chrome,
-                Safari, Firefox o Edge). Ten en cuenta que borrar el
-                almacenamiento local del navegador eliminará los registros no
-                respaldados si usas la app en modo local; te recomendamos
-                descargar periódicamente una copia JSON desde{" "}
-                <Link
-                  href="/cuenta"
-                  className="font-medium text-primary underline underline-offset-2"
-                >
-                  Cuenta
-                </Link>
-                .
-              </p>
+              <ul className="list-disc space-y-2 pl-5">
+                <li>
+                  <strong className="text-on-surface">
+                    {tr("Técnicas necesarias:", "Strictly necessary:")}
+                  </strong>{" "}
+                  {tr(
+                    "imprescindibles para guardar tu diario en este dispositivo, mantener tu sesión y recordar tu elección de cookies.",
+                    "essential to store your diary locally, maintain your login session, and remember your cookie settings."
+                  )}
+                </li>
+                <li>
+                  <strong className="text-on-surface">
+                    {tr("Preferencias:", "Preferences:")}
+                  </strong>{" "}
+                  {tr(
+                    "recuerdan tu idioma seleccionado (ES/EN), unidades y filtros habituales.",
+                    "remember your chosen language (ES/EN), units, and recent filters."
+                  )}
+                </li>
+                <li>
+                  <strong className="text-on-surface">
+                    {tr("Publicidad y rastreo:", "Advertising & tracking:")}
+                  </strong>{" "}
+                  {tr(
+                    "NO utilizamos cookies publicitarias ni de seguimiento entre sitios.",
+                    "We do NOT use advertising or cross-site tracking cookies."
+                  )}
+                </li>
+              </ul>
             </section>
           </div>
         </article>

@@ -1,29 +1,39 @@
-import type { Metadata } from "next";
+"use client";
+
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, FileText } from "lucide-react";
 import { LEGAL_CONFIG } from "@/config/legal";
 import LegalFooter from "@/components/LegalFooter";
-
-export const metadata: Metadata = {
-  title: "Términos y Condiciones de Uso",
-  description:
-    "Condiciones generales de uso, aviso médico y condiciones de suscripción de Nutrievolution PRO.",
-};
+import { useI18n } from "@/lib/i18n";
 
 export default function TerminosPage() {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const isNative =
+      Boolean((window as unknown as { Capacitor?: unknown }).Capacitor) ||
+      /; wv\)|Android.*Version\/\d/i.test(navigator.userAgent);
+    if (isNative) {
+      document.documentElement.classList.add("is-native-app");
+    }
+  }, []);
+
   return (
     <div className="min-h-screen bg-background text-on-background flex flex-col">
-      <header className="mobile-safe-top sticky top-0 z-30 border-b border-outline-variant/70 bg-surface-lowest/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6">
+      <header className="mobile-safe-top sticky top-0 z-30 border-b border-outline-variant/70 bg-surface-lowest/95 pt-[max(env(safe-area-inset-top,0px),14px)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
           <Link
             href="/diario"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-primary hover:underline underline-offset-4"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-primary-soft px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-on-primary"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Volver a Nutrievolution
+            {tr("Volver a Nutrievolution", "Back to Nutrievolution")}
           </Link>
-          <span className="text-xs text-outline">
-            Actualizado: {LEGAL_CONFIG.lastUpdated}
+          <span className="hidden text-xs text-outline sm:inline">
+            {tr("Actualizado:", "Updated:")} {LEGAL_CONFIG.lastUpdated}
           </span>
         </div>
       </header>
@@ -36,128 +46,70 @@ export default function TerminosPage() {
             </span>
             <div>
               <h1 className="font-display text-2xl font-bold text-on-surface sm:text-3xl">
-                Términos y Condiciones de Uso
+                {tr("Términos y Condiciones de Uso", "Terms of Service")}
               </h1>
               <p className="text-xs text-on-surface-variant">
-                Condiciones de acceso, aviso sanitario y suscripciones
-                Nutrievolution PRO
+                {tr(
+                  "Condiciones aplicables a Nutrievolution y suscripción Nutrievolution PRO",
+                  "Terms governing Nutrievolution and Nutrievolution PRO subscriptions"
+                )}
               </p>
             </div>
-          </div>
-
-          <div className="mt-6 rounded-2xl border border-tertiary/25 bg-tertiary-container/45 p-4 text-xs leading-relaxed text-on-tertiary-container sm:text-sm">
-            <strong>Aviso médico importante:</strong> {LEGAL_CONFIG.brandName}{" "}
-            es una aplicación de bienestar y seguimiento nutricional personal.{" "}
-            <strong>
-              No es un dispositivo médico ni sustituye el criterio de un médico
-              o dietista-nutricionista colegiado.
-            </strong>{" "}
-            Las estimaciones de calorías, macros y análisis con IA son
-            orientativas.
           </div>
 
           <div className="mt-8 space-y-6 text-sm leading-relaxed text-on-surface-variant">
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-on-surface">
-                1. Aceptación y requisitos de uso
+                {tr("1. Naturaleza del servicio y aviso médico", "1. Service & Medical Disclaimer")}
               </h2>
               <p>
-                El uso de {LEGAL_CONFIG.brandName}, titularidad de{" "}
-                {LEGAL_CONFIG.ownerName} ({LEGAL_CONFIG.address}), implica la
-                aceptación de estos Términos. La aplicación está destinada a
-                personas mayores de 16 años (o con autorización de su tutor
-                legal cuando la normativa aplicable así lo exija).
+                {tr(
+                  "Nutrievolution ofrece herramientas de registro alimentario, hidratación, cálculo metabólico y estimación nutricional mediante IA con fines exclusivamente informativos y educativos. No sustituye el criterio de un médico ni de un dietista-nutricionista.",
+                  "Nutrievolution provides meal logging, hydration tracking, metabolic calculations, and AI nutrition estimates strictly for informational purposes. It does not replace advice from a physician or registered dietitian."
+                )}
               </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-on-surface">
-                2. Plan Gratis y suscripción Nutrievolution PRO
+                {tr("2. Plan Gratis y Nutrievolution PRO (Google Play Billing)", "2. Free Plan & Nutrievolution PRO (Google Play Billing)")}
               </h2>
-              <ul className="list-disc space-y-2 pl-5">
-                <li>
-                  <strong className="text-on-surface">Plan Gratis:</strong>{" "}
-                  Acceso completo al diario nutricional, base de alimentos
-                  españoles, escáner de códigos de barras, hidratación, peso,
-                  gráficas de evolución y hasta 5 análisis con IA al mes.
-                </li>
-                <li>
-                  <strong className="text-on-surface">
-                    Nutrievolution PRO (Oferta de lanzamiento):
-                  </strong>{" "}
-                  <strong>3 meses gratis sin tarjeta</strong> (0 € durante 90
-                  días, sin introducir ningún método de pago) y cancelación
-                  gratuita en cualquier momento. Al finalizar los 90 días
-                  gratuitos, volverás automáticamente al plan Gratis sin ningún
-                  cobro automático; si decides continuar en PRO, el precio será
-                  de <strong>1,99 €/mes</strong> (impuestos incluidos). Incluye
-                  análisis de platos y etiquetas con IA ilimitados, Coach
-                  Nutricional Semanal, análisis corporal IA y composición
-                  Stories 9:16.
-                </li>
-                <li>
-                  <strong className="text-on-surface">
-                    Renovación y cancelación:
-                  </strong>{" "}
-                  Las suscripciones se renuevan automáticamente al final de cada
-                  periodo salvo cancelación previa. Puedes cancelar en cualquier
-                  momento sin permanencia desde el portal de facturación de
-                  Stripe (en web) o desde la sección de Suscripciones de Google
-                  Play (en Android). La cancelación evita el siguiente cobro y
-                  mantiene el acceso PRO hasta el final del periodo ya pagado.
-                </li>
-              </ul>
+              <p>
+                {tr(
+                  "El Plan Gratis incluye diario completo, base de alimentos, escáner, hidratación y hasta 5 análisis de IA al mes. Nutrievolution PRO ofrece 3 meses gratis sin tarjeta y, posteriormente, suscripción mensual de 1,99 €/mes gestionada exclusivamente a través de Google Play Billing.",
+                  "The Free Plan includes the full diary, food database, barcode scanner, hydration, and up to 5 AI analyses per month. Nutrievolution PRO includes 3 months free (no card required) and then €1.99/month billed exclusively through Google Play Billing."
+                )}
+              </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-on-surface">
-                3. Derecho de desistimiento
+                {tr("3. Cancelación y gestión de suscripciones", "3. Cancellation & Subscription Management")}
               </h2>
               <p>
-                Conforme al Real Decreto Legislativo 1/2007 (Ley General para la
-                Defensa de los Consumidores y Usuarios en España), dispones de
-                un plazo de 14 días naturales desde la contratación inicial para
-                ejercer tu derecho de desistimiento, salvo que hayas solicitado
-                expresamente el inicio inmediato del contenido digital
-                consumible. Para cualquier incidencia o solicitud de reembolso,
-                escríbenos a{" "}
-                <a
-                  href={`mailto:${LEGAL_CONFIG.email}`}
-                  className="font-medium text-primary underline underline-offset-2"
-                >
+                {tr(
+                  "Puedes cancelar tu suscripción en cualquier momento y sin penalización desde la sección de Suscripciones de Google Play (o desde Cuenta durante la prueba gratuita). Tras cancelar, conservarás el acceso hasta el final del periodo activo.",
+                  "You may cancel your subscription at any time without penalty from Google Play Subscriptions (or directly in Account during the free trial). Access continues until the end of the active period."
+                )}
+              </p>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="font-display text-lg font-bold text-on-surface">
+                {tr("4. Baja de cuenta y contacto", "4. Account Deletion & Contact")}
+              </h2>
+              <p>
+                {tr(
+                  "Puedes solicitar la eliminación permanente de tu cuenta y datos en cualquier momento en ",
+                  "You can permanently delete your account and data at any time on "
+                )}
+                <Link href="/legal/baja-cuenta" className="font-semibold text-primary underline">
+                  {tr("Baja de cuenta", "Delete account")}
+                </Link>{" "}
+                {tr("o escribiendo a ", "or by emailing ")}
+                <a href={`mailto:${LEGAL_CONFIG.email}`} className="text-primary underline">
                   {LEGAL_CONFIG.email}
-                </a>{" "}
-                (en compras realizadas mediante Google Play, la gestión de
-                reembolsos sigue también los mecanismos de Google Play).
-              </p>
-            </section>
-
-            <section className="space-y-2">
-              <h2 className="font-display text-lg font-bold text-on-surface">
-                4. Uso adecuado y prohibiciones
-              </h2>
-              <p>
-                Te comprometes a hacer un uso lícito y personal de la
-                aplicación, sin automatizar peticiones masivas a los endpoints
-                de IA ni intentar acceder a datos de otros usuarios. Podemos
-                aplicar límites razonables de seguridad antiabuso para proteger
-                la estabilidad del servicio.
-              </p>
-            </section>
-
-            <section className="space-y-2">
-              <h2 className="font-display text-lg font-bold text-on-surface">
-                5. Baja de cuenta y eliminación de datos
-              </h2>
-              <p>
-                Puedes dejar de usar la aplicación y solicitar la eliminación
-                completa de tu cuenta y datos en cualquier momento desde{" "}
-                <Link
-                  href="/legal/baja-cuenta"
-                  className="font-medium text-primary underline underline-offset-2"
-                >
-                  Baja de Cuenta y Eliminación de Datos
-                </Link>
+                </a>
                 .
               </p>
             </section>

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { X, ScanBarcode, Search, Plus, Loader2 } from "lucide-react";
 import type { FoodItem } from "@/types/nutrition";
+import { useI18n } from "@/lib/i18n";
 
 interface BarcodeScannerModalProps {
   open: boolean;
@@ -78,9 +79,17 @@ export default function BarcodeScannerModal({
   onClose,
   onSelectFood,
 }: BarcodeScannerModalProps) {
+  const { locale } = useI18n();
+  const tr = useCallback(
+    (es: string, en: string) => (locale === "en" ? en : es),
+    [locale]
+  );
+
   const [manualCode, setManualCode] = useState("");
   const [status, setStatus] = useState<string>(
-    "Apunta la cámara al código de barras o introduce el EAN manualmente."
+    locale === "en"
+      ? "Point the camera at the barcode or enter the EAN manually."
+      : "Apunta la cámara al código de barras o introduce el EAN manualmente."
   );
   const [loading, setLoading] = useState(false);
   const [foundFood, setFoundFood] = useState<FoodItem | null>(null);
@@ -284,13 +293,13 @@ export default function BarcodeScannerModal({
               id="barcode-modal-title"
               className="font-display text-[19px] font-bold text-[var(--on-surface)]"
             >
-              Escáner de código de barras
+              {tr("Escáner de código de barras", "Barcode scanner")}
             </h2>
           </div>
           <button
             type="button"
             onClick={() => void handleCloseSafe()}
-            aria-label="Cerrar escáner"
+            aria-label={tr("Cerrar escáner", "Close scanner")}
             className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--outline-variant)] text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]"
           >
             <X className="h-5 w-5" />
@@ -323,7 +332,7 @@ export default function BarcodeScannerModal({
             inputMode="numeric"
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
-            placeholder="Ej: 8480000105301"
+            placeholder={tr("Ej: 8480000105301", "e.g. 8480000105301")}
             className="min-h-[44px] flex-1 rounded-xl border-2 border-[#005036]/30 bg-white px-3 font-mono text-base tabular-nums focus:border-[#005036] focus:outline-none"
           />
           <button
@@ -336,7 +345,7 @@ export default function BarcodeScannerModal({
             ) : (
               <Search className="h-4 w-4" />
             )}
-            Buscar
+            {tr("Buscar", "Search")}
           </button>
         </form>
 
@@ -361,9 +370,9 @@ export default function BarcodeScannerModal({
                   </p>
                 )}
                 <p className="mt-1.5 font-mono text-xs text-[var(--on-surface-variant)] tabular-nums">
-                  Por 100g: {foundFood.caloriesPer100g} kcal · P{" "}
-                  {foundFood.proteinPer100g}g · C {foundFood.carbsPer100g}g · G{" "}
-                  {foundFood.fatPer100g}g
+                  {tr("Por 100g:", "Per 100g:")} {foundFood.caloriesPer100g} kcal · P{" "}
+                  {foundFood.proteinPer100g}g · C {foundFood.carbsPer100g}g ·{" "}
+                  {tr("G", "F")} {foundFood.fatPer100g}g
                 </p>
               </div>
             </div>
@@ -373,7 +382,7 @@ export default function BarcodeScannerModal({
                 htmlFor="barcode-grams-input"
                 className="text-sm font-semibold text-[var(--on-surface)]"
               >
-                Cantidad (g):
+                {tr("Cantidad (g):", "Amount (g):")}
               </label>
               <input
                 id="barcode-grams-input"
@@ -391,7 +400,7 @@ export default function BarcodeScannerModal({
                 className="ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 text-sm font-bold text-[var(--on-primary)] hover:bg-[var(--primary-container)] disabled:opacity-60"
               >
                 <Plus className="h-4 w-4" />
-                Añadir
+                {tr("Añadir", "Add")}
               </button>
             </div>
           </div>

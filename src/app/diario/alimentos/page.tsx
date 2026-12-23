@@ -8,6 +8,7 @@ import BarcodeScannerModal from "@/components/diario/BarcodeScannerModal";
 import CustomFoodModal from "@/components/diario/CustomFoodModal";
 import { useNutritionStore } from "@/lib/store";
 import { calculateMacrosForGrams } from "@/lib/metabolic";
+import { useI18n } from "@/lib/i18n";
 import type { FoodItem, MealType } from "@/types/nutrition";
 
 const QUERY_TO_MEAL: Record<string, MealType> = {
@@ -23,13 +24,6 @@ const QUERY_TO_MEAL: Record<string, MealType> = {
   tentempie: "snack",
 };
 
-const MEAL_LABELS: Record<MealType, string> = {
-  breakfast: "Desayuno",
-  lunch: "Almuerzo",
-  dinner: "Cena",
-  snack: "Tentempié",
-};
-
 interface ExtendedFoodStore {
   favoriteFoods?: FoodItem[];
   recentFoods?: FoodItem[];
@@ -39,6 +33,18 @@ interface ExtendedFoodStore {
 }
 
 function AlimentosContent() {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
+
+  const mealLabel = (m: MealType) =>
+    m === "breakfast"
+      ? tr("Desayuno", "Breakfast")
+      : m === "lunch"
+        ? tr("Almuerzo", "Lunch")
+        : m === "dinner"
+          ? tr("Cena", "Dinner")
+          : tr("Tentempié", "Snacks");
+
   const searchParams = useSearchParams();
   const store = useNutritionStore();
   const extended = store as unknown as ExtendedFoodStore;
@@ -73,18 +79,20 @@ function AlimentosContent() {
   };
 
   const handleAddFood = (
-    food: FoodItem,
+    food: FoodItem & { nameEn?: string },
     grams: number,
     mealType: MealType = selectedMealType
   ) => {
     const macros = calculateMacrosForGrams(food, grams);
+    const localizedName =
+      locale === "en" && food.nameEn ? food.nameEn : food.name;
     extended.registerRecentFood?.(food);
     addMealEntry(
       {
         date: selectedDate,
         mealType,
         foodId: food.id,
-        name: food.brand ? `${food.name} (${food.brand})` : food.name,
+        name: food.brand ? `${localizedName} (${food.brand})` : localizedName,
         grams,
         calories: macros.calories,
         protein: macros.protein,
@@ -97,7 +105,10 @@ function AlimentosContent() {
       selectedDate
     );
     showToast(
-      `Añadido a ${MEAL_LABELS[mealType]}: ${food.name} (+${macros.calories} kcal)`
+      tr(
+        `Añadido a ${mealLabel(mealType)}: ${localizedName} (+${macros.calories} kcal)`,
+        `Added to ${mealLabel(mealType)}: ${localizedName} (+${macros.calories} kcal)`
+      )
     );
   };
 
@@ -113,15 +124,23 @@ function AlimentosContent() {
         selectedMealType
       );
     } else {
-      showToast(`Guardado en Propios: ${created.name}`);
+      showToast(
+        tr(
+          `Guardado en Propios: ${created.name}`,
+          `Saved to Custom: ${created.name}`
+        )
+      );
     }
   };
 
   return (
     <AppShell
       activeTab="alimentos"
-      pageTitle="Alimentos"
-      pageSubtitle="Base española, catálogo online, escáner y alimentos propios"
+      pageTitle={tr("Alimentos", "Food")}
+      pageSubtitle={tr(
+        "Base de alimentos, catálogo online, escáner y alimentos propios",
+        "Food database, online search, barcode scanner & custom foods"
+      )}
     >
       {toast && (
         <div
@@ -179,7 +198,10 @@ function AlimentosContent() {
             }
             incrementAiUsage();
             showToast(
-              `IA añadió ${items.length} ${items.length === 1 ? "alimento" : "alimentos"} a ${MEAL_LABELS[mealType]}.`
+              tr(
+                `IA añadió ${items.length} ${items.length === 1 ? "alimento" : "alimentos"} a ${mealLabel(mealType)}.`,
+                `AI added ${items.length} ${items.length === 1 ? "item" : "items"} to ${mealLabel(mealType)}.`
+              )
             );
           }}
           onToggleFavorite={(food) => {
@@ -191,17 +213,24 @@ function AlimentosContent() {
             extended.removeCustomFood
               ? (foodId) => {
                   extended.removeCustomFood?.(foodId);
-                  showToast("Alimento propio eliminado.");
+                  showToast(
+                    tr("Alimento propio eliminado.", "Custom food deleted.")
+                  );
                 }
               : undefined
           }
           onLogRecipe={(recipeId, mealType) => {
             logRecipeToDay(recipeId, mealType, selectedDate);
-            showToast(`Receta añadida a ${MEAL_LABELS[mealType]}.`);
+            showToast(
+              tr(
+                `Receta añadida a ${mealLabel(mealType)}.`,
+                `Recipe added to ${mealLabel(mealType)}.`
+              )
+            );
           }}
           onDeleteRecipe={(recipeId) => {
             deleteRecipe(recipeId);
-            showToast("Receta eliminada.");
+            showToast(tr("Receta eliminada.", "Recipe deleted."));
           }}
         />
       </div>
@@ -229,7 +258,7 @@ export default function AlimentosPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-[var(--background)] text-base font-medium text-[var(--on-surface-variant)]">
-          Cargando base de alimentos...
+          Loading...
         </div>
       }
     >

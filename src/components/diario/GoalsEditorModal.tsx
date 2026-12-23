@@ -14,6 +14,39 @@ import {
   GOAL_LABELS,
   calculateMetabolicGoals,
 } from "@/lib/metabolic";
+import { useI18n } from "@/lib/i18n";
+
+const ACTIVITY_LABELS_EN: Record<
+  ActivityLevel,
+  { label: string; description: string }
+> = {
+  sedentary: {
+    label: "Sedentary",
+    description: "Desk job and minimal daily exercise",
+  },
+  light: {
+    label: "Lightly active",
+    description: "Frequent walks or training 1–3 days/week",
+  },
+  moderate: {
+    label: "Moderately active",
+    description: "Structured workouts 3–5 days/week",
+  },
+  active: {
+    label: "Very active",
+    description: "Intense training 6–7 days/week or physical job",
+  },
+  very_active: {
+    label: "Athlete / Twice daily",
+    description: "Demanding physical activity every day",
+  },
+};
+
+const GOAL_LABELS_EN: Record<GoalType, { label: string }> = {
+  cut: { label: "Cut" },
+  maintain: { label: "Maintain" },
+  bulk: { label: "Bulk" },
+};
 
 interface GoalsEditorModalProps {
   open: boolean;
@@ -34,6 +67,9 @@ export default function GoalsEditorModal({
   goals,
   onSaveProfileAndGoals,
 }: GoalsEditorModalProps) {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
+
   const [mode, setMode] = useState<"auto" | "manual">("auto");
   const [sex, setSex] = useState<Sex>(profile.sex);
   const [age, setAge] = useState<string>(String(profile.age));
@@ -154,23 +190,25 @@ export default function GoalsEditorModal({
               id="goals-modal-title"
               className="font-display text-[22px] font-bold text-[var(--on-surface)]"
             >
-              Ajustar metas nutricionales
+              {tr("Ajustar metas nutricionales", "Adjust nutrition goals")}
             </h2>
             <p className="mt-0.5 text-[13px] text-[var(--on-surface-variant)]">
-              Calcula tus calorías con Mifflin-St Jeor o personaliza cada valor.
+              {tr(
+                "Calcula tus calorías con Mifflin-St Jeor o personaliza cada valor.",
+                "Calculate your calories with Mifflin-St Jeor or customize each target."
+              )}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar editor de metas"
+            aria-label={tr("Cerrar editor de metas", "Close goals editor")}
             className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--outline-variant)] text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Selector de modo */}
         <div className="mt-5 grid grid-cols-2 gap-2 rounded-xl bg-[var(--surface-container-low)] p-1">
           <button
             type="button"
@@ -182,7 +220,7 @@ export default function GoalsEditorModal({
             }`}
           >
             <Calculator className="h-4 w-4" />
-            Cálculo Mifflin-St Jeor
+            {tr("Cálculo Mifflin-St Jeor", "Mifflin-St Jeor")}
           </button>
           <button
             type="button"
@@ -194,7 +232,7 @@ export default function GoalsEditorModal({
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" />
-            Edición manual
+            {tr("Edición manual", "Manual edit")}
           </button>
         </div>
 
@@ -204,22 +242,24 @@ export default function GoalsEditorModal({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-[12px] font-semibold text-[var(--on-surface-variant)]">
-                    Sexo biológico
+                    {tr("Sexo biológico", "Biological sex")}
                   </label>
                   <select
                     value={sex}
                     onChange={(e) => setSex(e.target.value as Sex)}
                     className="min-h-[44px] w-full rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 text-[14px] text-[var(--on-surface)] focus:border-[var(--primary)] focus:outline-none"
                   >
-                    <option value="male">Hombre</option>
-                    <option value="female">Mujer</option>
-                    <option value="other">Prefiero no indicar</option>
+                    <option value="male">{tr("Hombre", "Male")}</option>
+                    <option value="female">{tr("Mujer", "Female")}</option>
+                    <option value="other">
+                      {tr("Prefiero no indicar", "Prefer not to say")}
+                    </option>
                   </select>
                 </div>
 
                 <div>
                   <label className="mb-1 block text-[12px] font-semibold text-[var(--on-surface-variant)]">
-                    Edad (años)
+                    {tr("Edad (años)", "Age (years)")}
                   </label>
                   <input
                     type="number"
@@ -233,7 +273,7 @@ export default function GoalsEditorModal({
 
                 <div>
                   <label className="mb-1 block text-[12px] font-semibold text-[var(--on-surface-variant)]">
-                    Altura (cm)
+                    {tr("Altura (cm)", "Height (cm)")}
                   </label>
                   <input
                     type="number"
@@ -247,7 +287,7 @@ export default function GoalsEditorModal({
 
                 <div>
                   <label className="mb-1 block text-[12px] font-semibold text-[var(--on-surface-variant)]">
-                    Peso actual (kg)
+                    {tr("Peso actual (kg)", "Current weight (kg)")}
                   </label>
                   <input
                     type="text"
@@ -261,7 +301,7 @@ export default function GoalsEditorModal({
 
               <div>
                 <label className="mb-1 block text-[12px] font-semibold text-[var(--on-surface-variant)]">
-                  Nivel de actividad física
+                  {tr("Nivel de actividad física", "Physical activity level")}
                 </label>
                 <select
                   value={activityLevel}
@@ -271,19 +311,24 @@ export default function GoalsEditorModal({
                   className="min-h-[44px] w-full rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 text-[14px] text-[var(--on-surface)] focus:border-[var(--primary)] focus:outline-none"
                 >
                   {(Object.keys(ACTIVITY_LABELS) as ActivityLevel[]).map(
-                    (key) => (
-                      <option key={key} value={key}>
-                        {ACTIVITY_LABELS[key].label} —{" "}
-                        {ACTIVITY_LABELS[key].description}
-                      </option>
-                    )
+                    (key) => {
+                      const info =
+                        locale === "en"
+                          ? ACTIVITY_LABELS_EN[key]
+                          : ACTIVITY_LABELS[key];
+                      return (
+                        <option key={key} value={key}>
+                          {info.label} — {info.description}
+                        </option>
+                      );
+                    }
                   )}
                 </select>
               </div>
 
               <div>
                 <label className="mb-1.5 block text-[12px] font-semibold text-[var(--on-surface-variant)]">
-                  Objetivo principal
+                  {tr("Objetivo principal", "Main goal")}
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {(Object.keys(GOAL_LABELS) as GoalType[]).map((key) => {
@@ -300,14 +345,16 @@ export default function GoalsEditorModal({
                         }`}
                       >
                         <p className="text-[13px] font-bold">
-                          {GOAL_LABELS[key].label}
+                          {locale === "en"
+                            ? GOAL_LABELS_EN[key].label
+                            : GOAL_LABELS[key].label}
                         </p>
                         <p className="text-[11px] opacity-80">
                           {key === "cut"
                             ? "-15% kcal"
                             : key === "bulk"
                               ? "+12% kcal"
-                              : "Equilibrio"}
+                              : tr("Equilibrio", "Balance")}
                         </p>
                       </button>
                     );
@@ -315,18 +362,22 @@ export default function GoalsEditorModal({
                 </div>
               </div>
 
-              {/* Vista previa calculada */}
               <div className="rounded-2xl border border-[var(--secondary-container)] bg-[var(--primary-soft)]/70 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] font-semibold text-[var(--on-primary-soft)]">
-                  <span>Resultado estimado (TMB {previewGoals.bmr} · TDEE {previewGoals.tdee})</span>
+                  <span>
+                    {tr(
+                      `Resultado estimado (TMB ${previewGoals.bmr} · TDEE ${previewGoals.tdee})`,
+                      `Estimated target (BMR ${previewGoals.bmr} · TDEE ${previewGoals.tdee})`
+                    )}
+                  </span>
                   <span className="font-mono text-[15px] font-bold tabular-nums">
-                    {previewGoals.calories} kcal/día
+                    {previewGoals.calories} kcal/{tr("día", "day")}
                   </span>
                 </div>
                 <div className="mt-3 grid grid-cols-4 gap-2 text-center">
                   <div className="rounded-xl bg-[var(--surface-container-lowest)] p-2">
                     <p className="text-[11px] font-semibold text-[var(--macro-protein)]">
-                      Proteína
+                      {tr("Proteína", "Protein")}
                     </p>
                     <p className="font-mono text-[14px] font-bold tabular-nums">
                       {previewGoals.proteinGrams}g
@@ -334,7 +385,7 @@ export default function GoalsEditorModal({
                   </div>
                   <div className="rounded-xl bg-[var(--surface-container-lowest)] p-2">
                     <p className="text-[11px] font-semibold text-[var(--macro-carbs)]">
-                      Carbos
+                      {tr("Carbos", "Carbs")}
                     </p>
                     <p className="font-mono text-[14px] font-bold tabular-nums">
                       {previewGoals.carbsGrams}g
@@ -342,7 +393,7 @@ export default function GoalsEditorModal({
                   </div>
                   <div className="rounded-xl bg-[var(--surface-container-lowest)] p-2">
                     <p className="text-[11px] font-semibold text-[var(--macro-fat)]">
-                      Grasas
+                      {tr("Grasas", "Fat")}
                     </p>
                     <p className="font-mono text-[14px] font-bold tabular-nums">
                       {previewGoals.fatGrams}g
@@ -350,7 +401,7 @@ export default function GoalsEditorModal({
                   </div>
                   <div className="rounded-xl bg-[var(--surface-container-lowest)] p-2">
                     <p className="text-[11px] font-semibold text-[var(--primary)]">
-                      Agua
+                      {tr("Agua", "Water")}
                     </p>
                     <p className="font-mono text-[14px] font-bold tabular-nums">
                       {(previewGoals.waterMl / 1000).toFixed(1)}L
@@ -363,7 +414,7 @@ export default function GoalsEditorModal({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-[12px] font-semibold text-[var(--on-surface-variant)]">
-                  Calorías diarias objetivo (kcal)
+                  {tr("Calorías diarias objetivo (kcal)", "Daily calorie target (kcal)")}
                 </label>
                 <input
                   type="number"
@@ -376,7 +427,7 @@ export default function GoalsEditorModal({
               </div>
               <div>
                 <label className="mb-1 block text-[12px] font-semibold text-[var(--macro-protein)]">
-                  Proteínas (g)
+                  {tr("Proteínas (g)", "Protein (g)")}
                 </label>
                 <input
                   type="number"
@@ -389,7 +440,7 @@ export default function GoalsEditorModal({
               </div>
               <div>
                 <label className="mb-1 block text-[12px] font-semibold text-[var(--macro-carbs)]">
-                  Carbohidratos (g)
+                  {tr("Carbohidratos (g)", "Carbs (g)")}
                 </label>
                 <input
                   type="number"
@@ -402,7 +453,7 @@ export default function GoalsEditorModal({
               </div>
               <div>
                 <label className="mb-1 block text-[12px] font-semibold text-[var(--macro-fat)]">
-                  Grasas (g)
+                  {tr("Grasas (g)", "Fat (g)")}
                 </label>
                 <input
                   type="number"
@@ -415,7 +466,7 @@ export default function GoalsEditorModal({
               </div>
               <div>
                 <label className="mb-1 block text-[12px] font-semibold text-[var(--primary)]">
-                  Hidratación diaria (ml)
+                  {tr("Hidratación diaria (ml)", "Daily hydration (ml)")}
                 </label>
                 <input
                   type="number"
@@ -436,14 +487,14 @@ export default function GoalsEditorModal({
               onClick={onClose}
               className="min-h-[44px] rounded-xl border border-[var(--outline-variant)] px-4 py-2 text-[14px] font-semibold text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]"
             >
-              Cancelar
+              {tr("Cancelar", "Cancel")}
             </button>
             <button
               type="submit"
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-2 text-[14px] font-semibold text-[var(--on-primary)] hover:bg-[var(--primary-container)]"
             >
               <Check className="h-4 w-4" />
-              Guardar metas
+              {tr("Guardar metas", "Save goals")}
             </button>
           </div>
         </form>
