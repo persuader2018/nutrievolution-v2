@@ -31,6 +31,8 @@ export default function AuthCallbackPage() {
       try {
         const url = new URL(window.location.href);
         const code = url.searchParams.get("code");
+        const queryType = url.searchParams.get("type");
+        const nextParam = url.searchParams.get("next");
         const oauthError =
           url.searchParams.get("error_description") ||
           url.searchParams.get("error");
@@ -39,6 +41,9 @@ export default function AuthCallbackPage() {
           throw new Error(oauthError);
         }
 
+        let isRecovery =
+          queryType === "recovery" || nextParam === "/auth/reset-password";
+
         if (code) {
           const { error } = await supabase.auth.exchangeCodeForSession(code);
           if (error) throw error;
@@ -46,6 +51,9 @@ export default function AuthCallbackPage() {
           const hashParams = new URLSearchParams(
             window.location.hash.replace(/^#/, "")
           );
+          if (hashParams.get("type") === "recovery") {
+            isRecovery = true;
+          }
           const accessToken = hashParams.get("access_token");
           const refreshToken = hashParams.get("refresh_token");
           if (accessToken && refreshToken) {
@@ -57,13 +65,13 @@ export default function AuthCallbackPage() {
           }
         }
 
-        // Esperar confirmación breve de sesión antes de redirigir al diario
+        // Esperar confirmación breve de sesión antes de redirigir
         await supabase.auth.getSession();
 
         if (!active) return;
         setStatus("success");
         setTimeout(() => {
-          router.replace("/diario");
+          router.replace(isRecovery ? "/auth/reset-password" : "/diario");
         }, 500);
       } catch (err) {
         if (!active) return;

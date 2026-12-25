@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
+  ArrowLeft,
   CheckCircle2,
   Cloud,
   CloudOff,
@@ -14,6 +15,7 @@ import {
   Loader2,
   LogIn,
   LogOut,
+  Mail,
   RefreshCw,
   ShieldAlert,
   Sparkles,
@@ -134,7 +136,9 @@ function CuentaPageContent() {
   // Auth form state
   const authSectionRef = useRef<HTMLElement | null>(null);
   const emailInputRef = useRef<HTMLInputElement | null>(null);
-  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [authMode, setAuthMode] = useState<"login" | "register" | "forgot">(
+    "login"
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
@@ -218,6 +222,66 @@ function CuentaPageContent() {
       });
     } finally {
       setGoogleLoading(false);
+    }
+  }
+
+  async function handleForgotPassword(e: React.FormEvent) {
+    e.preventDefault();
+    setAuthFeedback(null);
+    const client = getSupabaseBrowserClient();
+    if (!client) {
+      setAuthFeedback({
+        type: "error",
+        text: tr(
+          "La sincronización en la nube no está activada en este servidor.",
+          "Cloud sync is not enabled on this server."
+        ),
+      });
+      return;
+    }
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !trimmedEmail.includes("@")) {
+      setAuthFeedback({
+        type: "error",
+        text: tr(
+          "Introduce un correo electrónico válido para enviarte el enlace.",
+          "Enter a valid email address so we can send you the reset link."
+        ),
+      });
+      return;
+    }
+
+    setAuthLoading(true);
+    try {
+      const redirectTo = `${window.location.origin}/auth/reset-password`;
+      const { error } = await client.auth.resetPasswordForEmail(trimmedEmail, {
+        redirectTo,
+      });
+      if (error) {
+        setAuthFeedback({ type: "error", text: error.message });
+      } else {
+        setAuthFeedback({
+          type: "ok",
+          text: tr(
+            `Hemos enviado un enlace de recuperación a ${trimmedEmail}. Revisa tu bandeja de entrada y la carpeta de spam.`,
+            `We have sent a password reset link to ${trimmedEmail}. Please check your inbox and spam folder.`
+          ),
+        });
+      }
+    } catch (err) {
+      setAuthFeedback({
+        type: "error",
+        text:
+          err instanceof Error && err.message
+            ? err.message
+            : tr(
+                "No se pudo enviar el correo de recuperación. Inténtalo de nuevo.",
+                "Could not send the recovery email. Please try again."
+              ),
+      });
+    } finally {
+      setAuthLoading(false);
     }
   }
 
@@ -781,6 +845,60 @@ function CuentaPageContent() {
                 </button>
               </div>
 
+              {authMode === "forgot" ? (
+                <form onSubmit={handleForgotPassword} className="space-y-3">
+                  <div>
+                    <label
+                      htmlFor="cuenta-email-forgot"
+                      className="mb-1 block text-xs sm:text-sm font-semibold text-on-surface-variant"
+                    >
+                      {tr("Correo electrónico", "Email address")}
+                    </label>
+                    <input
+                      ref={emailInputRef}
+                      id="cuenta-email-forgot"
+                      type="email"
+                      autoComplete="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder={tr("tu@correo.es", "you@email.com")}
+                      className="w-full rounded-xl border-2 border-[#005036]/25 bg-white px-3.5 py-2.5 text-base text-on-surface outline-none transition focus:border-primary"
+                    />
+                    <p className="mt-1.5 text-xs text-on-surface-variant">
+                      {tr(
+                        "Te enviaremos un enlace seguro para elegir una nueva contraseña.",
+                        "We will email you a secure link to choose a new password."
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <button
+                      type="submit"
+                      disabled={authLoading}
+                      className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary transition hover:bg-primary-container disabled:opacity-50 cursor-pointer"
+                    >
+                      {authLoading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Mail className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      {tr("Enviar enlace de recuperación", "Send reset link")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("login");
+                        setAuthFeedback(null);
+                      }}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-primary hover:bg-primary-soft/60 cursor-pointer"
+                    >
+                      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                      {tr("Volver a iniciar sesión", "Back to sign in")}
+                    </button>
+                  </div>
+                </form>
+              ) : (
               <form
                 onSubmit={handleAuthSubmit}
                 className="grid gap-3 sm:grid-cols-2"
@@ -805,12 +923,29 @@ function CuentaPageContent() {
                   />
                 </div>
                 <div>
-                  <label
-                    htmlFor="cuenta-password"
-                    className="mb-1 block text-xs sm:text-sm font-semibold text-on-surface-variant"
-                  >
-                    {tr("Contraseña", "Password")}
-                  </label>
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="cuenta-password"
+                      className="block text-xs sm:text-sm font-semibold text-on-surface-variant"
+                    >
+                      {tr("Contraseña", "Password")}
+                    </label>
+                    {authMode === "login" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthMode("forgot");
+                          setAuthFeedback(null);
+                        }}
+                        className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                      >
+                        {tr(
+                          "¿Has olvidado tu contraseña?",
+                          "Forgot your password?"
+                        )}
+                      </button>
+                    )}
+                  </div>
                   <input
                     id="cuenta-password"
                     type="password"
@@ -845,6 +980,7 @@ function CuentaPageContent() {
                   </button>
                 </div>
               </form>
+              )}
             </div>
           )}
 
