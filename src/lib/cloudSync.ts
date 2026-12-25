@@ -35,7 +35,7 @@ export interface CloudDailyBackupItem {
   updatedAt: string;
 }
 
-const ANDROID_OAUTH_REDIRECT = "app.vercel.nutrievolution_ten://auth-callback";
+const ANDROID_OAUTH_REDIRECT = "nutrievolution://auth-callback";
 
 interface CapacitorOAuthWindow {
   Capacitor?: {
@@ -141,7 +141,7 @@ export async function signInWithGoogle(): Promise<{
 
 /**
  * Registra el listener nativo `appUrlOpen` de Capacitor para completar Google OAuth
- * al volver desde Chrome Custom Tabs (`app.vercel.nutrievolution_ten://auth-callback`).
+ * al volver desde Chrome Custom Tabs (`nutrievolution://auth-callback`).
  */
 export function setupNativeOAuthListener(
   onAuthenticated?: () => void

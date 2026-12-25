@@ -56,7 +56,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
-                    android:scheme="app.vercel.nutrievolution_ten"
+                    android:scheme="nutrievolution"
                     android:host="auth-callback" />
             </intent-filter>
         </activity>
