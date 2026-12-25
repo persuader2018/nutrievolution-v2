@@ -125,15 +125,15 @@ export default function HomePage() {
         <BotanicalCornerOrnament className="pointer-events-none absolute right-0 top-0 h-56 w-56 text-white/12" />
 
         {/* Navegación superior translúcida con safe-area */}
-        <header className="mobile-safe-top relative z-20 mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
-          <Link href="/" className="flex min-w-0 items-center gap-2.5">
+        <header className="mobile-safe-top relative z-20 mx-auto flex max-w-[1200px] items-center justify-between gap-2 px-4 py-4 sm:gap-3 sm:px-6 sm:py-5 lg:px-8">
+          <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <img
               src="/logo.svg"
               alt="Nutrievolution"
-              className="h-9 w-9 shrink-0 rounded-xl shadow-md ring-1 ring-white/25 sm:h-10 sm:w-10"
+              className="h-8 w-8 shrink-0 rounded-xl shadow-md ring-1 ring-white/25 sm:h-10 sm:w-10"
             />
             <div className="min-w-0">
-              <span className="block truncate font-display text-lg font-semibold tracking-tight text-white">
+              <span className="block truncate font-display text-base font-semibold tracking-tight text-white sm:text-lg">
                 Nutrievolution
               </span>
               <span className="hidden text-xs font-medium text-emerald-100/85 sm:block">
@@ -172,7 +172,7 @@ export default function HomePage() {
             </Link>
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {/* Selector compacto ES | EN */}
             <div
               role="group"
@@ -183,7 +183,7 @@ export default function HomePage() {
                 type="button"
                 onClick={() => setLocale("es")}
                 aria-pressed={locale === "es"}
-                className={`h-7 rounded-full px-2.5 transition-colors ${
+                className={`h-7 rounded-full px-2 transition-colors sm:px-2.5 ${
                   locale === "es"
                     ? "bg-white text-[#003825]"
                     : "text-emerald-100 hover:text-white"
@@ -195,7 +195,7 @@ export default function HomePage() {
                 type="button"
                 onClick={() => setLocale("en")}
                 aria-pressed={locale === "en"}
-                className={`h-7 rounded-full px-2.5 transition-colors ${
+                className={`h-7 rounded-full px-2 transition-colors sm:px-2.5 ${
                   locale === "en"
                     ? "bg-white text-[#003825]"
                     : "text-emerald-100 hover:text-white"
@@ -208,10 +208,11 @@ export default function HomePage() {
             {!isNativeApp && (
               <Link
                 href="/diario"
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#003825] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E6F4EC] active:scale-[0.98] sm:px-5"
+                className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#003825] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E6F4EC] active:scale-[0.98] sm:min-h-[42px] sm:gap-1.5 sm:px-5 sm:py-2 sm:text-sm"
               >
-                <span>{tr("Abrir diario", "Open diary")}</span>
-                <ArrowRight className="h-4 w-4" />
+                <span className="sm:hidden">{tr("Diario", "Diary")}</span>
+                <span className="hidden sm:inline">{tr("Abrir diario", "Open diary")}</span>
+                <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </Link>
             )}
           </div>

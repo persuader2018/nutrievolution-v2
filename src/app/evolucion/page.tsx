@@ -159,7 +159,7 @@ export default function EvolucionPage() {
                     {tr("evolución", "progress")}
                   </span>
                 </h1>
-                <p className="text-base text-[#E2F2E9]/95 mt-1.5 max-w-xl">
+                <p className="text-sm text-[#E2F2E9]/95 mt-1.5 max-w-xl">
                   {tr(
                     "Registra tu peso, % grasa y foto de progreso, compártela con tu análisis del día y sigue todas tus gráficas.",
                     "Log your weight, body fat %, and progress photo, share your daily summary, and track all your charts."
@@ -243,11 +243,11 @@ export default function EvolucionPage() {
                       <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                       <span>{tr("Ant.", "Prev")}</span>
                     </button>
-                    <div className="text-center px-2">
-                      <span className="text-xs font-bold text-white block">
+                    <div className="min-w-0 text-center px-1.5">
+                      <span className="text-xs font-bold text-white block whitespace-nowrap">
                         {analytics.periodTitle}
                       </span>
-                      <span className="text-xs text-[#C8E7D4]">
+                      <span className="text-xs text-[#C8E7D4] whitespace-nowrap">
                         {analytics.periodSubtitle}
                       </span>
                     </div>
