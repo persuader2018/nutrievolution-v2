@@ -153,7 +153,7 @@ export default function CustomFoodModal({
           <div>
             <h2
               id="custom-food-modal-title"
-              className="font-display text-2xl font-bold text-[var(--on-surface)]"
+              className="font-display text-base sm:text-lg font-bold text-[var(--on-surface)]"
             >
               {tr("Crear alimento propio", "Create custom food")}
             </h2>

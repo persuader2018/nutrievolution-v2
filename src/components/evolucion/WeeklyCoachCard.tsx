@@ -212,19 +212,19 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
                 {tr("Coach nutricional IA", "AI Nutrition Coach")}
               </span>
               {isProActive ? (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FDE68A] text-[#002D1E] text-[11px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold">
                   <Crown className="w-3 h-3" aria-hidden="true" />
                   {tr("PRO · Análisis IA ilimitados", "PRO · Unlimited AI analyses")}
                 </span>
               ) : cloudUserEmail ? (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 text-[#E2F2E9] text-[11px] font-semibold font-mono tabular-nums">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 text-[#E2F2E9] text-xs font-semibold font-mono tabular-nums">
                   {remainingAiAnalyses} / 5 {tr("restantes este mes", "left this month")}
                 </span>
               ) : null}
             </div>
             <h2
               id="weekly-coach-title"
-              className="font-display text-2xl sm:text-3xl font-semibold text-white mt-0.5 leading-tight"
+              className="font-display text-lg sm:text-xl font-semibold text-white mt-0.5 leading-tight"
             >
               {tr("Coach Nutricional ", "Weekly Nutrition ")}
               <span className="italic text-[#FDE68A]">
@@ -360,7 +360,7 @@ export default function WeeklyCoachCard({ analytics }: WeeklyCoachCardProps) {
       {coachData && (
         <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-4 animate-fade-up">
           <div className="lg:col-span-5 glass-light text-on-surface rounded-2xl p-5 flex flex-col gap-3.5">
-            <span className="text-[11px] font-bold text-primary uppercase tracking-wider">
+            <span className="text-xs font-bold text-primary uppercase tracking-wider">
               {tr("Diagnóstico del periodo", "Period assessment")}
             </span>
             <p className="font-display text-lg font-medium text-on-surface leading-snug">

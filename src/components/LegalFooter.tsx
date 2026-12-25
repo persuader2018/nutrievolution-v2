@@ -81,7 +81,7 @@ export function LegalFooter({
       </div>
 
       {!compact && (
-        <p className="mx-auto mt-3 max-w-5xl text-[11px] leading-relaxed text-outline">
+        <p className="mx-auto mt-3 max-w-5xl text-xs leading-relaxed text-outline">
           {tr(
             "Información nutricional orientativa. No sustituye el diagnóstico ni el seguimiento de un profesional sanitario o dietista-nutricionista colegiado. Contacto: ",
             "Informational nutrition estimates only. Not a substitute for diagnosis or guidance from a licensed healthcare professional or dietitian. Contact: "

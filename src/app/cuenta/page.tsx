@@ -651,7 +651,7 @@ function CuentaPageContent() {
       <div className="mx-auto max-w-4xl space-y-6 pb-8">
         {/* Cabecera */}
         <header className="space-y-1">
-          <h1 className="font-display text-2xl font-bold tracking-tight text-on-surface sm:text-3xl">
+          <h1 className="font-display text-xl font-bold tracking-tight text-on-surface sm:text-2xl">
             {tr("Tu cuenta", "Your account")}
           </h1>
           <p className="text-sm sm:text-base text-on-surface-variant">
@@ -1045,7 +1045,7 @@ function CuentaPageContent() {
 
                 <div className="flex flex-col gap-3 sm:min-w-[270px] rounded-2xl bg-white/10 border border-white/15 p-4">
                   <div>
-                    <span className="font-display text-3xl font-bold text-[#FDE68A]">
+                    <span className="font-display text-2xl sm:text-3xl font-bold text-[#FDE68A]">
                       {trialExpired
                         ? tr("1,99 €/mes", "€1.99/mo")
                         : tr("3 meses gratis", "3 months free")}

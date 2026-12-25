@@ -232,7 +232,7 @@ export default function BeforeAfterComparator() {
           <div>
             <h1
               id="comparator-heading"
-              className="font-display text-2xl sm:text-3xl font-semibold text-on-surface"
+              className="font-display text-xl sm:text-2xl font-semibold text-on-surface"
             >
               {tr("Comparador visual ", "Visual comparator ")}
               <span className="italic text-primary">
@@ -563,7 +563,7 @@ export default function BeforeAfterComparator() {
               </div>
               <h2
                 id="body-ai-heading"
-                className="font-display text-2xl sm:text-3xl font-semibold text-white mt-1.5 leading-tight"
+                className="font-display text-lg sm:text-xl font-semibold text-white mt-1.5 leading-tight"
               >
                 {tr("Análisis Físico Corporal con ", "AI Body Physique ")}
                 <span className="italic text-[#FDE68A]">

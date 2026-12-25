@@ -355,21 +355,19 @@ export default function DiarioPage() {
             }`}
           >
             <div className="space-y-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-200 sm:text-xs">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-200">
                 {formatReadableDate(selectedDate, locale)}
               </p>
               <h2
                 className={`font-display font-semibold leading-tight tracking-tight ${
-                  isNativeApp
-                    ? "text-[22px] sm:text-[32px]"
-                    : "text-[26px] sm:text-[38px]"
+                  "text-xl sm:text-2xl"
                 }`}
               >
                 Tu diario{" "}
                 <span className="italic text-[#C8E7D4]">nutricional</span>
               </h2>
               {!isNativeApp && (
-                <p className="text-[13px] text-emerald-100/95 sm:text-[15px]">
+                <p className="text-sm text-emerald-100/95">
                   {dayLog.meals.length === 0
                     ? "Empieza añadiendo tu primera comida o carga un día de ejemplo."
                     : `${dayLog.meals.length} ${dayLog.meals.length === 1 ? "alimento registrado" : "alimentos registrados"} hoy · ${totals.calories} kcal acumuladas.`}
@@ -391,7 +389,7 @@ export default function DiarioPage() {
                   <ChevronLeft className="h-4 w-4" />
                 </button>
 
-                <label className="relative flex min-h-[36px] cursor-pointer items-center gap-1.5 px-2.5 text-[13px] font-semibold text-white">
+                <label className="relative flex min-h-[36px] cursor-pointer items-center gap-1.5 px-2.5 text-sm font-semibold text-white">
                   <Calendar className="h-3.5 w-3.5 text-emerald-200" />
                   <span className="whitespace-nowrap">
                     {selectedDate === todayKey
@@ -423,7 +421,7 @@ export default function DiarioPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedDate(todayKey)}
-                  className="glass-dark min-h-[38px] rounded-full px-3 text-[12.5px] font-semibold text-emerald-100 hover:bg-white/20"
+                  className="glass-dark min-h-[38px] rounded-full px-3 text-xs font-semibold text-emerald-100 hover:bg-white/20"
                 >
                   Hoy
                 </button>
@@ -436,7 +434,7 @@ export default function DiarioPage() {
                     loadSampleData();
                     showToast("Día de ejemplo cargado con comidas y recetas.");
                   }}
-                  className="glass-dark inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-white hover:bg-white/20"
+                  className="glass-dark inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-white hover:bg-white/20"
                 >
                   <Database className="h-3.5 w-3.5 text-emerald-200" />
                   <span>Ejemplo</span>
@@ -446,7 +444,7 @@ export default function DiarioPage() {
               <button
                 type="button"
                 onClick={() => setStoriesOpen(true)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-3.5 text-[12.5px] font-semibold text-[#003825] shadow-md transition-transform hover:-translate-y-0.5 hover:bg-[#E6F4EC]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-[#003825] shadow-md transition-transform hover:-translate-y-0.5 hover:bg-[#E6F4EC]"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 <span>{isNativeApp ? "Compartir" : "Stories 9:16"}</span>
@@ -470,7 +468,7 @@ export default function DiarioPage() {
               )}
               <h3
                 className={`font-display font-semibold text-[var(--on-surface)] ${
-                  isNativeApp ? "text-[20px] sm:text-[26px]" : "text-[26px] sm:text-[30px]"
+                  "text-lg sm:text-xl"
                 }`}
               >
                 {tr("Resumen de ", "Today's ")}
@@ -539,12 +537,12 @@ export default function DiarioPage() {
                 <div className="absolute text-center">
                   <p
                     className={`font-display font-bold leading-none text-[var(--on-surface)] tabular-nums ${
-                      isNativeApp ? "text-[22px]" : "text-[32px]"
+                      "text-2xl sm:text-3xl"
                     }`}
                   >
                     {totals.calories}
                   </p>
-                  <p className="mt-0.5 text-[11px] font-semibold text-[var(--on-surface-variant)]">
+                  <p className="mt-0.5 text-xs font-semibold text-[var(--on-surface-variant)]">
                     {tr("de", "of")} {goals.calories} kcal
                   </p>
                 </div>
@@ -555,7 +553,7 @@ export default function DiarioPage() {
                   isNativeApp ? "text-left" : "text-center sm:text-left space-y-2"
                 }`}
               >
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--on-surface-variant)]">
+                <p className="text-xs font-bold uppercase tracking-wider text-[var(--on-surface-variant)]">
                   {tr("Estado calórico", "Calorie status")}
                 </p>
                 <p
@@ -579,7 +577,7 @@ export default function DiarioPage() {
                 </p>
                 <p
                   className={`text-[var(--on-surface-variant)] ${
-                    isNativeApp ? "text-xs" : "text-sm"
+                    "text-xs"
                   }`}
                 >
                   {Math.round(kcalPct * 100)}%{" "}
@@ -635,7 +633,7 @@ export default function DiarioPage() {
                     <div className="flex items-center justify-between gap-1">
                       <span
                         className={`font-bold uppercase tracking-wide ${
-                          isNativeApp ? "text-[10px]" : "text-xs"
+                          isNativeApp ? "text-xs" : "text-xs"
                         }`}
                         style={{ color: m.color }}
                       >
@@ -643,7 +641,7 @@ export default function DiarioPage() {
                       </span>
                       <span
                         className={`font-mono font-bold tabular-nums ${
-                          isNativeApp ? "text-[11px]" : "text-sm"
+                          "text-xs"
                         }`}
                         style={{ color: m.color }}
                       >
@@ -652,14 +650,14 @@ export default function DiarioPage() {
                     </div>
                     <p
                       className={`font-display font-bold leading-none text-[var(--on-surface)] tabular-nums ${
-                        isNativeApp ? "mt-1.5 text-[19px]" : "mt-2 text-[28px]"
+                        "mt-1.5 text-lg sm:text-xl"
                       }`}
                     >
                       {m.current}g
                     </p>
                     <p
                       className={`font-mono font-medium text-[var(--on-surface-variant)] tabular-nums ${
-                        isNativeApp ? "mt-0.5 text-[10px]" : "mt-1 text-xs"
+                        "mt-0.5 text-xs"
                       }`}
                     >
                       Meta: {m.target}g
@@ -775,7 +773,7 @@ export default function DiarioPage() {
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
                 {tr("Tus 4 tomas del día", "Your 4 daily meals")}
               </p>
-              <h3 className="font-display text-[28px] font-semibold leading-tight text-[var(--on-surface)] sm:text-[32px]">
+              <h3 className="font-display text-lg font-semibold leading-tight text-[var(--on-surface)] sm:text-xl">
                 {tr("Diario de ", "Today's ")}
                 <span className="italic text-[var(--primary)]">
                   {tr("comidas", "meals")}
@@ -822,7 +820,7 @@ export default function DiarioPage() {
 
                     <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between gap-2 text-white">
                       <div>
-                        <h4 className="font-display text-[24px] font-semibold leading-tight">
+                        <h4 className="font-display text-base font-semibold leading-tight sm:text-lg">
                           {tr(card.labelEs, card.labelEn)}
                         </h4>
                         <p className="text-xs text-emerald-100/90 sm:text-sm">
@@ -955,7 +953,7 @@ export default function DiarioPage() {
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
               Accesos directos
             </p>
-            <h3 className="font-display text-[26px] font-semibold text-[var(--on-surface)] sm:text-[30px]">
+            <h3 className="font-display text-lg font-semibold text-[var(--on-surface)] sm:text-xl">
               Continúa tu{" "}
               <span className="italic text-[var(--primary)]">seguimiento</span>
             </h3>
@@ -982,7 +980,7 @@ export default function DiarioPage() {
               </div>
 
               <div className="relative z-10 mt-6">
-                <h4 className="font-display text-[23px] font-semibold leading-tight">
+                <h4 className="font-display text-base font-semibold leading-tight sm:text-lg">
                   Añadir Alimentos
                 </h4>
                 <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-200 transition-transform group-hover:translate-x-1">
@@ -1016,7 +1014,7 @@ export default function DiarioPage() {
               </div>
 
               <div className="relative z-10 mt-6">
-                <h4 className="font-display text-[23px] font-semibold leading-tight">
+                <h4 className="font-display text-base font-semibold leading-tight sm:text-lg">
                   Añadir Hidratación
                 </h4>
                 <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-200 transition-transform group-hover:translate-x-1">
@@ -1050,7 +1048,7 @@ export default function DiarioPage() {
               </div>
 
               <div className="relative z-10 mt-6">
-                <h4 className="font-display text-[23px] font-semibold leading-tight">
+                <h4 className="font-display text-base font-semibold leading-tight sm:text-lg">
                   Registro corporal y Evolución
                 </h4>
                 <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-200 transition-transform group-hover:translate-x-1">
@@ -1080,7 +1078,7 @@ export default function DiarioPage() {
               </div>
 
               <div className="relative z-10 mt-6">
-                <h4 className="font-display text-[23px] font-semibold leading-tight">
+                <h4 className="font-display text-base font-semibold leading-tight sm:text-lg">
                   Analizar Plato con IA
                 </h4>
                 <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-200 transition-transform group-hover:translate-x-1">

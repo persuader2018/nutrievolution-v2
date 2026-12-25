@@ -153,7 +153,7 @@ export default function EvolucionPage() {
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[#E6F4EC] text-xs sm:text-sm font-semibold">
                   {tr("Seguimiento corporal y tendencias", "Body tracking & trends")}
                 </span>
-                <h1 className="font-display text-3xl sm:text-4xl font-semibold text-white tracking-tight mt-2.5 leading-tight">
+                <h1 className="font-display text-xl sm:text-2xl font-semibold text-white tracking-tight mt-2.5 leading-tight">
                   {tr("Registro corporal y ", "Body log & ")}
                   <span className="italic text-[#FDE68A]">
                     {tr("evolución", "progress")}
@@ -247,7 +247,7 @@ export default function EvolucionPage() {
                       <span className="text-xs font-bold text-white block">
                         {analytics.periodTitle}
                       </span>
-                      <span className="text-[11px] text-[#C8E7D4]">
+                      <span className="text-xs text-[#C8E7D4]">
                         {analytics.periodSubtitle}
                       </span>
                     </div>
@@ -324,7 +324,7 @@ export default function EvolucionPage() {
                 <Columns2 className="w-6 h-6" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F59E0B]/25 text-[#FDE68A] text-[11px] font-bold uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F59E0B]/25 text-[#FDE68A] text-xs font-bold uppercase tracking-wider">
                   <Crown className="w-3 h-3" aria-hidden="true" />
                   {tr("Función PRO", "PRO Feature")} · {validPhotosCount}{" "}
                   {validPhotosCount === 1
@@ -392,7 +392,7 @@ export default function EvolucionPage() {
               <span className="text-sm font-semibold text-on-surface-variant">
                 {tr("Constancia y racha", "Consistency & streak")}
               </span>
-              <span className="font-display text-3xl font-semibold text-on-surface tabular-nums">
+              <span className="font-display text-2xl sm:text-3xl font-semibold text-on-surface tabular-nums">
                 {analytics.loggedDaysCount}{" "}
                 <span className="text-base font-normal text-on-surface-variant">
                   {analytics.loggedDaysCount === 1
@@ -415,7 +415,7 @@ export default function EvolucionPage() {
               <Flame className="w-4 h-4 text-primary" aria-hidden="true" />
               {tr("Media calorías", "Avg. calories")}
             </span>
-            <span className="font-display text-3xl font-semibold text-primary tabular-nums">
+            <span className="font-display text-2xl sm:text-3xl font-semibold text-primary tabular-nums">
               {analytics.avgCalories}
               <span className="text-base font-normal ml-1">kcal</span>
             </span>
@@ -451,7 +451,7 @@ export default function EvolucionPage() {
               <Scale className="w-4 h-4 text-primary" aria-hidden="true" />
               {tr("Peso promedio", "Average weight")}
             </span>
-            <span className="font-display text-3xl font-semibold text-on-surface tabular-nums">
+            <span className="font-display text-2xl sm:text-3xl font-semibold text-on-surface tabular-nums">
               {analytics.avgWeightKg !== null
                 ? `${analytics.avgWeightKg}`
                 : "--"}

@@ -246,7 +246,7 @@ export function AppShell({
                   className="h-full w-full object-contain"
                 />
               </span>
-              <p className="truncate font-display text-[19px] font-semibold leading-tight tracking-tight text-white">
+              <p className="truncate font-display text-lg font-semibold leading-tight tracking-tight text-white">
                 Nutrievolution
               </p>
             </Link>
@@ -254,7 +254,7 @@ export function AppShell({
             <div
               role="group"
               aria-label={tr("Idioma", "Language")}
-              className="inline-flex shrink-0 items-center rounded-full border border-white/20 bg-white/10 p-0.5 text-[11px] font-bold"
+              className="inline-flex shrink-0 items-center rounded-full border border-white/20 bg-white/10 p-0.5 text-xs font-bold"
             >
               <button
                 type="button"
@@ -296,7 +296,7 @@ export function AppShell({
                   key={item.id}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`group flex min-h-[44px] items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[14px] font-semibold transition-all duration-200 ${
+                  className={`group flex min-h-[44px] items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-200 ${
                     isActive
                       ? "bg-white text-[#003825] shadow-lg shadow-black/15"
                       : "text-[#E6F4EC]/85 hover:bg-white/10 hover:text-white"
@@ -312,7 +312,7 @@ export function AppShell({
                   </span>
                   {item.id === "ia-premium" && (
                     <span
-                      className={`ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                      className={`ml-auto rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wider ${
                         subscription.tier === "pro"
                           ? isActive
                             ? "bg-[#FEF3C7] text-[#78350F]"
@@ -337,7 +337,7 @@ export function AppShell({
         <div className="mt-6 space-y-3.5">
           <div className="rounded-2xl border border-white/12 bg-white/8 p-3.5 backdrop-blur-md">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[12px] font-semibold text-white">
+              <div className="flex items-center gap-2 text-xs font-semibold text-white">
                 {isCloudConnected ? (
                   <>
                     <Cloud className="h-4 w-4 text-[#C8E7D4]" />
@@ -353,13 +353,13 @@ export function AppShell({
                 )}
               </div>
               {streak.currentStreak > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7]/20 px-2 py-0.5 text-[11px] font-bold text-[#FDE68A] tabular-nums">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7]/20 px-2 py-0.5 text-xs font-bold text-[#FDE68A] tabular-nums">
                   <Flame className="h-3 w-3" />
                   {streak.currentStreak}d
                 </span>
               )}
             </div>
-            <p className="mt-1.5 text-[12px] leading-relaxed text-[#E6F4EC]/80">
+            <p className="mt-1.5 text-xs leading-relaxed text-[#E6F4EC]/80">
               {isCloudConnected && cloudUserEmail
                 ? cloudUserEmail
                 : tr(
@@ -369,7 +369,7 @@ export function AppShell({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 text-[11px] text-[#C8E7D4]/75">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 text-xs text-[#C8E7D4]/75">
             <Link
               href="/legal/privacidad"
               className="transition-colors hover:text-white hover:underline"
@@ -410,11 +410,11 @@ export function AppShell({
                 />
               </Link>
               <div className="min-w-0">
-                <h1 className="truncate font-display text-[18px] font-semibold leading-tight tracking-tight text-[var(--on-surface)] sm:text-[23px]">
+                <h1 className="truncate font-display text-lg font-semibold leading-tight tracking-tight text-[var(--on-surface)] sm:text-xl">
                   <span className="sm:hidden">{resolvedShortTitle}</span>
                   <span className="hidden sm:inline">{resolvedTitle}</span>
                 </h1>
-                <p className="hidden text-[12.5px] text-[var(--on-surface-variant)] sm:block">
+                <p className="hidden text-xs text-[var(--on-surface-variant)] sm:block">
                   {resolvedSubtitle}
                 </p>
               </div>
@@ -423,7 +423,7 @@ export function AppShell({
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               {headerActions}
               {!headerActions && (
-                <span className="hidden items-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-white/80 px-3 py-1.5 text-[12px] font-semibold text-[var(--on-surface-variant)] sm:inline-flex">
+                <span className="hidden items-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-white/80 px-3 py-1.5 text-xs font-semibold text-[var(--on-surface-variant)] sm:inline-flex">
                   <ShieldCheck className="h-3.5 w-3.5 text-[var(--primary)]" />
                   <span>
                     {isCloudConnected

@@ -370,7 +370,7 @@ export default function StoriesShareModal({
             <Sparkles className="h-5 w-5 text-[var(--primary)]" />
             <h2
               id="stories-modal-title"
-              className="font-display text-[19px] font-bold text-[var(--on-surface)]"
+              className="font-display text-base sm:text-lg font-bold text-[var(--on-surface)]"
             >
               {tr("Compartir Stories 9:16", "Share Stories 9:16")}
             </h2>
@@ -398,7 +398,7 @@ export default function StoriesShareModal({
               className="max-h-[430px] w-auto rounded-2xl border border-[var(--outline-variant)] shadow-botanical"
             />
           ) : (
-            <div className="flex h-[320px] w-[180px] flex-col items-center justify-center gap-2 rounded-2xl bg-[var(--surface-container-low)] text-[13px] text-[var(--on-surface-variant)]">
+            <div className="flex h-[320px] w-[180px] flex-col items-center justify-center gap-2 rounded-2xl bg-[var(--surface-container-low)] text-sm text-[var(--on-surface-variant)]">
               <Loader2 className="h-5 w-5 animate-spin text-[var(--primary)]" />
               <span>{tr("Generando...", "Generating...")}</span>
             </div>
@@ -406,7 +406,7 @@ export default function StoriesShareModal({
         </div>
 
         <div className="mt-4">
-          <label className="mb-1 block text-[12px] font-semibold text-[var(--on-surface-variant)]">
+          <label className="mb-1 block text-xs font-semibold text-[var(--on-surface-variant)]">
             {tr("Frase motivadora", "Motivational caption")}{" "}
             {loadingPhrase
               ? tr("(generando con IA...)", "(generating with AI...)")
@@ -417,12 +417,12 @@ export default function StoriesShareModal({
               type="text"
               value={phrase}
               onChange={(e) => setPhrase(e.target.value)}
-              className="min-h-[42px] flex-1 rounded-xl border border-[var(--outline-variant)] px-3 text-[13px] focus:border-[var(--primary)] focus:outline-none"
+              className="min-h-[42px] flex-1 rounded-xl border border-[var(--outline-variant)] px-3 text-sm focus:border-[var(--primary)] focus:outline-none"
             />
             <button
               type="button"
               onClick={() => void renderCanvas(phrase)}
-              className="min-h-[42px] rounded-xl border border-[var(--outline-variant)] px-3 text-[12px] font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)]"
+              className="min-h-[42px] rounded-xl border border-[var(--outline-variant)] px-3 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)]"
             >
               {tr("Aplicar", "Apply")}
             </button>
@@ -430,7 +430,7 @@ export default function StoriesShareModal({
         </div>
 
         {shareMsg && (
-          <p className="mt-2 text-center text-[12px] font-medium text-[var(--primary)]">
+          <p className="mt-2 text-center text-xs font-medium text-[var(--primary)]">
             {shareMsg}
           </p>
         )}
@@ -439,7 +439,7 @@ export default function StoriesShareModal({
           <button
             type="button"
             onClick={handleDownload}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-4 text-[13px] font-semibold text-[var(--on-surface)] hover:bg-[var(--surface-container)]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-4 text-sm font-semibold text-[var(--on-surface)] hover:bg-[var(--surface-container)]"
           >
             <Download className="h-4 w-4" />
             {tr("Descargar PNG", "Download PNG")}
@@ -447,7 +447,7 @@ export default function StoriesShareModal({
           <button
             type="button"
             onClick={() => void handleNativeShare()}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-[13px] font-semibold text-[var(--on-primary)] hover:bg-[var(--primary-container)]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--on-primary)] hover:bg-[var(--primary-container)]"
           >
             <Share2 className="h-4 w-4" />
             {tr("Compartir", "Share")}

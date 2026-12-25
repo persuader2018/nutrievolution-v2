@@ -133,10 +133,10 @@ export default function HomePage() {
               className="h-9 w-9 shrink-0 rounded-xl shadow-md ring-1 ring-white/25 sm:h-10 sm:w-10"
             />
             <div className="min-w-0">
-              <span className="block truncate font-display text-[19px] font-semibold tracking-tight text-white sm:text-[20px]">
+              <span className="block truncate font-display text-lg font-semibold tracking-tight text-white">
                 Nutrievolution
               </span>
-              <span className="hidden text-[12px] font-medium text-emerald-100/85 sm:block">
+              <span className="hidden text-xs font-medium text-emerald-100/85 sm:block">
                 {tr("Diario nutricional inteligente", "Smart nutrition diary")}
               </span>
             </div>
@@ -144,7 +144,7 @@ export default function HomePage() {
 
           <nav
             aria-label={tr("Navegación principal", "Main navigation")}
-            className="hidden items-center gap-7 text-[14px] font-medium text-white/85 md:flex"
+            className="hidden items-center gap-7 text-sm font-medium text-white/85 md:flex"
           >
             <Link href="/diario" className="transition-colors hover:text-white">
               {tr("Diario", "Diary")}
@@ -177,7 +177,7 @@ export default function HomePage() {
             <div
               role="group"
               aria-label={tr("Idioma", "Language")}
-              className="inline-flex h-9 items-center rounded-full border border-white/25 bg-white/10 p-0.5 text-[11px] font-bold backdrop-blur-md"
+              className="inline-flex h-9 items-center rounded-full border border-white/25 bg-white/10 p-0.5 text-xs font-bold backdrop-blur-md"
             >
               <button
                 type="button"
@@ -208,7 +208,7 @@ export default function HomePage() {
             {!isNativeApp && (
               <Link
                 href="/diario"
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-[#003825] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E6F4EC] active:scale-[0.98] sm:px-5 sm:text-[14px]"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#003825] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E6F4EC] active:scale-[0.98] sm:px-5"
               >
                 <span>{tr("Abrir diario", "Open diary")}</span>
                 <ArrowRight className="h-4 w-4" />
@@ -220,7 +220,7 @@ export default function HomePage() {
         {/* Contenido Hero */}
         <div className="relative z-10 mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-12 px-5 pb-20 pt-8 sm:px-6 lg:grid-cols-12 lg:px-8 lg:pb-28 lg:pt-14">
           <div className="space-y-6 lg:col-span-7">
-            <div className="animate-fade-up glass-dark inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[12px] font-semibold text-emerald-100">
+            <div className="animate-fade-up glass-dark inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold text-emerald-100">
               <ShieldCheck className="h-4 w-4 text-emerald-300" />
               <span>
                 {tr(
@@ -230,7 +230,7 @@ export default function HomePage() {
               </span>
             </div>
 
-            <h1 className="animate-fade-up-delay-1 font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.02em] text-white sm:text-[56px] lg:text-[64px]">
+            <h1 className="animate-fade-up-delay-1 font-display text-3xl font-semibold leading-[1.08] tracking-[-0.02em] text-white sm:text-4xl lg:text-5xl">
               {tr("Tu nutrición, ", "Your nutrition, ")}
               <span className="italic text-[#C8E7D4]">
                 {tr("evolucionada", "evolved")}
@@ -238,7 +238,7 @@ export default function HomePage() {
               .
             </h1>
 
-            <p className="animate-fade-up-delay-2 max-w-[560px] text-[16px] leading-relaxed text-emerald-50/90 sm:text-[18px]">
+            <p className="animate-fade-up-delay-2 max-w-[560px] text-sm leading-relaxed text-emerald-50/90 sm:text-base">
               {tr(
                 "Come mejor, muévete a tu ritmo y ve resultados reales. Registra tus comidas en segundos con más de 285 alimentos base, escáner de código de barras y análisis al instante por foto o texto.",
                 "Eat better, move at your own pace, and see real results. Log meals in seconds with 285+ everyday foods, barcode scanning, and instant AI analysis from a photo or a sentence."
@@ -248,7 +248,7 @@ export default function HomePage() {
             <div className="animate-fade-up-delay-3 flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
               <Link
                 href="/diario"
-                className="inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-white px-7 py-3 text-[15px] font-semibold text-[#003825] shadow-xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E6F4EC] active:scale-[0.98]"
+                className="inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-white px-7 py-3 text-sm font-semibold text-[#003825] shadow-xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E6F4EC] active:scale-[0.98]"
               >
                 <span>{tr("Empezar mi diario", "Start my diary")}</span>
                 <ArrowRight className="h-4 w-4" />
@@ -256,7 +256,7 @@ export default function HomePage() {
 
               <Link
                 href="/ia-premium"
-                className="glass-dark inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full px-7 py-3 text-[15px] font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/20 active:scale-[0.98]"
+                className="glass-dark inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full px-7 py-3 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/20 active:scale-[0.98]"
               >
                 <Sparkles className="h-4 w-4 text-amber-300" />
                 <span>{tr("Analizar plato con IA", "Analyze meal with AI")}</span>
@@ -302,24 +302,24 @@ export default function HomePage() {
                       className="animate-ring-draw"
                     />
                   </svg>
-                  <span className="absolute font-display text-[17px] font-bold text-[#005036] tabular-nums">
+                  <span className="absolute font-display text-base font-bold text-[#005036] tabular-nums">
                     {isNativeApp && hydrated ? `${realKcalPct}%` : "78%"}
                   </span>
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">
                     {tr("Resumen del día", "Today's summary")}
                   </p>
                   {isNativeApp && hydrated ? (
                     <>
-                      <p className="font-display text-[24px] font-bold leading-tight text-[var(--on-surface)] tabular-nums">
+                      <p className="font-display text-xl font-bold leading-tight text-[var(--on-surface)] tabular-nums sm:text-2xl">
                         {todayTotals.calories}{" "}
-                        <span className="text-[13px] font-medium text-[var(--on-surface-variant)]">
+                        <span className="text-sm font-medium text-[var(--on-surface-variant)]">
                           / {goals.calories} kcal
                         </span>
                       </p>
-                      <div className="mt-2 flex flex-wrap gap-2 font-mono text-[11px] font-semibold tabular-nums">
+                      <div className="mt-2 flex flex-wrap gap-2 font-mono text-xs font-semibold tabular-nums">
                         <span className="rounded-full bg-[#0F766E]/12 px-2 py-0.5 text-[#0F766E]">
                           P {todayTotals.protein}g
                         </span>
@@ -333,13 +333,13 @@ export default function HomePage() {
                     </>
                   ) : (
                     <>
-                      <p className="font-display text-[24px] font-bold leading-tight text-[var(--on-surface)] tabular-nums">
+                      <p className="font-display text-xl font-bold leading-tight text-[var(--on-surface)] tabular-nums sm:text-2xl">
                         1,640{" "}
-                        <span className="text-[13px] font-medium text-[var(--on-surface-variant)]">
+                        <span className="text-sm font-medium text-[var(--on-surface-variant)]">
                           / 2,100 kcal
                         </span>
                       </p>
-                      <div className="mt-2 flex flex-wrap gap-2 font-mono text-[11px] font-semibold tabular-nums">
+                      <div className="mt-2 flex flex-wrap gap-2 font-mono text-xs font-semibold tabular-nums">
                         <span className="rounded-full bg-[#0F766E]/12 px-2 py-0.5 text-[#0F766E]">
                           P 128g
                         </span>
@@ -368,7 +368,7 @@ export default function HomePage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wider ${
                           isProActive
                             ? "bg-[#FDE68A] text-[#002D1E]"
                             : "bg-white/15 text-emerald-100"
@@ -386,18 +386,18 @@ export default function HomePage() {
                           : tr("Plan Gratis", "Free Plan")}
                       </span>
                       {streak.currentStreak > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-[#FDE68A] tabular-nums">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-xs font-bold text-[#FDE68A] tabular-nums">
                           <Flame className="h-3 w-3" />
                           {streak.currentStreak}d
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 truncate font-display text-[17px] font-semibold text-white">
+                    <p className="mt-1 truncate font-display text-base font-semibold text-white">
                       {profile.name && profile.name !== "Invitado"
                         ? profile.name
                         : cloudUserEmail}
                     </p>
-                    <p className="truncate text-[12px] text-emerald-100/85">
+                    <p className="truncate text-xs text-emerald-100/85">
                       {cloudUserEmail} ·{" "}
                       {tr("Toca para abrir Cuenta", "Tap to open Account")}
                     </p>
@@ -413,7 +413,7 @@ export default function HomePage() {
                     <UserPlus className="h-6 w-6" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#FDE68A]">
+                    <div className="inline-flex items-center gap-1 text-xs font-semibold text-[#FDE68A]">
                       <Sparkles className="h-3.5 w-3.5" />
                       <span>
                         {tr(
@@ -422,13 +422,13 @@ export default function HomePage() {
                         )}
                       </span>
                     </div>
-                    <p className="truncate font-display text-[17px] font-semibold text-white">
+                    <p className="truncate font-display text-base font-semibold text-white">
                       {tr(
                         "Crea tu cuenta o inicia sesión",
                         "Create account or sign in"
                       )}
                     </p>
-                    <p className="text-[12px] text-emerald-100/85">
+                    <p className="text-xs text-emerald-100/85">
                       {tr(
                         "Guarda tu progreso y activa todas las funciones PRO",
                         "Sync your progress and unlock all PRO features"
@@ -449,16 +449,16 @@ export default function HomePage() {
                   className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-1 ring-white/25"
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300">
+                  <div className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300">
                     <Sparkles className="h-3.5 w-3.5" />
                     <span>
                       {tr("Detectado en 3 segundos", "Detected in 3 seconds")}
                     </span>
                   </div>
-                  <p className="truncate font-display text-[17px] font-semibold text-white">
+                  <p className="truncate font-display text-base font-semibold text-white">
                     {tr("Bol de salmón y quinoa", "Salmon & quinoa bowl")}
                   </p>
-                  <p className="font-mono text-[12px] text-emerald-100/85 tabular-nums">
+                  <p className="font-mono text-xs text-emerald-100/85 tabular-nums">
                     645 kcal · 43g P · 50g C · 29g {tr("G", "F")}
                   </p>
                 </div>
@@ -473,10 +473,10 @@ export default function HomePage() {
         <section className="mx-auto max-w-[1200px] px-5 py-16 sm:px-6 lg:px-8 lg:py-22">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div className="max-w-xl">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--primary)]">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--primary)]">
                 {tr("Tu día de un vistazo", "Your day at a glance")}
               </p>
-              <h2 className="mt-2 font-display text-[30px] font-semibold leading-tight tracking-tight text-[var(--on-surface)] sm:text-[38px]">
+              <h2 className="mt-2 font-display text-xl font-semibold leading-tight tracking-tight text-[var(--on-surface)] sm:text-2xl">
                 {tr("Cada comida, ", "Every meal, ")}
                 <span className="italic text-[var(--primary)]">
                   {tr("organizada", "organized")}
@@ -486,7 +486,7 @@ export default function HomePage() {
             </div>
             <Link
               href="/diario"
-              className="inline-flex items-center gap-2 text-[14px] font-semibold text-[var(--primary)] hover:underline"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--primary)] hover:underline"
             >
               <span>{tr("Ver mi diario de hoy", "Open today's diary")}</span>
               <ArrowRight className="h-4 w-4" />
@@ -507,14 +507,14 @@ export default function HomePage() {
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#002216]/80 via-[#002216]/20 to-transparent" />
-                  <span className="glass-dark absolute right-3 top-3 rounded-full px-3 py-1 font-mono text-[11px] font-semibold tabular-nums">
+                  <span className="glass-dark absolute right-3 top-3 rounded-full px-3 py-1 font-mono text-xs font-semibold tabular-nums">
                     {meal.kcal}
                   </span>
                   <div className="absolute inset-x-4 bottom-3.5 text-white">
-                    <h3 className="font-display text-[22px] font-semibold leading-tight">
+                    <h3 className="font-display text-base font-semibold leading-tight sm:text-lg">
                       {tr(meal.titleEs, meal.titleEn)}
                     </h3>
-                    <p className="mt-0.5 text-[12px] text-emerald-100/90">
+                    <p className="mt-0.5 text-xs text-emerald-100/90">
                       {tr(meal.subtitleEs, meal.subtitleEn)}
                     </p>
                   </div>
@@ -530,10 +530,10 @@ export default function HomePage() {
 
           <div className="relative mx-auto max-w-[1200px] px-5 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--primary)]">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--primary)]">
                 {tr("Rápido, fácil y sin líos", "Fast, simple and effortless")}
               </p>
-              <h2 className="mt-2 font-display text-[30px] font-semibold leading-tight tracking-tight text-[var(--on-surface)] sm:text-[38px]">
+              <h2 className="mt-2 font-display text-xl font-semibold leading-tight tracking-tight text-[var(--on-surface)] sm:text-2xl">
                 {tr("Haz foto a tu plato, ", "Snap your plate, ")}
                 <span className="italic text-[var(--primary)]">
                   {tr("y listo", "and you're done")}
@@ -554,10 +554,10 @@ export default function HomePage() {
                   <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary)]">
                     <ScanBarcode className="h-5 w-5" />
                   </div>
-                  <h3 className="mt-4 font-display text-[21px] font-semibold text-[var(--on-surface)]">
+                  <h3 className="mt-4 font-display text-base font-semibold text-[var(--on-surface)] sm:text-lg">
                     {tr("Base de alimentos y escáner", "Food database & scanner")}
                   </h3>
-                  <p className="mt-2 text-[14px] leading-relaxed text-[var(--on-surface-variant)]">
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--on-surface-variant)]">
                     {tr(
                       "285+ alimentos verificados, búsqueda en Open Food Facts, código de barras EAN y tus recetas frecuentes en 1 toque.",
                       "285+ verified everyday foods, Open Food Facts search, EAN barcode scanner, and one-tap favorite recipes."
@@ -581,10 +581,10 @@ export default function HomePage() {
                   <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-container)] text-[var(--accent)]">
                     <Sparkles className="h-5 w-5" />
                   </div>
-                  <h3 className="mt-4 font-display text-[21px] font-semibold text-[var(--on-surface)]">
+                  <h3 className="mt-4 font-display text-base font-semibold text-[var(--on-surface)] sm:text-lg">
                     {tr("IA multimodal al instante", "Instant multimodal AI")}
                   </h3>
-                  <p className="mt-2 text-[14px] leading-relaxed text-[var(--on-surface-variant)]">
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--on-surface-variant)]">
                     {tr(
                       "Sube una foto del plato, escribe lo que comiste en lenguaje natural o lee etiquetas nutricionales con ajuste de gramos en vivo.",
                       "Snap a meal photo, type what you ate in plain English, or scan a nutrition label with live gram adjustments."
@@ -608,13 +608,13 @@ export default function HomePage() {
                   <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--tertiary-container)] text-[var(--tertiary)]">
                     <Droplets className="h-5 w-5" />
                   </div>
-                  <h3 className="mt-4 font-display text-[21px] font-semibold text-[var(--on-surface)]">
+                  <h3 className="mt-4 font-display text-base font-semibold text-[var(--on-surface)] sm:text-lg">
                     {tr(
                       "Hidratación, cuerpo y progreso",
                       "Hydration, body & progress"
                     )}
                   </h3>
-                  <p className="mt-2 text-[14px] leading-relaxed text-[var(--on-surface-variant)]">
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--on-surface-variant)]">
                     {tr(
                       "Metas Mifflin-St Jeor, botella interactiva de agua, racha diaria, comparador visual antes/después y gráficas claras.",
                       "Mifflin-St Jeor macro goals, interactive water bottle, daily streak, before/after photo slider, and clear charts."
@@ -632,20 +632,20 @@ export default function HomePage() {
             <BotanicalCornerOrnament className="pointer-events-none absolute right-0 top-0 h-60 w-60 text-white/10" />
 
             <div className="relative z-10 max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3.5 py-1 text-[12px] font-semibold text-amber-200 ring-1 ring-amber-300/30">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3.5 py-1 text-xs font-semibold text-amber-200 ring-1 ring-amber-300/30">
                 <TrendingUp className="h-3.5 w-3.5" />
                 {tr(
                   "Planes transparentes · Sin permanencia",
                   "Transparent plans · Cancel anytime"
                 )}
               </span>
-              <h2 className="mt-3 font-display text-[30px] font-semibold leading-tight sm:text-[40px]">
+              <h2 className="mt-3 font-display text-xl font-semibold leading-tight sm:text-2xl">
                 {tr("Empieza gratis, da el salto a ", "Start free, upgrade to ")}
                 <span className="italic text-amber-200">
                   Nutrievolution PRO
                 </span>
               </h2>
-              <p className="mt-2.5 text-[15px] leading-relaxed text-emerald-100/90">
+              <p className="mt-2.5 text-sm leading-relaxed text-emerald-100/90">
                 {tr(
                   "Tu diario nutricional completo es gratis y privado en tu dispositivo. Activa PRO para desbloquear IA ilimitada, Coach Semanal y análisis físico corporal.",
                   "Your full nutrition diary is free and private on your device. Unlock PRO for unlimited AI analysis, Weekly Coach, and physique progress insights."
@@ -657,18 +657,18 @@ export default function HomePage() {
               {/* Plan Gratis */}
               <div className="glass-dark flex flex-col justify-between rounded-[24px] p-7">
                 <div>
-                  <p className="text-[12px] font-semibold uppercase tracking-wider text-emerald-200">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-emerald-200">
                     {tr("Plan Gratis", "Free Plan")}
                   </p>
                   <div className="mt-2 flex items-baseline gap-1.5">
-                    <span className="font-display text-[40px] font-bold tabular-nums">
+                    <span className="font-display text-2xl font-bold tabular-nums sm:text-3xl">
                       0 €
                     </span>
-                    <span className="text-[14px] text-emerald-100/80">
+                    <span className="text-sm text-emerald-100/80">
                       {tr("/ para siempre", "/ forever")}
                     </span>
                   </div>
-                  <ul className="mt-6 space-y-3 text-[14px] text-emerald-50">
+                  <ul className="mt-6 space-y-3 text-sm text-emerald-50">
                     {(locale === "en"
                       ? [
                           "Full daily diary for meals, calories and macros",
@@ -693,7 +693,7 @@ export default function HomePage() {
 
                 <Link
                   href="/diario"
-                  className="mt-8 inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-white/25 bg-white/10 px-5 text-[14px] font-semibold text-white transition-colors hover:bg-white/20"
+                  className="mt-8 inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/20"
                 >
                   {tr("Comenzar gratis ahora", "Start free now")}
                 </Link>
@@ -703,33 +703,33 @@ export default function HomePage() {
               <div className="flex flex-col justify-between rounded-[24px] border border-amber-300/40 bg-white p-7 text-[var(--on-surface)] shadow-xl">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--primary)]">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
                       Nutrievolution PRO
                     </p>
-                    <span className="rounded-full bg-[var(--accent-container)] px-3 py-1 text-[11px] font-bold text-[var(--on-accent-container)]">
+                    <span className="rounded-full bg-[var(--accent-container)] px-3 py-1 text-xs font-bold text-[var(--on-accent-container)]">
                       {tr("3 meses gratis", "3 months free")}
                     </span>
                   </div>
 
                   <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="font-display text-[40px] font-bold text-[var(--on-surface)] tabular-nums">
+                    <span className="font-display text-2xl font-bold text-[var(--on-surface)] tabular-nums sm:text-3xl">
                       0 €
                     </span>
-                    <span className="text-[14px] font-semibold text-[var(--on-surface-variant)]">
+                    <span className="text-sm font-semibold text-[var(--on-surface-variant)]">
                       {tr(
                         "los 3 primeros meses (sin tarjeta)",
                         "for the first 3 months (no card)"
                       )}
                     </span>
                   </div>
-                  <p className="mt-1 text-[13px] font-semibold text-[var(--primary)]">
+                  <p className="mt-1 text-sm font-semibold text-[var(--primary)]">
                     {tr(
                       "Después 1,99 €/mes en Google Play · Cancelación gratuita en cualquier momento",
                       "Then €1.99/month on Google Play · Free cancellation anytime"
                     )}
                   </p>
 
-                  <ul className="mt-6 space-y-3 text-[14px] text-[var(--on-surface)]">
+                  <ul className="mt-6 space-y-3 text-sm text-[var(--on-surface)]">
                     {(locale === "en"
                       ? [
                           "Unlimited AI analyses (meal photo, natural text & labels)",
@@ -754,7 +754,7 @@ export default function HomePage() {
 
                 <Link
                   href="/cuenta"
-                  className="mt-8 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[var(--primary)] px-5 text-[14px] font-semibold text-white transition-all hover:bg-[var(--primary-container)]"
+                  className="mt-8 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[var(--primary)] px-5 text-sm font-semibold text-white transition-all hover:bg-[var(--primary-container)]"
                 >
                   <span>
                     {tr(
@@ -778,14 +778,14 @@ export default function HomePage() {
             <div className="rounded-[24px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-6 sm:p-8">
               <h2
                 id="app-purpose-heading"
-                className="font-display text-[20px] font-semibold text-[var(--on-surface)] sm:text-[22px]"
+                className="font-display text-lg font-semibold text-[var(--on-surface)] sm:text-xl"
               >
                 {tr(
                   "Acerca de Nutrievolution y uso de datos",
                   "About Nutrievolution & data use"
                 )}
               </h2>
-              <div className="mt-4 grid gap-4 text-[14px] leading-relaxed text-[var(--on-surface-variant)] md:grid-cols-3">
+              <div className="mt-4 grid gap-4 text-sm leading-relaxed text-[var(--on-surface-variant)] md:grid-cols-3">
                 <p>
                   <strong className="font-semibold text-[var(--on-surface)]">
                     {tr("Objetivo de la app:", "App purpose:")}
@@ -814,7 +814,7 @@ export default function HomePage() {
                   )}
                 </p>
               </div>
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-medium text-[var(--primary)]">
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-[var(--primary)]">
                 <Link href="/legal/privacidad" className="hover:underline">
                   {tr("Política de privacidad", "Privacy policy")}
                 </Link>
@@ -837,11 +837,11 @@ export default function HomePage() {
                 alt="Nutrievolution"
                 className="h-8 w-8 rounded-lg"
               />
-              <span className="font-display text-[18px] font-semibold text-[var(--on-surface)]">
+              <span className="font-display text-lg font-semibold text-[var(--on-surface)]">
                 {LEGAL_CONFIG.brandName}
               </span>
             </div>
-            <p className="text-[12px] text-[var(--on-surface-variant)]">
+            <p className="text-xs text-[var(--on-surface-variant)]">
               © {new Date().getFullYear()} {LEGAL_CONFIG.ownerName} ·{" "}
               {tr(
                 "Información nutricional orientativa, no sustituye consejo médico profesional.",
@@ -852,7 +852,7 @@ export default function HomePage() {
 
           <nav
             aria-label={tr("Enlaces legales", "Legal links")}
-            className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-medium text-[var(--on-surface-variant)]"
+            className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-[var(--on-surface-variant)]"
           >
             <Link
               href="/legal/aviso-legal"

@@ -233,7 +233,7 @@ export default function BodyLogCard() {
               </span>
               <h2
                 id="body-log-heading"
-                className="font-display text-2xl sm:text-3xl font-semibold text-on-surface mt-0.5"
+                className="font-display text-lg sm:text-xl font-semibold text-on-surface mt-0.5"
               >
                 {tr("Registro corporal de ", "Body log for ")}
                 <span className="italic text-primary">{tr("hoy", "today")}</span>

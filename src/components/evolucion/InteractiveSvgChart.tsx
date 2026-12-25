@@ -163,7 +163,7 @@ function SvgPlot({
               )}
           </div>
         ) : (
-          <span className="text-[11px] text-outline">
+          <span className="text-xs text-outline">
             {tr(
               "Pasa el cursor o toca un punto para ver el detalle",
               "Hover or tap a point to see details"
@@ -470,7 +470,7 @@ export default function InteractiveSvgChart({
 
         <div className="flex items-baseline justify-between gap-2 flex-wrap">
           <span
-            className="font-display text-3xl font-semibold tabular-nums"
+            className="font-display text-2xl sm:text-3xl font-semibold tabular-nums"
             style={{ color }}
           >
             {headlineValue}

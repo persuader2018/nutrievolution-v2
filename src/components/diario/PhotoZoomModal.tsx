@@ -33,7 +33,7 @@ export default function PhotoZoomModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-4 border-b border-white/10 px-4 py-3 text-[var(--inverse-on-surface)]">
-          <p className="truncate font-display text-[15px] font-semibold">
+          <p className="truncate font-display text-sm font-semibold">
             {title || tr("Fotografía", "Photo")}
           </p>
           <button

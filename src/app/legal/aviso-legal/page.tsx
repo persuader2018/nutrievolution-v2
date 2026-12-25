@@ -45,7 +45,7 @@ export default function AvisoLegalPage() {
               <Scale className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h1 className="font-display text-2xl font-bold text-on-surface sm:text-3xl">
+              <h1 className="font-display text-xl font-bold text-on-surface sm:text-2xl">
                 {tr("Aviso Legal", "Legal Notice")}
               </h1>
               <p className="text-xs text-on-surface-variant">

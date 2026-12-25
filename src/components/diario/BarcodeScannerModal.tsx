@@ -291,7 +291,7 @@ export default function BarcodeScannerModal({
             <ScanBarcode className="h-5 w-5 text-[var(--primary)]" />
             <h2
               id="barcode-modal-title"
-              className="font-display text-[19px] font-bold text-[var(--on-surface)]"
+              className="font-display text-base sm:text-lg font-bold text-[var(--on-surface)]"
             >
               {tr("Escáner de código de barras", "Barcode scanner")}
             </h2>
@@ -314,7 +314,7 @@ export default function BarcodeScannerModal({
           />
         </div>
 
-        <p className="mt-3 text-[13px] text-[var(--on-surface-variant)]">
+        <p className="mt-3 text-sm text-[var(--on-surface-variant)]">
           {status}
         </p>
 

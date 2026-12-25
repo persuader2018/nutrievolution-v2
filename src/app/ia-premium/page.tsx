@@ -433,7 +433,7 @@ export default function IaPremiumPage() {
               )}
               <h1
                 className={`font-display font-semibold text-white tracking-tight leading-[1.12] ${
-                  isNativeApp ? "text-xl sm:text-3xl" : "text-3xl sm:text-4xl mt-3"
+                  isNativeApp ? "text-xl sm:text-2xl" : "text-xl sm:text-2xl mt-3"
                 }`}
               >
                 {tr("Haz foto a tu plato y descubre sus ", "Snap your dish and discover its ")}
@@ -749,7 +749,7 @@ export default function IaPremiumPage() {
                         onClick={handleQuickDishExample}
                         className={`relative z-10 rounded-full bg-surface-lowest/90 border border-primary/25 text-primary font-semibold shadow-xs hover:bg-primary-soft transition-colors inline-flex items-center gap-1.5 disabled:opacity-60 cursor-pointer ${
                           isNativeApp
-                            ? "min-h-[30px] px-3 py-1 text-[11px]"
+                            ? "min-h-[30px] px-3 py-1 text-xs"
                             : "mt-1 min-h-[38px] px-4 py-1.5 text-xs sm:text-sm"
                         }`}
                       >
@@ -893,7 +893,7 @@ export default function IaPremiumPage() {
                       onClick={() => setMealType(opt.value)}
                       className={`rounded-full font-semibold transition-all duration-150 cursor-pointer ${
                         isNativeApp
-                          ? "min-h-[34px] px-2 py-1 text-[11px] text-center truncate"
+                          ? "min-h-[34px] px-2 py-1 text-xs text-center truncate"
                           : "min-h-[40px] px-3.5 py-1.5 text-xs"
                       } ${
                         active

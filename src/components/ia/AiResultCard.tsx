@@ -76,7 +76,7 @@ function MacroDistributionBar({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between text-[11px] font-semibold">
+      <div className="flex items-center justify-between text-xs font-semibold">
         <span className="text-macro-protein tabular-nums">
           {locale === "en" ? "Protein" : "Prot"} {pPct}%
         </span>
@@ -476,7 +476,7 @@ function AiResultCardPopulated({
                   : tr("Resultado estimado", "Estimated result")}
             </span>
             {result.confidence && (
-              <span className="px-2.5 py-0.5 rounded-full bg-surface-low text-on-surface-variant text-[11px] font-medium">
+              <span className="px-2.5 py-0.5 rounded-full bg-surface-low text-on-surface-variant text-xs font-medium">
                 {tr("Confianza", "Confidence")}{" "}
                 {result.confidence === "alta"
                   ? tr("alta", "high")
@@ -575,7 +575,7 @@ function AiResultCardPopulated({
               <span className="text-xs font-medium text-on-surface-variant block">
                 {tr("Proteínas", "Protein")}
               </span>
-              <span className="font-display text-3xl font-semibold text-macro-protein tabular-nums">
+              <span className="font-display text-xl sm:text-2xl font-semibold text-macro-protein tabular-nums">
                 {dishScaled.protein}
                 <span className="text-base font-normal ml-0.5">g</span>
               </span>
@@ -584,7 +584,7 @@ function AiResultCardPopulated({
               <span className="text-xs font-medium text-on-surface-variant block">
                 {tr("Carbohidratos", "Carbs")}
               </span>
-              <span className="font-display text-3xl font-semibold text-macro-carbs tabular-nums">
+              <span className="font-display text-xl sm:text-2xl font-semibold text-macro-carbs tabular-nums">
                 {dishScaled.carbs}
                 <span className="text-base font-normal ml-0.5">g</span>
               </span>
@@ -593,7 +593,7 @@ function AiResultCardPopulated({
               <span className="text-xs font-medium text-on-surface-variant block">
                 {tr("Grasas", "Fat")}
               </span>
-              <span className="font-display text-3xl font-semibold text-macro-fat tabular-nums">
+              <span className="font-display text-xl sm:text-2xl font-semibold text-macro-fat tabular-nums">
                 {dishScaled.fat}
                 <span className="text-base font-normal ml-0.5">g</span>
               </span>
@@ -602,7 +602,7 @@ function AiResultCardPopulated({
               <span className="text-xs font-medium text-on-primary-soft block">
                 {tr("Calorías totales", "Total calories")}
               </span>
-              <span className="font-display text-3xl font-semibold text-primary tabular-nums">
+              <span className="font-display text-xl sm:text-2xl font-semibold text-primary tabular-nums">
                 {dishScaled.calories}
                 <span className="text-sm font-normal ml-1">kcal</span>
               </span>

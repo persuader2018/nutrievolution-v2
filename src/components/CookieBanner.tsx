@@ -250,7 +250,7 @@ export function CookieBanner() {
                       )}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-on-primary-soft">
+                  <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-on-primary-soft">
                     {tr("Siempre activo", "Always on")}
                   </span>
                 </div>

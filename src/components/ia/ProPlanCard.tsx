@@ -302,7 +302,7 @@ export default function ProPlanCard() {
       {!isProActive && (
         <div className="relative rounded-2xl bg-white/12 border border-[#FDE68A]/35 p-4 flex flex-col gap-1.5">
           <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="font-display text-3xl sm:text-4xl font-bold text-[#FDE68A]">
+            <span className="font-display text-2xl sm:text-3xl font-bold text-[#FDE68A]">
               {trialExpired
                 ? tr("1,99 €/mes", "€1.99/mo")
                 : tr("3 meses gratis", "3 months free")}
