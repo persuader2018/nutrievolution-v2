@@ -650,6 +650,59 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* Propósito de la app y transparencia de datos */}
+        <section
+          aria-labelledby="app-purpose-heading"
+          className="border-t border-[var(--outline-variant)] bg-[var(--surface-container-low)]/60 py-10 sm:py-12"
+        >
+          <div className="mx-auto max-w-[1200px] px-5 sm:px-6 lg:px-8">
+            <div className="rounded-[24px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-6 sm:p-8">
+              <h2
+                id="app-purpose-heading"
+                className="font-display text-[20px] font-semibold text-[var(--on-surface)] sm:text-[22px]"
+              >
+                Acerca de Nutrievolution y uso de datos
+              </h2>
+              <div className="mt-4 grid gap-4 text-[14px] leading-relaxed text-[var(--on-surface-variant)] md:grid-cols-3">
+                <p>
+                  <strong className="font-semibold text-[var(--on-surface)]">
+                    Objetivo de la app:
+                  </strong>{" "}
+                  Nutrievolution es una aplicación web y móvil de diario
+                  nutricional para registrar comidas, calorías, macronutrientes,
+                  hidratación y seguimiento personal de hábitos de bienestar.
+                </p>
+                <p>
+                  <strong className="font-semibold text-[var(--on-surface)]">
+                    Acceso con Google:
+                  </strong>{" "}
+                  Cuando inicias sesión con Google, solicitamos únicamente
+                  permisos básicos de autenticación (openid, email y profile)
+                  para crear tu cuenta y sincronizar tu diario nutricional.
+                </p>
+                <p>
+                  <strong className="font-semibold text-[var(--on-surface)]">
+                    Uso responsable de la IA:
+                  </strong>{" "}
+                  La inteligencia artificial se emplea exclusivamente para
+                  estimar valores nutricionales de alimentos y comidas y ofrecer
+                  orientación general de bienestar. Nutrievolution no genera,
+                  edita ni procesa imágenes de personas ni contenido íntimo no
+                  consensuado (NCII).
+                </p>
+              </div>
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-medium text-[var(--primary)]">
+                <Link href="/legal/privacidad" className="hover:underline">
+                  Política de privacidad
+                </Link>
+                <Link href="/legal/terminos" className="hover:underline">
+                  Condiciones del servicio
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Pie legal completo */}
