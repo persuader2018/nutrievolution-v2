@@ -1,16 +1,26 @@
-import type { Metadata } from "next";
+"use client";
+
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, Scale } from "lucide-react";
 import { LEGAL_CONFIG } from "@/config/legal";
 import LegalFooter from "@/components/LegalFooter";
-
-export const metadata: Metadata = {
-  title: "Aviso Legal",
-  description:
-    "Información legal y datos identificativos del titular de Nutrievolution conforme a la Ley 34/2002 (LSSI-CE).",
-};
+import { useI18n } from "@/lib/i18n";
 
 export default function AvisoLegalPage() {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const isNative =
+      Boolean((window as unknown as { Capacitor?: unknown }).Capacitor) ||
+      /; wv\)|Android.*Version\/\d/i.test(navigator.userAgent);
+    if (isNative) {
+      document.documentElement.classList.add("is-native-app");
+    }
+  }, []);
+
   return (
     <div className="min-h-screen bg-background text-on-background flex flex-col">
       <header className="mobile-safe-top sticky top-0 z-30 border-b border-outline-variant/70 bg-surface-lowest/95 pt-[max(env(safe-area-inset-top,0px),14px)] backdrop-blur-md">
@@ -20,10 +30,10 @@ export default function AvisoLegalPage() {
             className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-primary-soft px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-on-primary"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Volver a Nutrievolution
+            {tr("Volver a Nutrievolution", "Back to Nutrievolution")}
           </Link>
           <span className="hidden text-xs text-outline sm:inline">
-            Actualizado: {LEGAL_CONFIG.lastUpdated}
+            {tr("Actualizado:", "Updated:")} {LEGAL_CONFIG.lastUpdated}
           </span>
         </div>
       </header>
@@ -35,12 +45,14 @@ export default function AvisoLegalPage() {
               <Scale className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h1 className="font-display text-2xl font-bold text-on-surface sm:text-3xl">
-                Aviso Legal
+              <h1 className="font-display text-xl font-bold text-on-surface sm:text-2xl">
+                {tr("Aviso Legal", "Legal Notice")}
               </h1>
               <p className="text-xs text-on-surface-variant">
-                Ley 34/2002, de 11 de julio, de Servicios de la Sociedad de la
-                Información y de Comercio Electrónico (LSSI-CE)
+                {tr(
+                  "Ley 34/2002, de 11 de julio, de Servicios de la Sociedad de la Información y de Comercio Electrónico (LSSI-CE)",
+                  "Spanish Law 34/2002 on Information Society Services and Electronic Commerce (LSSI-CE)"
+                )}
               </p>
             </div>
           </div>
@@ -48,123 +60,86 @@ export default function AvisoLegalPage() {
           <div className="mt-8 space-y-6 text-sm leading-relaxed text-on-surface-variant">
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-on-surface">
-                1. Datos identificativos del titular
+                {tr("1. Datos identificativos del titular", "1. Owner Information")}
               </h2>
               <p>
-                En cumplimiento del artículo 10 de la Ley 34/2002 (LSSI-CE), se
-                pone a disposición de los usuarios la información general del
-                titular de la aplicación web y aplicación móvil PWA/TWA{" "}
-                <strong className="text-on-surface">
-                  {LEGAL_CONFIG.brandName}
-                </strong>
-                :
+                {tr(
+                  "En cumplimiento del artículo 10 de la Ley 34/2002 (LSSI-CE), se ponen a disposición de los usuarios los datos identificativos del titular de ",
+                  "In accordance with Article 10 of Law 34/2002 (LSSI-CE), the owner information for "
+                )}
+                <strong className="text-on-surface">{LEGAL_CONFIG.brandName}</strong>:
               </p>
-              <ul className="mt-2 space-y-1.5 rounded-2xl bg-surface-low p-4 text-xs sm:text-sm">
+              <ul className="space-y-1 rounded-2xl bg-surface-low p-4 text-xs sm:text-sm">
                 <li>
-                  <strong className="text-on-surface">Titular:</strong>{" "}
+                  <strong className="text-on-surface">{tr("Titular:", "Owner:")}</strong>{" "}
                   {LEGAL_CONFIG.ownerName}
                 </li>
                 <li>
-                  <strong className="text-on-surface">Domicilio:</strong>{" "}
+                  <strong className="text-on-surface">{tr("Domicilio:", "Address:")}</strong>{" "}
                   {LEGAL_CONFIG.address}
                 </li>
                 <li>
-                  <strong className="text-on-surface">
-                    Correo electrónico de contacto:
-                  </strong>{" "}
-                  <a
-                    href={`mailto:${LEGAL_CONFIG.email}`}
-                    className="font-medium text-primary underline underline-offset-2"
-                  >
+                  <strong className="text-on-surface">{tr("Correo de contacto:", "Contact email:")}</strong>{" "}
+                  <a href={`mailto:${LEGAL_CONFIG.email}`} className="text-primary underline">
                     {LEGAL_CONFIG.email}
                   </a>
                 </li>
                 <li>
-                  <strong className="text-on-surface">Sitio web:</strong>{" "}
-                  {LEGAL_CONFIG.appUrl}
-                </li>
-                <li>
-                  <strong className="text-on-surface">
-                    Identificador Android (TWA):
-                  </strong>{" "}
-                  <code className="font-mono text-xs">
-                    {LEGAL_CONFIG.androidPackageName}
-                  </code>
+                  <strong className="text-on-surface">{tr("Aplicación Android:", "Android App:")}</strong>{" "}
+                  <span className="font-mono">{LEGAL_CONFIG.androidPackageName}</span>
                 </li>
               </ul>
             </section>
 
             <section className="space-y-2">
               <h2 className="font-display text-lg font-bold text-on-surface">
-                2. Objeto y ámbito de aplicación
+                {tr("2. Objeto y ámbito de aplicación", "2. Purpose and Scope")}
               </h2>
               <p>
-                {LEGAL_CONFIG.brandName} es una herramienta digital de apoyo al
-                seguimiento nutricional personal, control de calorías,
-                macronutrientes, hidratación y evolución corporal, con funciones
-                opcionales asistidas por inteligencia artificial. El acceso y
-                uso de la aplicación atribuye la condición de usuario e implica
-                la aceptación plena de este Aviso Legal y de nuestras{" "}
-                <Link
-                  href="/legal/terminos"
-                  className="font-medium text-primary underline underline-offset-2"
-                >
-                  Condiciones de Uso
-                </Link>
+                {tr(
+                  "Nutrievolution es una aplicación personal para el seguimiento de calorías, macronutrientes, hidratación, progreso corporal y análisis orientativo de platos asistido por inteligencia artificial.",
+                  "Nutrievolution is a personal app for tracking calories, macronutrients, hydration, body progress, and AI-assisted meal estimation."
+                )}
+              </p>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="font-display text-lg font-bold text-on-surface">
+                {tr("3. Propiedad intelectual e industrial", "3. Intellectual Property")}
+              </h2>
+              <p>
+                {tr(
+                  "El código fuente, diseño, logotipos, textos y elementos gráficos de Nutrievolution son propiedad de su titular o cuentan con licencia de uso. Queda prohibida su reproducción no autorizada.",
+                  "The source code, design, logos, copy, and visual assets of Nutrievolution belong to their owner or are licensed for use. Unauthorized reproduction is prohibited."
+                )}
+              </p>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="font-display text-lg font-bold text-on-surface">
+                {tr("4. Aviso sanitario y limitación de responsabilidad", "4. Health Disclaimer")}
+              </h2>
+              <p>
+                {tr(
+                  "Los cálculos metabólicos, nutricionales y estimaciones por IA son estrictamente orientativos y no sustituyen el diagnóstico ni el tratamiento de un médico o dietista-nutricionista colegiado.",
+                  "Metabolic calculations, nutrition values, and AI estimates are strictly informational and do not replace diagnosis or advice from a licensed physician or dietitian."
+                )}
+              </p>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="font-display text-lg font-bold text-on-surface">
+                {tr("5. Legislación aplicable y jurisdicción", "5. Governing Law")}
+              </h2>
+              <p>
+                {tr(
+                  "Este aviso legal se rige por la legislación española y europea vigente. Para cualquier consulta puedes escribirnos a ",
+                  "This legal notice is governed by applicable Spanish and European law. For any inquiry, contact us at "
+                )}
+                <a href={`mailto:${LEGAL_CONFIG.email}`} className="text-primary underline">
+                  {LEGAL_CONFIG.email}
+                </a>
                 .
-              </p>
-            </section>
-
-            <section className="space-y-2">
-              <h2 className="font-display text-lg font-bold text-on-surface">
-                3. Propiedad intelectual e industrial
-              </h2>
-              <p>
-                Todos los contenidos, diseño visual, código fuente, logotipos,
-                iconografía, textos y estructura de {LEGAL_CONFIG.brandName} son
-                propiedad de {LEGAL_CONFIG.ownerName} o se utilizan bajo
-                licencia válida, quedando protegidos por la normativa española y
-                europea de propiedad intelectual e industrial. Queda prohibida
-                su reproducción, distribución o transformación con fines
-                comerciales sin autorización expresa y por escrito del titular.
-              </p>
-            </section>
-
-            <section className="space-y-2">
-              <h2 className="font-display text-lg font-bold text-on-surface">
-                4. Exclusión de responsabilidad sanitaria y técnica
-              </h2>
-              <p>
-                La información nutricional, los cálculos metabólicos y las
-                estimaciones generadas mediante inteligencia artificial tienen
-                carácter estrictamente orientativo e informativo.{" "}
-                <strong className="text-on-surface">
-                  En ningún caso constituyen consejo médico, diagnóstico clínico
-                  ni prescripción dietética profesional.
-                </strong>{" "}
-                Ante cualquier patología, trastorno de la conducta alimentaria,
-                embarazo o necesidad clínica, consulta siempre con un médico o
-                dietista-nutricionista colegiado.
-              </p>
-              <p>
-                El titular no garantiza la disponibilidad ininterrumpida de
-                servicios externos de terceros (como Open Food Facts, modelos de
-                IA o pasarelas de pago), aunque aplica medidas técnicas
-                razonables para mantener la continuidad y seguridad del
-                servicio.
-              </p>
-            </section>
-
-            <section className="space-y-2">
-              <h2 className="font-display text-lg font-bold text-on-surface">
-                5. Legislación aplicable y jurisdicción
-              </h2>
-              <p>
-                El presente Aviso Legal se rige íntegramente por la legislación
-                española. Para cualquier controversia que pudiera derivarse del
-                acceso o uso de la aplicación, las partes se someten a los
-                Juzgados y Tribunales que correspondan conforme a la normativa
-                vigente de defensa de consumidores y usuarios en España.
               </p>
             </section>
           </div>

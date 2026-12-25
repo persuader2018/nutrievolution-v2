@@ -1,5 +1,4 @@
 import type {
-  BillingInterval,
   BillingProvider,
   SubscriptionPlan,
 } from "@/types/nutrition";
@@ -14,21 +13,16 @@ export const PRO_YEARLY_PRICE_EUR = 19.99;
 export const PLAY_SKU_MONTHLY = "nutrievolution_pro_monthly";
 export const PLAY_SKU_YEARLY = "nutrievolution_pro_yearly";
 
-/**
- * Desactivado por defecto hasta activar cobros reales en producción / Google Play.
- * Mientras sea `false`, la app usa únicamente la prueba gratuita de 3 meses sin tarjeta.
- */
-export const ENABLE_REAL_PAYMENTS =
-  process.env.NEXT_PUBLIC_ENABLE_REAL_PAYMENTS === "true";
+export const PLAY_STORE_APP_URL =
+  "https://play.google.com/store/apps/details?id=app.vercel.nutrievolution_ten";
+export const PLAY_SUBSCRIPTIONS_MANAGE_URL =
+  "https://play.google.com/store/account/subscriptions?sku=nutrievolution_pro_monthly&package=app.vercel.nutrievolution_ten";
 
-/**
- * Desactivado por defecto hasta activar los productos de Google Play Billing en producción.
- */
-export const ENABLE_GOOGLE_PLAY_BILLING =
-  process.env.NEXT_PUBLIC_ENABLE_PLAY_BILLING === "true";
+export const ENABLE_GOOGLE_PLAY_BILLING = true;
+export const ENABLE_REAL_PAYMENTS = true;
 
 export const PRO_LAUNCH_OFFER_SUMMARY =
-  "3 meses gratis sin tarjeta y después 1,99 €/mes. Cancelación gratuita en cualquier momento.";
+  "3 meses gratis sin compromiso y después 1,99 €/mes en Google Play.";
 
 export const DEFAULT_FREE_PLAN: SubscriptionPlan = {
   tier: "free",
@@ -39,235 +33,276 @@ export const DEFAULT_FREE_PLAN: SubscriptionPlan = {
   priceYearlyEur: PRO_YEARLY_PRICE_EUR,
 };
 
-interface DigitalGoodsItemDetails {
-  itemId: string;
-  title: string;
-  price: {
-    currency: string;
-    value: string;
-  };
+export interface NativePlayBillingProductDetails {
+  available: boolean;
+  productId: string;
+  title?: string;
   description?: string;
+  formattedPrice?: string;
+  hasFreeTrial: boolean;
+  freeTrialPeriod?: string;
 }
 
-interface DigitalGoodsPurchaseDetails {
-  itemId: string;
-  purchaseToken: string;
+export interface NativePlayPurchaseResult {
+  ok: boolean;
+  active?: boolean;
+  canceled?: boolean;
+  productId?: string;
+  purchaseToken?: string;
+  orderId?: string;
+  error?: string;
 }
 
-interface DigitalGoodsService {
-  getDetails: (itemIds: string[]) => Promise<DigitalGoodsItemDetails[]>;
-  listPurchases: () => Promise<DigitalGoodsPurchaseDetails[]>;
-  consume?: (purchaseToken: string) => Promise<void>;
+interface PlayBillingBridgePlugin {
+  isAvailable?: () => Promise<{ available?: boolean }>;
+  getProductDetails?: (payload?: {
+    productId?: string;
+  }) => Promise<{
+    available?: boolean;
+    productId?: string;
+    title?: string;
+    description?: string;
+    formattedPrice?: string;
+    hasFreeTrial?: boolean;
+    freeTrialPeriod?: string;
+  }>;
+  purchaseSubscription?: (payload?: {
+    productId?: string;
+  }) => Promise<{
+    ok?: boolean;
+    canceled?: boolean;
+    productId?: string;
+    purchaseToken?: string;
+    orderId?: string;
+    error?: string;
+  }>;
+  restorePurchases?: () => Promise<{
+    active?: boolean;
+    purchases?: Array<{
+      productId?: string;
+      purchaseToken?: string;
+      orderId?: string;
+      active?: boolean;
+    }>;
+  }>;
 }
 
-declare global {
-  interface Window {
-    getDigitalGoodsService?: (
-      serviceProvider: string
-    ) => Promise<DigitalGoodsService>;
-  }
+interface CapacitorWindowShape {
+  Capacitor?: {
+    isNativePlatform?: () => boolean;
+    getPlatform?: () => string;
+    Plugins?: {
+      PlayBillingBridge?: PlayBillingBridgePlugin;
+    };
+  };
 }
 
-/**
- * Detecta si la app se está ejecutando dentro de una TWA de Android (Google Play).
- */
-export function isTwaEnvironment(): boolean {
-  if (typeof window === "undefined") return false;
-  const referrer = document.referrer || "";
-  const isAndroidAppReferrer = referrer.startsWith("android-app://");
-  const isStandalone =
-    window.matchMedia?.("(display-mode: standalone)")?.matches || false;
-  return isAndroidAppReferrer || (isStandalone && hasDigitalGoodsApi());
-}
-
-/**
- * Comprueba si el navegador expone la Digital Goods API (Chrome en Android TWA).
- */
-export function hasDigitalGoodsApi(): boolean {
+function getPlayBillingBridge(): PlayBillingBridgePlugin | null {
+  if (typeof window === "undefined") return null;
   return (
-    typeof window !== "undefined" &&
-    typeof window.getDigitalGoodsService === "function"
+    (window as unknown as CapacitorWindowShape).Capacitor?.Plugins
+      ?.PlayBillingBridge ?? null
   );
 }
 
 /**
- * Determina el proveedor de facturación apropiado para el entorno actual.
+ * Comprueba si el plugin nativo Capacitor `PlayBillingBridge` está disponible (app Android).
  */
+export function isNativePlayBillingAvailable(): boolean {
+  return getPlayBillingBridge() !== null;
+}
+
 export function getActiveBillingProvider(): BillingProvider {
-  if (
-    ENABLE_GOOGLE_PLAY_BILLING &&
-    isTwaEnvironment() &&
-    hasDigitalGoodsApi()
-  ) {
-    return "google_play";
-  }
-  return "stripe";
+  return isNativePlayBillingAvailable() ? "google_play" : "none";
 }
 
 /**
- * Obtiene el servicio Digital Goods de Google Play Billing si está disponible.
+ * Obtiene el precio localizado y oferta gratuita del SKU `nutrievolution_pro_monthly` en Google Play.
  */
-export async function getPlayBillingService(): Promise<DigitalGoodsService | null> {
-  if (!hasDigitalGoodsApi() || !window.getDigitalGoodsService) return null;
+export async function getNativePlayBillingProductDetails(): Promise<NativePlayBillingProductDetails> {
+  const bridge = getPlayBillingBridge();
+  if (!bridge?.getProductDetails) {
+    return {
+      available: false,
+      productId: PLAY_SKU_MONTHLY,
+      formattedPrice: "1,99 €/mes",
+      hasFreeTrial: true,
+    };
+  }
+
   try {
-    return await window.getDigitalGoodsService(
-      "https://play.google.com/billing"
-    );
+    const res = await bridge.getProductDetails({ productId: PLAY_SKU_MONTHLY });
+    return {
+      available: Boolean(res?.available ?? true),
+      productId: res?.productId || PLAY_SKU_MONTHLY,
+      title: res?.title,
+      description: res?.description,
+      formattedPrice: res?.formattedPrice || "1,99 €/mes",
+      hasFreeTrial: Boolean(res?.hasFreeTrial ?? true),
+      freeTrialPeriod: res?.freeTrialPeriod,
+    };
   } catch {
-    return null;
+    return {
+      available: false,
+      productId: PLAY_SKU_MONTHLY,
+      formattedPrice: "1,99 €/mes",
+      hasFreeTrial: true,
+    };
   }
 }
 
-/**
- * Consulta los productos PRO configurados en Google Play Console.
- */
-export async function getPlayBillingProducts(): Promise<
-  DigitalGoodsItemDetails[]
-> {
-  const service = await getPlayBillingService();
-  if (!service) return [];
+async function syncPlayPurchaseWithBackend(payload: {
+  productId: string;
+  purchaseToken: string;
+  orderId?: string;
+  active: boolean;
+}): Promise<{ ok: boolean; error?: string }> {
   try {
-    return await service.getDetails([PLAY_SKU_MONTHLY, PLAY_SKU_YEARLY]);
+    const res = await fetchWithAuth("/api/billing/google-play", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      error?: string;
+    };
+    if (!res.ok) {
+      return {
+        ok: false,
+        error:
+          data.error ||
+          "No se pudo sincronizar la suscripción de Google Play con tu cuenta.",
+      };
+    }
+    return { ok: true };
   } catch {
-    return [];
-  }
-}
-
-/**
- * Comprueba si el usuario tiene compras activas en Google Play Billing.
- */
-export async function checkPlayBillingActiveSubscription(): Promise<boolean> {
-  const service = await getPlayBillingService();
-  if (!service) return false;
-  try {
-    const purchases = await service.listPurchases();
-    return purchases.some(
-      (p) => p.itemId === PLAY_SKU_MONTHLY || p.itemId === PLAY_SKU_YEARLY
-    );
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Inicia el flujo de pago en Google Play (PaymentRequest API + Play Billing).
- */
-export async function startPlayBillingPurchase(
-  interval: BillingInterval
-): Promise<{ ok: boolean; purchaseToken?: string; error?: string }> {
-  if (typeof window === "undefined" || !("PaymentRequest" in window)) {
     return {
       ok: false,
-      error: "Google Play Billing no está disponible en este dispositivo.",
+      error: "Error de red al sincronizar la compra de Google Play.",
+    };
+  }
+}
+
+/**
+ * Inicia la suscripción nativa `nutrievolution_pro_monthly` en Google Play Billing
+ * y sincroniza el token con Supabase vía `POST /api/billing/google-play`.
+ */
+export async function startNativePlayBillingPurchase(): Promise<NativePlayPurchaseResult> {
+  const bridge = getPlayBillingBridge();
+  if (!bridge?.purchaseSubscription) {
+    return {
+      ok: false,
+      error:
+        "Las suscripciones PRO se gestionan desde la app Android de Nutrievolution en Google Play.",
     };
   }
 
-  const sku = interval === "yearly" ? PLAY_SKU_YEARLY : PLAY_SKU_MONTHLY;
-
   try {
-    const paymentMethods = [
-      {
-        supportedMethods: "https://play.google.com/billing",
-        data: { sku },
-      },
-    ];
-    const details = {
-      total: {
-        label:
-          interval === "yearly"
-            ? "Nutrievolution PRO (Anual)"
-            : "Nutrievolution PRO (Mensual)",
-        amount: {
-          currency: "EUR",
-          value:
-            interval === "yearly"
-              ? PRO_YEARLY_PRICE_EUR.toFixed(2)
-              : PRO_MONTHLY_PRICE_EUR.toFixed(2),
-        },
-      },
-    };
+    const result = await bridge.purchaseSubscription({
+      productId: PLAY_SKU_MONTHLY,
+    });
 
-    const request = new PaymentRequest(paymentMethods, details);
-    const response = await request.show();
-    const token =
-      (response.details as { purchaseToken?: string } | null)?.purchaseToken ||
-      undefined;
-    await response.complete("success");
-    return { ok: true, purchaseToken: token };
+    if (result?.canceled) {
+      return { ok: false, canceled: true };
+    }
+
+    if (!result?.ok || !result.purchaseToken) {
+      return {
+        ok: false,
+        error:
+          result?.error ||
+          "No se pudo completar la suscripción en Google Play.",
+      };
+    }
+
+    const syncRes = await syncPlayPurchaseWithBackend({
+      productId: result.productId || PLAY_SKU_MONTHLY,
+      purchaseToken: result.purchaseToken,
+      orderId: result.orderId,
+      active: true,
+    });
+
+    if (!syncRes.ok) {
+      return {
+        ok: false,
+        productId: result.productId || PLAY_SKU_MONTHLY,
+        purchaseToken: result.purchaseToken,
+        orderId: result.orderId,
+        error: syncRes.error,
+      };
+    }
+
+    return {
+      ok: true,
+      active: true,
+      productId: result.productId || PLAY_SKU_MONTHLY,
+      purchaseToken: result.purchaseToken,
+      orderId: result.orderId,
+    };
   } catch (err) {
     return {
       ok: false,
       error:
         err instanceof Error
           ? err.message
-          : "No se pudo completar la compra en Google Play.",
+          : "Error al iniciar la compra en Google Play.",
     };
   }
 }
 
 /**
- * Inicia una sesión de Stripe Checkout en Web llamando al endpoint interno.
+ * Consulta las compras activas nativas de Google Play y las sincroniza con Supabase.
  */
-export async function startStripeCheckout(
-  interval: BillingInterval,
-  customerEmail?: string,
-  userId?: string
-): Promise<{ url?: string; error?: string }> {
+export async function restoreNativePlayBillingPurchases(): Promise<{
+  ok: boolean;
+  active: boolean;
+  error?: string;
+}> {
+  const bridge = getPlayBillingBridge();
+  if (!bridge?.restorePurchases) {
+    return { ok: false, active: false };
+  }
+
   try {
-    const res = await fetch("/api/billing/checkout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        interval,
-        plan: interval,
-        customerEmail,
-        email: customerEmail,
-        userId,
-      }),
-    });
-    const data = (await res.json()) as { url?: string; error?: string };
-    if (!res.ok || !data.url) {
-      return {
-        error:
-          data.error ||
-          "No se pudo iniciar la pasarela de pago. Comprueba la configuración de Stripe.",
-      };
+    const res = await bridge.restorePurchases();
+    const list = Array.isArray(res?.purchases) ? res.purchases : [];
+    const activePurchase = list.find(
+      (p) =>
+        p &&
+        p.purchaseToken &&
+        (p.active ?? true) &&
+        (!p.productId ||
+          p.productId === PLAY_SKU_MONTHLY ||
+          p.productId === PLAY_SKU_YEARLY)
+    );
+
+    if (activePurchase?.purchaseToken) {
+      const sync = await syncPlayPurchaseWithBackend({
+        productId: activePurchase.productId || PLAY_SKU_MONTHLY,
+        purchaseToken: activePurchase.purchaseToken,
+        orderId: activePurchase.orderId,
+        active: true,
+      });
+      return { ok: sync.ok, active: sync.ok, error: sync.error };
     }
-    return { url: data.url };
-  } catch {
+
+    return { ok: true, active: false };
+  } catch (err) {
     return {
-      error: "Error de conexión al iniciar el pago. Inténtalo de nuevo.",
+      ok: false,
+      active: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "No se pudieron restaurar las compras de Google Play.",
     };
   }
 }
 
 /**
- * Abre el portal de gestión de suscripción de Stripe.
+ * Activa la prueba gratuita de 3 meses en servidor (RPC `activate_free_pro_trial`).
  */
-export async function openStripeBillingPortal(
-  customerId?: string,
-  email?: string
-): Promise<{ url?: string; error?: string }> {
-  try {
-    const res = await fetch("/api/billing/portal", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ customerId, email }),
-    });
-    const data = (await res.json()) as { url?: string; error?: string };
-    if (!res.ok || !data.url) {
-      return {
-        error: data.error || "No se pudo abrir el portal de facturación.",
-      };
-    }
-    return { url: data.url };
-  } catch {
-    return {
-      error: "Error de conexión al abrir el portal de suscripción.",
-    };
-  }
-}
-
 export async function activateFreeProTrial(
   accessToken?: string
 ): Promise<{
@@ -387,27 +422,27 @@ export async function cancelFreeProTrial(
   }
 }
 
-/**
- * Devuelve true si el plan actual permite realizar un análisis con IA.
- */
 export function canUseAiAnalysis(
   plan: SubscriptionPlan,
   monthlyUsageCount: number
 ): boolean {
-  if (plan.tier === "pro" && (plan.status === "active" || plan.status === "trialing")) {
+  if (
+    plan.tier === "pro" &&
+    (plan.status === "active" || plan.status === "trialing")
+  ) {
     return true;
   }
   return monthlyUsageCount < plan.monthlyAiLimit;
 }
 
-/**
- * Devuelve el número de análisis restantes este mes (Infinity para PRO).
- */
 export function getRemainingAiAnalyses(
   plan: SubscriptionPlan,
   monthlyUsageCount: number
 ): number {
-  if (plan.tier === "pro" && (plan.status === "active" || plan.status === "trialing")) {
+  if (
+    plan.tier === "pro" &&
+    (plan.status === "active" || plan.status === "trialing")
+  ) {
     return Number.POSITIVE_INFINITY;
   }
   return Math.max(0, plan.monthlyAiLimit - monthlyUsageCount);

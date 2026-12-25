@@ -35,6 +35,184 @@ export interface CloudDailyBackupItem {
   updatedAt: string;
 }
 
+const ANDROID_OAUTH_REDIRECT = "nutrievolution://auth-callback";
+
+interface CapacitorOAuthWindow {
+  Capacitor?: {
+    isNativePlatform?: () => boolean;
+    Plugins?: {
+      PlayBillingBridge?: unknown;
+      Browser?: {
+        open: (options: { url: string }) => Promise<void>;
+        close?: () => Promise<void>;
+      };
+      App?: {
+        addListener: (
+          eventName: "appUrlOpen",
+          listenerFunc: (event: { url: string }) => void
+        ) => Promise<{ remove: () => Promise<void> }> | { remove: () => void };
+      };
+    };
+  };
+}
+
+function getCapacitorGlobal() {
+  if (typeof window === "undefined") return undefined;
+  return (window as unknown as CapacitorOAuthWindow).Capacitor;
+}
+
+/**
+ * Detecta si la app corre dentro de Capacitor nativo Android.
+ */
+export function isNativeCapacitorApp(): boolean {
+  const cap = getCapacitorGlobal();
+  if (!cap) return false;
+  try {
+    if (typeof cap.isNativePlatform === "function") {
+      return cap.isNativePlatform();
+    }
+    return Boolean(cap.Plugins?.Browser || cap.Plugins?.PlayBillingBridge);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Inicia sesión con Google OAuth tanto en Web como en Android Capacitor (Chrome Custom Tabs).
+ */
+export async function signInWithGoogle(): Promise<{
+  ok: boolean;
+  error?: string;
+}> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) {
+    return {
+      ok: false,
+      error: "El servicio de cuentas no está disponible en este momento.",
+    };
+  }
+
+  try {
+    const isNative = isNativeCapacitorApp();
+    if (isNative) {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: ANDROID_OAUTH_REDIRECT,
+          skipBrowserRedirect: true,
+        },
+      });
+      if (error || !data?.url) {
+        return {
+          ok: false,
+          error:
+            error?.message || "No se pudo iniciar el acceso con Google.",
+        };
+      }
+
+      const browserPlugin = getCapacitorGlobal()?.Plugins?.Browser;
+      if (browserPlugin?.open) {
+        await browserPlugin.open({ url: data.url });
+      } else {
+        window.location.href = data.url;
+      }
+      return { ok: true };
+    }
+
+    const redirectTo = `${window.location.origin}/auth/callback`;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo },
+    });
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "No se pudo conectar con Google.",
+    };
+  }
+}
+
+/**
+ * Registra el listener nativo `appUrlOpen` de Capacitor para completar Google OAuth
+ * al volver desde Chrome Custom Tabs (`nutrievolution://auth-callback`).
+ */
+export function setupNativeOAuthListener(
+  onAuthenticated?: () => void
+): () => void {
+  if (typeof window === "undefined") return () => {};
+  const appPlugin = getCapacitorGlobal()?.Plugins?.App;
+  if (!appPlugin?.addListener) return () => {};
+
+  let cleanupFn: (() => void) | null = null;
+
+  const handleUrl = async (event: { url?: string }) => {
+    const rawUrl = event?.url || "";
+    if (!rawUrl.startsWith(ANDROID_OAUTH_REDIRECT)) return;
+
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+
+    try {
+      const parsed = new URL(rawUrl);
+      const code = parsed.searchParams.get("code");
+
+      if (code) {
+        await supabase.auth.exchangeCodeForSession(code);
+      } else if (parsed.hash) {
+        const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ""));
+        const accessToken = hashParams.get("access_token");
+        const refreshToken = hashParams.get("refresh_token");
+        if (accessToken && refreshToken) {
+          await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+        }
+      }
+
+      try {
+        await getCapacitorGlobal()?.Plugins?.Browser?.close?.();
+      } catch {
+        // Silencioso
+      }
+
+      onAuthenticated?.();
+    } catch {
+      // Silencioso
+    }
+  };
+
+  try {
+    const maybeHandle = appPlugin.addListener("appUrlOpen", handleUrl);
+    if (maybeHandle && typeof (maybeHandle as Promise<unknown>).then === "function") {
+      void (maybeHandle as Promise<{ remove: () => Promise<void> }>).then(
+        (h) => {
+          cleanupFn = () => {
+            void h.remove();
+          };
+        }
+      );
+    } else if (maybeHandle && "remove" in maybeHandle) {
+      cleanupFn = () => {
+        maybeHandle.remove();
+      };
+    }
+  } catch {
+    // Silencioso
+  }
+
+  return () => {
+    cleanupFn?.();
+  };
+}
+
 /**
  * Obtiene un JWT `access_token` fresco de la sesión actual de Supabase (o null si no hay sesión).
  * Si el token está caducado o a menos de 90s de caducar (o `forceRefresh: true`),

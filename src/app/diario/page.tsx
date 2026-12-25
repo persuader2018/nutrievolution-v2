@@ -35,51 +35,55 @@ import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt
 import { useIsNativeAndroidApp } from "@/lib/platform";
 import { formatDateKey, useNutritionStore } from "@/lib/store";
 import { sumMealEntries } from "@/lib/metabolic";
+import { useI18n } from "@/lib/i18n";
 import type { MealEntry, MealType } from "@/types/nutrition";
 
 const MEAL_CARDS: Array<{
   type: MealType;
   queryParam: string;
-  label: string;
-  subtitle: string;
+  labelEs: string;
+  labelEn: string;
+  subtitleEs: string;
+  subtitleEn: string;
   image: string;
 }> = [
   {
     type: "breakfast",
     queryParam: "desayuno",
-    label: "Desayuno",
-    subtitle: "Primera energía del día",
+    labelEs: "Desayuno",
+    labelEn: "Breakfast",
+    subtitleEs: "Primera energía del día",
+    subtitleEn: "First energy of the day",
     image: "/images/meal-desayuno.png",
   },
   {
     type: "lunch",
     queryParam: "almuerzo",
-    label: "Almuerzo",
-    subtitle: "Comida principal equilibrada",
+    labelEs: "Almuerzo",
+    labelEn: "Lunch",
+    subtitleEs: "Comida principal equilibrada",
+    subtitleEn: "Balanced main meal",
     image: "/images/meal-almuerzo.png",
   },
   {
     type: "dinner",
     queryParam: "cena",
-    label: "Cena",
-    subtitle: "Ligera y saciante",
+    labelEs: "Cena",
+    labelEn: "Dinner",
+    subtitleEs: "Ligera y saciante",
+    subtitleEn: "Light and filling",
     image: "/images/meal-cena.png",
   },
   {
     type: "snack",
     queryParam: "otros",
-    label: "Tentempié / Otros",
-    subtitle: "Entre horas y post-entreno",
+    labelEs: "Tentempié / Otros",
+    labelEn: "Snacks / Other",
+    subtitleEs: "Entre horas y post-entreno",
+    subtitleEn: "Between meals & post-workout",
     image: "/images/meal-snack.png",
   },
 ];
-
-const MEAL_LABELS: Record<MealType, string> = {
-  breakfast: "Desayuno",
-  lunch: "Almuerzo",
-  dinner: "Cena",
-  snack: "Tentempié",
-};
 
 function shiftDateKey(dateKey: string, deltaDays: number): string {
   const [y, m, d] = dateKey.split("-").map(Number);
@@ -88,29 +92,45 @@ function shiftDateKey(dateKey: string, deltaDays: number): string {
   return formatDateKey(dt);
 }
 
-function formatReadableDate(dateKey: string): string {
+function formatReadableDate(dateKey: string, locale: "es" | "en"): string {
   const [y, m, d] = dateKey.split("-").map(Number);
   const dt = new Date(y, (m || 1) - 1, d || 1);
-  const formatted = new Intl.DateTimeFormat("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(dt);
+  const formatted = new Intl.DateTimeFormat(
+    locale === "en" ? "en-US" : "es-ES",
+    {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    }
+  ).format(dt);
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
-function formatShortDate(dateKey: string): string {
+function formatShortDate(dateKey: string, locale: "es" | "en"): string {
   const [y, m, d] = dateKey.split("-").map(Number);
   const dt = new Date(y, (m || 1) - 1, d || 1);
-  const formatted = new Intl.DateTimeFormat("es-ES", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  }).format(dt);
+  const formatted = new Intl.DateTimeFormat(
+    locale === "en" ? "en-US" : "es-ES",
+    {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    }
+  ).format(dt);
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
 export default function DiarioPage() {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
+  const mealLabel = (m: MealType) =>
+    m === "breakfast"
+      ? tr("Desayuno", "Breakfast")
+      : m === "lunch"
+        ? tr("Almuerzo", "Lunch")
+        : m === "dinner"
+          ? tr("Cena", "Dinner")
+          : tr("Tentempié", "Snacks");
   const {
     selectedDate,
     setSelectedDate,
@@ -218,13 +238,16 @@ export default function DiarioPage() {
     setNlLoading(true);
     setNlFeedback(null);
     try {
-      const result = await analyzeNaturalLanguageMeal(text, nlMealType);
+      const result = await analyzeNaturalLanguageMeal(text, nlMealType, locale);
       if (!result.ok || result.items.length === 0) {
         setNlFeedback({
           tone: "error",
           text:
             result.error ||
-            "No pudimos analizar esa comida ahora. Inténtalo de nuevo.",
+            tr(
+              "No pudimos analizar esa comida ahora. Inténtalo de nuevo.",
+              "Could not analyze that meal right now. Please try again."
+            ),
         });
         return;
       }
@@ -251,7 +274,10 @@ export default function DiarioPage() {
       setNlText("");
       setNlFeedback({
         tone: "success",
-        text: `¡Añadido a ${MEAL_LABELS[nlMealType]}! ${result.items.length} ${result.items.length === 1 ? "alimento" : "alimentos"} (+${result.totalCalories} kcal).`,
+        text: tr(
+          `¡Añadido a ${mealLabel(nlMealType)}! ${result.items.length} ${result.items.length === 1 ? "alimento" : "alimentos"} (+${result.totalCalories} kcal).`,
+          `Added to ${mealLabel(nlMealType)}! ${result.items.length} ${result.items.length === 1 ? "item" : "items"} (+${result.totalCalories} kcal).`
+        ),
       });
     } catch {
       setNlFeedback({
@@ -308,13 +334,9 @@ export default function DiarioPage() {
         </div>
       )}
 
-      <div className={isNativeApp ? "space-y-3.5" : "space-y-8"}>
+      <div className="space-y-3 sm:space-y-6">
         {/* CABECERA EDITORIAL CON FOTO DE FONDO */}
-        <section
-          className={`animate-fade-up relative overflow-hidden bg-[#002E1F] text-white shadow-xl ${
-            isNativeApp ? "rounded-[22px]" : "rounded-[28px]"
-          }`}
-        >
+        <section className="animate-fade-up relative overflow-hidden rounded-[20px] bg-[#002E1F] text-white shadow-xl sm:rounded-[28px]">
           <img
             src="/images/bg-botanical-hero.png"
             alt="Fondo botánico mediterráneo"
@@ -323,36 +345,24 @@ export default function DiarioPage() {
           <div className="hero-scrim absolute inset-0" />
           <BotanicalCornerOrnament className="pointer-events-none absolute right-0 top-0 h-44 w-44 text-white/15" />
 
-          <div
-            className={`relative z-10 flex flex-col justify-between lg:flex-row lg:items-end ${
-              isNativeApp ? "gap-2.5 p-3.5 sm:p-6" : "gap-4 p-5 sm:p-8"
-            }`}
-          >
-            <div className="space-y-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-200 sm:text-xs">
-                {formatReadableDate(selectedDate)}
+          <div className="relative z-10 flex flex-col justify-between gap-2 p-3 sm:gap-4 sm:p-7 lg:flex-row lg:items-end">
+            <div className="space-y-0.5 sm:space-y-1">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-200">
+                {formatReadableDate(selectedDate, locale)}
               </p>
-              <h2
-                className={`font-display font-semibold leading-tight tracking-tight ${
-                  isNativeApp
-                    ? "text-[22px] sm:text-[32px]"
-                    : "text-[26px] sm:text-[38px]"
-                }`}
-              >
+              <h2 className="font-display text-xl font-semibold leading-tight tracking-tight sm:text-2xl">
                 Tu diario{" "}
                 <span className="italic text-[#C8E7D4]">nutricional</span>
               </h2>
-              {!isNativeApp && (
-                <p className="text-[13px] text-emerald-100/95 sm:text-[15px]">
-                  {dayLog.meals.length === 0
-                    ? "Empieza añadiendo tu primera comida o carga un día de ejemplo."
-                    : `${dayLog.meals.length} ${dayLog.meals.length === 1 ? "alimento registrado" : "alimentos registrados"} hoy · ${totals.calories} kcal acumuladas.`}
-                </p>
-              )}
+              <p className="hidden text-sm text-emerald-100/95 sm:block">
+                {dayLog.meals.length === 0
+                  ? "Empieza añadiendo tu primera comida o carga un día de ejemplo."
+                  : `${dayLog.meals.length} ${dayLog.meals.length === 1 ? "alimento registrado" : "alimentos registrados"} hoy · ${totals.calories} kcal acumuladas.`}
+              </p>
             </div>
 
-            {/* Selector de fecha estilizado + acciones calibradas para 360px */}
-            <div className="flex flex-wrap items-center gap-2">
+            {/* Selector de fecha estilizado + acciones calibradas para móvil */}
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <div className="glass-dark flex items-center rounded-full p-0.5">
                 <button
                   type="button"
@@ -360,17 +370,17 @@ export default function DiarioPage() {
                     setSelectedDate(shiftDateKey(selectedDate, -1))
                   }
                   aria-label="Día anterior"
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15 sm:h-9 sm:w-9"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
 
-                <label className="relative flex min-h-[36px] cursor-pointer items-center gap-1.5 px-2.5 text-[13px] font-semibold text-white">
+                <label className="relative flex min-h-[32px] cursor-pointer items-center gap-1 px-2 text-xs font-semibold text-white sm:min-h-[36px] sm:gap-1.5 sm:px-2.5 sm:text-sm">
                   <Calendar className="h-3.5 w-3.5 text-emerald-200" />
                   <span className="whitespace-nowrap">
                     {selectedDate === todayKey
-                      ? "Hoy"
-                      : formatShortDate(selectedDate)}
+                      ? tr("Hoy", "Today")
+                      : formatShortDate(selectedDate, locale)}
                   </span>
                   <input
                     type="date"
@@ -387,7 +397,7 @@ export default function DiarioPage() {
                   type="button"
                   onClick={() => setSelectedDate(shiftDateKey(selectedDate, 1))}
                   aria-label="Día siguiente"
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15 sm:h-9 sm:w-9"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -397,89 +407,66 @@ export default function DiarioPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedDate(todayKey)}
-                  className="glass-dark min-h-[38px] rounded-full px-3 text-[12.5px] font-semibold text-emerald-100 hover:bg-white/20"
+                  className="glass-dark min-h-[34px] rounded-full px-2.5 text-xs font-semibold text-emerald-100 hover:bg-white/20 sm:min-h-[38px] sm:px-3"
                 >
                   Hoy
                 </button>
               )}
 
-              {!isNativeApp && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    loadSampleData();
-                    showToast("Día de ejemplo cargado con comidas y recetas.");
-                  }}
-                  className="glass-dark inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-white hover:bg-white/20"
-                >
-                  <Database className="h-3.5 w-3.5 text-emerald-200" />
-                  <span>Ejemplo</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  loadSampleData();
+                  showToast("Día de ejemplo cargado con comidas y recetas.");
+                }}
+                className="glass-dark hidden min-h-[38px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-white hover:bg-white/20 sm:inline-flex"
+              >
+                <Database className="h-3.5 w-3.5 text-emerald-200" />
+                <span>Ejemplo</span>
+              </button>
 
               <button
                 type="button"
                 onClick={() => setStoriesOpen(true)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-3.5 text-[12.5px] font-semibold text-[#003825] shadow-md transition-transform hover:-translate-y-0.5 hover:bg-[#E6F4EC]"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-[#003825] shadow-md transition-transform hover:-translate-y-0.5 hover:bg-[#E6F4EC] sm:min-h-[38px] sm:px-3.5"
               >
                 <Share2 className="h-3.5 w-3.5" />
-                <span>{isNativeApp ? "Compartir" : "Stories 9:16"}</span>
+                <span className="sm:hidden">{tr("Compartir", "Share")}</span>
+                <span className="hidden sm:inline">Stories 9:16</span>
               </button>
             </div>
           </div>
         </section>
 
         {/* BLOQUE 1 — RESUMEN DE HOY (PROTAGONISTA) */}
-        <section
-          className={`animate-fade-up-delay-1 relative overflow-hidden border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] shadow-lg ${
-            isNativeApp ? "rounded-[22px] p-3.5 sm:p-6" : "rounded-[28px] p-6 sm:p-7"
-          }`}
-        >
+        <section className="animate-fade-up-delay-1 relative overflow-hidden rounded-[22px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3.5 shadow-lg sm:rounded-[28px] sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              {!isNativeApp && (
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
-                  Balance energético
-                </p>
-              )}
-              <h3
-                className={`font-display font-semibold text-[var(--on-surface)] ${
-                  isNativeApp ? "text-[20px] sm:text-[26px]" : "text-[26px] sm:text-[30px]"
-                }`}
-              >
-                Resumen de{" "}
-                <span className="italic text-[var(--primary)]">hoy</span>
+              <p className="hidden text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)] sm:block">
+                {tr("Balance energético", "Energy balance")}
+              </p>
+              <h3 className="font-display text-lg font-semibold text-[var(--on-surface)] sm:text-xl">
+                {tr("Resumen de ", "Today's ")}
+                <span className="italic text-[var(--primary)]">
+                  {tr("hoy", "summary")}
+                </span>
               </h3>
             </div>
 
             <button
               type="button"
               onClick={() => setGoalsModalOpen(true)}
-              className={`inline-flex items-center gap-1.5 rounded-full border-2 border-[#005036]/25 bg-[var(--surface-container-low)] font-semibold text-[var(--primary)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] ${
-                isNativeApp ? "min-h-[36px] px-3 text-xs" : "min-h-[44px] px-4 text-sm"
-              }`}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border-2 border-[#005036]/25 bg-[var(--surface-container-low)] px-3 text-xs font-semibold text-[var(--primary)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] sm:min-h-[42px] sm:px-4 sm:text-sm"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>Ajustar metas</span>
+              <span>{tr("Ajustar metas", "Edit goals")}</span>
             </button>
           </div>
 
-          <div
-            className={`grid grid-cols-1 items-center lg:grid-cols-12 ${
-              isNativeApp ? "mt-2.5 gap-3" : "mt-6 gap-7"
-            }`}
-          >
-            {/* Anillo SVG grande con cifras en Fraunces */}
-            <div
-              className={`flex items-center lg:col-span-5 ${
-                isNativeApp ? "flex-row gap-3.5" : "flex-col gap-5 sm:flex-row"
-              }`}
-            >
-              <div
-                className={`relative flex shrink-0 items-center justify-center ${
-                  isNativeApp ? "h-24 w-24 sm:h-32 sm:w-32" : "h-40 w-40"
-                }`}
-              >
+          <div className="mt-2.5 grid grid-cols-1 items-center gap-3 sm:mt-5 sm:gap-6 lg:grid-cols-12">
+            {/* Anillo SVG en horizontal también en móvil */}
+            <div className="flex flex-row items-center gap-3.5 sm:gap-5 lg:col-span-5">
+              <div className="relative flex h-24 w-24 shrink-0 items-center justify-center sm:h-36 sm:w-36">
                 <svg
                   viewBox="0 0 120 120"
                   className="-rotate-90 h-full w-full"
@@ -509,76 +496,65 @@ export default function DiarioPage() {
                   />
                 </svg>
                 <div className="absolute text-center">
-                  <p
-                    className={`font-display font-bold leading-none text-[var(--on-surface)] tabular-nums ${
-                      isNativeApp ? "text-[22px]" : "text-[32px]"
-                    }`}
-                  >
+                  <p className="font-display text-2xl font-bold leading-none text-[var(--on-surface)] tabular-nums sm:text-3xl">
                     {totals.calories}
                   </p>
-                  <p className="mt-0.5 text-[11px] font-semibold text-[var(--on-surface-variant)]">
-                    de {goals.calories} kcal
+                  <p className="mt-0.5 text-xs font-semibold text-[var(--on-surface-variant)]">
+                    {tr("de", "of")} {goals.calories} kcal
                   </p>
                 </div>
               </div>
 
-              <div
-                className={`space-y-1 ${
-                  isNativeApp ? "text-left" : "text-center sm:text-left space-y-2"
-                }`}
-              >
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--on-surface-variant)]">
-                  Estado calórico
+              <div className="space-y-1 text-left sm:space-y-1.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-[var(--on-surface-variant)]">
+                  {tr("Estado calórico", "Calorie status")}
                 </p>
                 <p
-                  className={`inline-flex rounded-full font-mono font-semibold tabular-nums ${
-                    isNativeApp ? "px-2.5 py-1 text-xs" : "px-3.5 py-1.5 text-sm"
-                  } ${
+                  className={`inline-flex rounded-full px-2.5 py-1 font-mono text-xs font-semibold tabular-nums sm:px-3.5 sm:py-1.5 sm:text-sm ${
                     kcalDiff < 0
                       ? "bg-[var(--tertiary-container)] text-[var(--on-tertiary-container)]"
                       : "bg-[var(--primary-soft)] text-[var(--on-primary-soft)]"
                   }`}
                 >
                   {kcalDiff >= 0
-                    ? `Te quedan ${kcalDiff} kcal`
-                    : `Exceso de +${Math.abs(kcalDiff)} kcal`}
+                    ? tr(
+                        `Te quedan ${kcalDiff} kcal`,
+                        `${kcalDiff} kcal left`
+                      )
+                    : tr(
+                        `Exceso de +${Math.abs(kcalDiff)} kcal`,
+                        `+${Math.abs(kcalDiff)} kcal over`
+                      )}
                 </p>
-                <p
-                  className={`text-[var(--on-surface-variant)] ${
-                    isNativeApp ? "text-xs" : "text-sm"
-                  }`}
-                >
-                  {Math.round(kcalPct * 100)}% del objetivo completado
+                <p className="text-xs text-[var(--on-surface-variant)] sm:text-sm">
+                  {Math.round(kcalPct * 100)}%{" "}
+                  {tr("del objetivo completado", "of goal reached")}
                 </p>
               </div>
             </div>
 
-            {/* 3 Tarjetas de macros animadas (Proteína #0F766E, Carbos #B45309, Grasas TERRACOTA #914847) */}
-            <div
-              className={`grid lg:col-span-7 ${
-                isNativeApp ? "grid-cols-3 gap-2" : "grid-cols-1 gap-3 sm:grid-cols-3"
-              }`}
-            >
+            {/* 3 Tarjetas de macros en 3 columnas también en móvil */}
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:col-span-7">
               {[
                 {
-                  label: "Proteínas",
-                  shortLabel: "Proteínas",
+                  label: tr("Proteínas", "Protein"),
+                  shortLabel: tr("Prot.", "Protein"),
                   current: totals.protein,
                   target: goals.proteinGrams,
                   color: "#0F766E",
                   softBg: "rgba(15, 118, 110, 0.08)",
                 },
                 {
-                  label: "Carbohidratos",
-                  shortLabel: "Carbos",
+                  label: tr("Carbohidratos", "Carbs"),
+                  shortLabel: tr("Carbos", "Carbs"),
                   current: totals.carbs,
                   target: goals.carbsGrams,
                   color: "#B45309",
                   softBg: "rgba(180, 83, 9, 0.08)",
                 },
                 {
-                  label: "Grasas",
-                  shortLabel: "Grasas",
+                  label: tr("Grasas", "Fat"),
+                  shortLabel: tr("Grasas", "Fat"),
                   current: totals.fat,
                   target: goals.fatGrams,
                   color: "#914847",
@@ -592,48 +568,31 @@ export default function DiarioPage() {
                 return (
                   <div
                     key={m.label}
-                    className={`border border-[var(--outline-variant)]/80 transition-transform duration-200 hover:-translate-y-0.5 ${
-                      isNativeApp ? "rounded-xl p-2.5" : "rounded-2xl p-4"
-                    }`}
+                    className="rounded-xl border border-[var(--outline-variant)]/80 p-2 transition-transform duration-200 hover:-translate-y-0.5 sm:rounded-2xl sm:p-4"
                     style={{ backgroundColor: m.softBg }}
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span
-                        className={`font-bold uppercase tracking-wide ${
-                          isNativeApp ? "text-[10px]" : "text-xs"
-                        }`}
+                        className="truncate text-xs font-bold uppercase tracking-wide"
                         style={{ color: m.color }}
                       >
-                        {isNativeApp ? m.shortLabel : m.label}
+                        <span className="sm:hidden">{m.shortLabel}</span>
+                        <span className="hidden sm:inline">{m.label}</span>
                       </span>
                       <span
-                        className={`font-mono font-bold tabular-nums ${
-                          isNativeApp ? "text-[11px]" : "text-sm"
-                        }`}
+                        className="shrink-0 font-mono text-xs font-bold tabular-nums"
                         style={{ color: m.color }}
                       >
                         {pct}%
                       </span>
                     </div>
-                    <p
-                      className={`font-display font-bold leading-none text-[var(--on-surface)] tabular-nums ${
-                        isNativeApp ? "mt-1.5 text-[19px]" : "mt-2 text-[28px]"
-                      }`}
-                    >
+                    <p className="mt-1 font-display text-lg font-bold leading-none text-[var(--on-surface)] tabular-nums sm:mt-1.5 sm:text-xl">
                       {m.current}g
                     </p>
-                    <p
-                      className={`font-mono font-medium text-[var(--on-surface-variant)] tabular-nums ${
-                        isNativeApp ? "mt-0.5 text-[10px]" : "mt-1 text-xs"
-                      }`}
-                    >
+                    <p className="mt-0.5 font-mono text-xs font-medium text-[var(--on-surface-variant)] tabular-nums">
                       Meta: {m.target}g
                     </p>
-                    <div
-                      className={`overflow-hidden rounded-full bg-white/80 ${
-                        isNativeApp ? "mt-1.5 h-1.5" : "mt-3 h-2.5"
-                      }`}
-                    >
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/80 sm:mt-3 sm:h-2.5">
                       <div
                         className="h-full rounded-full transition-all duration-500 ease-out"
                         style={{ width: `${pct}%`, backgroundColor: m.color }}
@@ -645,23 +604,23 @@ export default function DiarioPage() {
             </div>
           </div>
 
-          {/* Barra rápida de IA en lenguaje natural: en app Android es botón que abre ventana flotante */}
-          {isNativeApp ? (
-            <div className="mt-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setNlModalOpen(true);
-                  window.setTimeout(() => nlInputRef.current?.focus(), 80);
-                }}
-                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#005036]/25 bg-[#E6F4EC] px-4 text-sm font-bold text-[#003825] shadow-xs transition-colors hover:bg-[#005036] hover:text-white"
-              >
-                <Sparkles className="h-4 w-4 text-[#005036]" />
-                <span>Añadir con IA</span>
-              </button>
-            </div>
-          ) : (
-            <div className="mt-6 rounded-2xl border-2 border-[#005036]/20 bg-[#E6F4EC]/45 p-3.5 sm:p-4">
+          {/* Barra rápida de IA en lenguaje natural: botón compacto en móvil, formulario en escritorio */}
+          <div className={isNativeApp ? "mt-2.5" : "mt-2.5 sm:hidden"}>
+            <button
+              type="button"
+              onClick={() => {
+                setNlModalOpen(true);
+                window.setTimeout(() => nlInputRef.current?.focus(), 80);
+              }}
+              className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#005036]/25 bg-[#E6F4EC] px-4 text-sm font-bold text-[#003825] shadow-xs transition-colors hover:bg-[#005036] hover:text-white"
+            >
+              <Sparkles className="h-4 w-4 text-[#005036]" />
+              <span>{tr("Añadir con IA", "Add with AI")}</span>
+            </button>
+          </div>
+
+          {!isNativeApp && (
+            <div className="mt-5 hidden rounded-2xl border-2 border-[#005036]/20 bg-[#E6F4EC]/45 p-3.5 sm:block sm:p-4">
               <form
                 onSubmit={(e) => void handleNaturalLanguageSubmit(e)}
                 className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
@@ -738,12 +697,14 @@ export default function DiarioPage() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
-                Tus 4 tomas del día
+                {tr("Tus 4 tomas del día", "Your 4 daily meals")}
               </p>
-              <h3 className="font-display text-[28px] font-semibold leading-tight text-[var(--on-surface)] sm:text-[32px]">
-                Diario de{" "}
-                <span className="italic text-[var(--primary)]">comidas</span> de
-                hoy
+              <h3 className="font-display text-lg font-semibold leading-tight text-[var(--on-surface)] sm:text-xl">
+                {tr("Diario de ", "Today's ")}
+                <span className="italic text-[var(--primary)]">
+                  {tr("comidas", "meals")}
+                </span>
+                {tr(" de hoy", "")}
               </h3>
             </div>
 
@@ -753,7 +714,7 @@ export default function DiarioPage() {
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 text-sm font-semibold text-[var(--on-surface)] shadow-xs transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
             >
               <Copy className="h-4 w-4" />
-              <span>Copiar día anterior</span>
+              <span>{tr("Copiar día anterior", "Copy previous day")}</span>
             </button>
           </div>
 
@@ -772,7 +733,7 @@ export default function DiarioPage() {
                   <div className="group relative h-44 overflow-hidden bg-[#00291B]">
                     <img
                       src={card.image}
-                      alt={card.label}
+                      alt={tr(card.labelEs, card.labelEn)}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#002216]/85 via-[#002216]/35 to-transparent" />
@@ -785,11 +746,11 @@ export default function DiarioPage() {
 
                     <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between gap-2 text-white">
                       <div>
-                        <h4 className="font-display text-[24px] font-semibold leading-tight">
-                          {card.label}
+                        <h4 className="font-display text-base font-semibold leading-tight sm:text-lg">
+                          {tr(card.labelEs, card.labelEn)}
                         </h4>
                         <p className="text-xs text-emerald-100/90 sm:text-sm">
-                          {card.subtitle}
+                          {tr(card.subtitleEs, card.subtitleEn)}
                         </p>
                       </div>
 
@@ -798,7 +759,7 @@ export default function DiarioPage() {
                         className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-bold text-[#003825] shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#E6F4EC]"
                       >
                         <Plus className="h-4 w-4" />
-                        <span>Añadir</span>
+                        <span>{tr("Añadir", "Add")}</span>
                       </Link>
                     </div>
                   </div>
@@ -808,14 +769,19 @@ export default function DiarioPage() {
                     {entries.length === 0 ? (
                       <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-low)]/60 px-4 py-6 text-center">
                         <p className="text-sm font-medium text-[var(--on-surface-variant)]">
-                          Sin alimentos registrados en {card.label.toLowerCase()}.
+                          {tr(
+                            `Sin alimentos registrados en ${card.labelEs.toLowerCase()}.`,
+                            `No foods logged for ${card.labelEn.toLowerCase()} yet.`
+                          )}
                         </p>
                         <Link
                           href={`/diario/alimentos?meal=${card.queryParam}`}
                           className="mt-2.5 inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-[var(--primary)] hover:underline"
                         >
                           <Plus className="h-4 w-4" />
-                          <span>Añadir primer alimento</span>
+                          <span>
+                            {tr("Añadir primer alimento", "Add first food")}
+                          </span>
                         </Link>
                       </div>
                     ) : (
@@ -888,14 +854,14 @@ export default function DiarioPage() {
                             onClick={() =>
                               handleSaveMealGroupAsRecipe(
                                 card.type,
-                                card.label,
+                                tr(card.labelEs, card.labelEn),
                                 entries
                               )
                             }
                             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-white px-3.5 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)] sm:text-sm"
                           >
                             <BookmarkPlus className="h-4 w-4" />
-                            <span>Guardar receta</span>
+                            <span>{tr("Guardar receta", "Save recipe")}</span>
                           </button>
                         </div>
                       </>
@@ -913,7 +879,7 @@ export default function DiarioPage() {
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
               Accesos directos
             </p>
-            <h3 className="font-display text-[26px] font-semibold text-[var(--on-surface)] sm:text-[30px]">
+            <h3 className="font-display text-lg font-semibold text-[var(--on-surface)] sm:text-xl">
               Continúa tu{" "}
               <span className="italic text-[var(--primary)]">seguimiento</span>
             </h3>
@@ -940,7 +906,7 @@ export default function DiarioPage() {
               </div>
 
               <div className="relative z-10 mt-6">
-                <h4 className="font-display text-[23px] font-semibold leading-tight">
+                <h4 className="font-display text-base font-semibold leading-tight sm:text-lg">
                   Añadir Alimentos
                 </h4>
                 <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-200 transition-transform group-hover:translate-x-1">
@@ -974,7 +940,7 @@ export default function DiarioPage() {
               </div>
 
               <div className="relative z-10 mt-6">
-                <h4 className="font-display text-[23px] font-semibold leading-tight">
+                <h4 className="font-display text-base font-semibold leading-tight sm:text-lg">
                   Añadir Hidratación
                 </h4>
                 <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-200 transition-transform group-hover:translate-x-1">
@@ -1008,7 +974,7 @@ export default function DiarioPage() {
               </div>
 
               <div className="relative z-10 mt-6">
-                <h4 className="font-display text-[23px] font-semibold leading-tight">
+                <h4 className="font-display text-base font-semibold leading-tight sm:text-lg">
                   Registro corporal y Evolución
                 </h4>
                 <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-200 transition-transform group-hover:translate-x-1">
@@ -1038,7 +1004,7 @@ export default function DiarioPage() {
               </div>
 
               <div className="relative z-10 mt-6">
-                <h4 className="font-display text-[23px] font-semibold leading-tight">
+                <h4 className="font-display text-base font-semibold leading-tight sm:text-lg">
                   Analizar Plato con IA
                 </h4>
                 <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-200 transition-transform group-hover:translate-x-1">
@@ -1069,7 +1035,7 @@ export default function DiarioPage() {
       <StoriesShareModal
         open={storiesOpen}
         onClose={() => setStoriesOpen(false)}
-        dateLabel={formatShortDate(selectedDate)}
+        dateLabel={formatShortDate(selectedDate, locale)}
         totals={totals}
         goals={goals}
         weightKg={dayLog.weightKg}
@@ -1077,7 +1043,7 @@ export default function DiarioPage() {
         bodyPhotoUrl={dayPhoto?.imageDataUrl}
       />
 
-      {isNativeApp && nlModalOpen && (
+      {nlModalOpen && (
         <div
           role="dialog"
           aria-modal="true"

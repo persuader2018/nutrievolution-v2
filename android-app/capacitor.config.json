@@ -7,10 +7,10 @@
     "cleartext": false,
     "allowNavigation": [
       "nutrievolution-ten.vercel.app",
-      "*.stripe.com",
-      "checkout.stripe.com",
-      "billing.stripe.com",
-      "*.supabase.co"
+      "*.supabase.co",
+      "*.googleapis.com",
+      "accounts.google.com",
+      "play.google.com"
     ]
   },
   "android": {

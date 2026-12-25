@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Permisos de red, cámara y Google Health Connect -->
+    <!-- Permisos de red, cámara, facturación Google Play y Google Health Connect -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="com.android.vending.BILLING" />
     <uses-permission android:name="android.permission.health.WRITE_NUTRITION" />
     <uses-permission android:name="android.permission.health.WRITE_HYDRATION" />
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
@@ -47,6 +48,16 @@
                 <data
                     android:host="nutrievolution-ten.vercel.app"
                     android:scheme="https" />
+            </intent-filter>
+
+            <!-- Deep link de retorno de Google OAuth (Chrome Custom Tabs) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="nutrievolution"
+                    android:host="auth-callback" />
             </intent-filter>
         </activity>
 

@@ -31,23 +31,28 @@ import {
 } from "@/data/spanish-foods";
 import { calculateMacrosForGrams } from "@/lib/metabolic";
 import { analyzeNaturalLanguageMeal } from "@/components/diario/naturalLanguageHelper";
+import { useI18n } from "@/lib/i18n";
 
-type DisplayFoodItem = FoodItem & { imageUrl?: string };
+type DisplayFoodItem = FoodItem & {
+  imageUrl?: string;
+  nameEn?: string;
+  servingLabelEn?: string;
+};
 
 type QuickFilter = "todos" | "favoritos" | "recientes" | "propios";
 
-const QUICK_FILTERS: Array<{ id: QuickFilter; label: string }> = [
-  { id: "todos", label: "Todos" },
-  { id: "favoritos", label: "Favoritos" },
-  { id: "recientes", label: "Recientes" },
-  { id: "propios", label: "Propios" },
+const QUICK_FILTERS: Array<{ id: QuickFilter; labelEs: string; labelEn: string }> = [
+  { id: "todos", labelEs: "Todos", labelEn: "All" },
+  { id: "favoritos", labelEs: "Favoritos", labelEn: "Favorites" },
+  { id: "recientes", labelEs: "Recientes", labelEn: "Recent" },
+  { id: "propios", labelEs: "Propios", labelEn: "Custom" },
 ];
 
-const MEAL_OPTIONS: Array<{ value: MealType; label: string }> = [
-  { value: "breakfast", label: "Desayuno" },
-  { value: "lunch", label: "Almuerzo" },
-  { value: "dinner", label: "Cena" },
-  { value: "snack", label: "Tentempié" },
+const MEAL_OPTIONS: Array<{ value: MealType; labelEs: string; labelEn: string }> = [
+  { value: "breakfast", labelEs: "Desayuno", labelEn: "Breakfast" },
+  { value: "lunch", labelEs: "Almuerzo", labelEn: "Lunch" },
+  { value: "dinner", labelEs: "Cena", labelEn: "Dinner" },
+  { value: "snack", labelEs: "Tentempié", labelEn: "Snacks" },
 ];
 
 const STOP_WORDS = new Set([
@@ -237,6 +242,7 @@ async function fetchSingleBrowserEndpoint(
 
 async function runOnlineLookupAttempt(
   term: string,
+  locale: "es" | "en",
   onStatus: (msg: string) => void
 ): Promise<{
   onlineItems: DisplayFoodItem[];
@@ -245,13 +251,18 @@ async function runOnlineLookupAttempt(
   const encoded = encodeURIComponent(term);
   let localItems: DisplayFoodItem[] = [];
 
-  onStatus("Buscando productos online...");
+  onStatus(
+    locale === "en"
+      ? "Searching products online..."
+      : "Buscando productos online..."
+  );
   try {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(`/api/foods/search?q=${encoded}&online=1`, {
-      signal: controller.signal,
-    });
+    const res = await fetch(
+      `/api/foods/search?q=${encoded}&online=1&lang=${locale}`,
+      { signal: controller.signal }
+    );
     window.clearTimeout(timer);
 
     if (res.ok) {
@@ -272,21 +283,31 @@ async function runOnlineLookupAttempt(
     // Reintento silencioso en navegador
   }
 
-  onStatus("Conectando con catálogo...");
-  const esUrl = `https://es.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24`;
+  onStatus(
+    locale === "en"
+      ? "Connecting to catalog..."
+      : "Conectando con catálogo..."
+  );
+  const primaryOffUrl =
+    locale === "en"
+      ? `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24`
+      : `https://es.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24`;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const found = await fetchSingleBrowserEndpoint(esUrl, 7500);
+    const found = await fetchSingleBrowserEndpoint(primaryOffUrl, 7500);
     if (found.length > 0) {
       return { onlineItems: found, localItems };
     }
     if (attempt === 0) await waitMs(450);
   }
 
-  onStatus("Ampliando búsqueda...");
-  const worldCgiUrl = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24`;
-  const worldCgiFound = await fetchSingleBrowserEndpoint(worldCgiUrl, 7500);
-  if (worldCgiFound.length > 0) {
-    return { onlineItems: worldCgiFound, localItems };
+  onStatus(locale === "en" ? "Broadening search..." : "Ampliando búsqueda...");
+  const secondaryOffUrl =
+    locale === "en"
+      ? `https://es.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24`
+      : `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24`;
+  const secondaryFound = await fetchSingleBrowserEndpoint(secondaryOffUrl, 7500);
+  if (secondaryFound.length > 0) {
+    return { onlineItems: secondaryFound, localItems };
   }
 
   const worldV2Url = `https://world.openfoodfacts.org/api/v2/search?search_terms=${encoded}&page_size=24`;
@@ -347,6 +368,11 @@ export default function FoodDatabaseSection({
   onLogRecipe,
   onDeleteRecipe,
 }: FoodDatabaseSectionProps) {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
+  const getFoodDisplayName = (food: DisplayFoodItem) =>
+    locale === "en" && food.nameEn ? food.nameEn : food.name;
+
   const [subTab, setSubTab] = useState<"foods" | "recipes">("foods");
   const [query, setQuery] = useState("");
   const [quickFilter, setQuickFilter] = useState<QuickFilter>("todos");
@@ -473,7 +499,7 @@ export default function FoodDatabaseSection({
     const filtered = pool.filter((item) => {
       const tags = SPANISH_FOOD_TAGS[item.id]?.join(" ") ?? "";
       const haystack = normalizeSearchText(
-        `${item.name} ${item.brand ?? ""} ${FOOD_CATEGORY_LABELS[item.category] ?? ""} ${tags} ${item.barcode ?? ""}`
+        `${item.name} ${item.nameEn ?? ""} ${item.brand ?? ""} ${FOOD_CATEGORY_LABELS[item.category] ?? ""} ${tags} ${item.barcode ?? ""}`
       );
       return tokens.every((t) => haystack.includes(t));
     });
@@ -494,7 +520,10 @@ export default function FoodDatabaseSection({
     if (clean.length < 2) {
       setOnlineMsgTone("info");
       setOnlineMsg(
-        "Escribe al menos 2 letras (ej. «yogur Hacendado») para buscar online."
+        tr(
+          "Escribe al menos 2 letras (ej. «yogur Hacendado») para buscar online.",
+          "Type at least 2 letters (e.g. «greek yogurt») to search online."
+        )
       );
       return;
     }
@@ -502,20 +531,27 @@ export default function FoodDatabaseSection({
     setSubTab("foods");
     setOnlineLoading(true);
     setOnlineMsgTone("info");
-    setOnlineMsg("Buscando productos online...");
+    setOnlineMsg(
+      tr("Buscando productos online...", "Searching products online...")
+    );
 
     try {
       let { onlineItems, localItems } = await runOnlineLookupAttempt(
         clean,
+        locale,
         (status) => setOnlineMsg(status)
       );
 
       if (onlineItems.length === 0) {
         const simplified = simplifySearchQuery(clean);
         if (simplified && simplified.length >= 2) {
-          setOnlineMsg("Ampliando búsqueda...");
-          const retry = await runOnlineLookupAttempt(simplified, (status) =>
-            setOnlineMsg(status)
+          setOnlineMsg(
+            tr("Ampliando búsqueda...", "Broadening search...")
+          );
+          const retry = await runOnlineLookupAttempt(
+            simplified,
+            locale,
+            (status) => setOnlineMsg(status)
           );
           if (retry.onlineItems.length > 0) {
             onlineItems = retry.onlineItems;
@@ -529,18 +565,28 @@ export default function FoodDatabaseSection({
       if (onlineItems.length > 0) {
         setOnlineResults([...onlineItems, ...localItems]);
         setOnlineMsgTone("success");
-        setOnlineMsg(`${onlineItems.length} productos online (por 100g).`);
+        setOnlineMsg(
+          tr(
+            `${onlineItems.length} productos online (por 100g).`,
+            `${onlineItems.length} online products (per 100g).`
+          )
+        );
       } else {
         setOnlineResults(null);
         setOnlineMsgTone("info");
         setOnlineMsg(
-          "Mostrando nuestra base española. Prueba otra palabra o escanea el código."
+          tr(
+            "Mostrando nuestra base local. Prueba otra palabra o escanea el código.",
+            "Showing our local database. Try another keyword or scan the barcode."
+          )
         );
       }
     } catch {
       setOnlineResults(null);
       setOnlineMsgTone("info");
-      setOnlineMsg("Mostrando nuestra base española local.");
+      setOnlineMsg(
+        tr("Mostrando nuestra base local.", "Showing our local database.")
+      );
     } finally {
       setOnlineLoading(false);
     }
@@ -552,7 +598,10 @@ export default function FoodDatabaseSection({
     if (text.length < 2) {
       setNlFeedback({
         tone: "error",
-        text: "Escribe qué has comido (ej. «2 tostadas con tomate y café»).",
+        text: tr(
+          "Escribe qué has comido (ej. «2 tostadas con tomate y café»).",
+          "Type what you ate (e.g. «2 eggs, toast and black coffee»)."
+        ),
       });
       nlInputRef.current?.focus();
       return;
@@ -561,11 +610,20 @@ export default function FoodDatabaseSection({
     setNlLoading(true);
     setNlFeedback(null);
     try {
-      const result = await analyzeNaturalLanguageMeal(text, selectedMealType);
+      const result = await analyzeNaturalLanguageMeal(
+        text,
+        selectedMealType,
+        locale
+      );
       if (!result.ok || result.items.length === 0) {
         setNlFeedback({
           tone: "error",
-          text: result.error || "No pudimos analizar esa comida ahora.",
+          text:
+            result.error ||
+            tr(
+              "No pudimos analizar esa comida ahora.",
+              "Could not analyze that meal right now."
+            ),
         });
         return;
       }
@@ -574,12 +632,18 @@ export default function FoodDatabaseSection({
       setNlText("");
       setNlFeedback({
         tone: "success",
-        text: `¡Añadido! ${result.items.length} ${result.items.length === 1 ? "alimento" : "alimentos"} (+${result.totalCalories} kcal).`,
+        text: tr(
+          `¡Añadido! ${result.items.length} ${result.items.length === 1 ? "alimento" : "alimentos"} (+${result.totalCalories} kcal).`,
+          `Added! ${result.items.length} ${result.items.length === 1 ? "item" : "items"} (+${result.totalCalories} kcal).`
+        ),
       });
     } catch {
       setNlFeedback({
         tone: "error",
-        text: "Error de conexión con IA. Inténtalo de nuevo.",
+        text: tr(
+          "Error de conexión con IA. Inténtalo de nuevo.",
+          "AI connection error. Please try again."
+        ),
       });
     } finally {
       setNlLoading(false);
@@ -607,13 +671,13 @@ export default function FoodDatabaseSection({
                 key={opt.value}
                 type="button"
                 onClick={() => onChangeMealType(opt.value)}
-                className={`truncate rounded-full border px-1 py-2 text-center text-[11.5px] font-semibold transition-colors sm:text-xs ${
+                className={`truncate rounded-full border px-1 py-2 text-center text-xs font-semibold transition-colors ${
                   active
                     ? "border-[#005036] bg-[#005036] text-white"
                     : "border-[var(--outline-variant)] bg-white text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]"
                 }`}
               >
-                {opt.label}
+                {tr(opt.labelEs, opt.labelEn)}
               </button>
             );
           })}
@@ -640,8 +704,8 @@ export default function FoodDatabaseSection({
                   void handleOnlineSearch();
                 }
               }}
-              placeholder="Buscar alimento o marca..."
-              className="h-10 w-full rounded-xl border-2 border-[#005036]/30 bg-white pl-9 pr-3 text-[14px] text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:border-[#005036] focus:outline-none focus:ring-2 focus:ring-[#005036]/15"
+              placeholder={tr("Buscar alimento o marca...", "Search food or brand...")}
+              className="h-10 w-full rounded-xl border-2 border-[#005036]/30 bg-white pl-9 pr-3 text-sm text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:border-[#005036] focus:outline-none focus:ring-2 focus:ring-[#005036]/15"
             />
           </div>
 
@@ -650,23 +714,23 @@ export default function FoodDatabaseSection({
               type="button"
               onClick={() => void handleOnlineSearch()}
               disabled={onlineLoading}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl bg-[#B45309] px-2 py-2 text-[11.5px] font-semibold text-white shadow-xs transition-colors hover:bg-[#92400E] disabled:opacity-70 sm:px-3 sm:text-[12px]"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-0.5 rounded-xl bg-[#B45309] px-1 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#92400E] disabled:opacity-70 sm:gap-1 sm:px-3"
             >
               {onlineLoading ? (
-                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                <Loader2 className="h-3 w-3 shrink-0 animate-spin sm:h-3.5 sm:w-3.5" />
               ) : (
-                <Globe className="h-3.5 w-3.5 shrink-0" />
+                <Globe className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
               )}
-              <span className="truncate">Online</span>
+              <span className="whitespace-nowrap">{tr("Online", "Online")}</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenScanner}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl bg-[#005036] px-2 py-2 text-[11.5px] font-semibold text-white shadow-xs transition-colors hover:bg-[#186A4B] sm:px-3 sm:text-[12px]"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-0.5 rounded-xl bg-[#005036] px-1 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#186A4B] sm:gap-1 sm:px-3"
             >
-              <ScanBarcode className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Escáner</span>
+              <ScanBarcode className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+              <span className="whitespace-nowrap">{tr("Escáner", "Scan")}</span>
             </button>
 
             <button
@@ -676,14 +740,14 @@ export default function FoodDatabaseSection({
                 window.setTimeout(() => nlInputRef.current?.focus(), 60);
               }}
               aria-expanded={showAiBar}
-              className={`inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11.5px] font-semibold transition-colors sm:px-3 sm:text-[12px] ${
+              className={`inline-flex h-10 shrink-0 items-center justify-center gap-0.5 rounded-xl border px-1 py-2 text-xs font-semibold transition-colors sm:gap-1 sm:px-3 ${
                 showAiBar
                   ? "border-[#005036] bg-[#E6F4EC] text-[#003825]"
                   : "border-[#005036]/25 bg-white text-[#005036] hover:bg-[#E6F4EC]/50"
               }`}
             >
-              <Sparkles className="h-3.5 w-3.5 shrink-0" />
-              <span>IA</span>
+              <Sparkles className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+              <span>{tr("IA", "AI")}</span>
             </button>
 
             <button
@@ -691,14 +755,14 @@ export default function FoodDatabaseSection({
               onClick={() =>
                 setSubTab((t) => (t === "foods" ? "recipes" : "foods"))
               }
-              className={`inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11.5px] font-semibold transition-colors sm:px-3 sm:text-[12px] ${
+              className={`inline-flex h-10 shrink-0 items-center justify-center gap-0.5 rounded-xl border px-1 py-2 text-xs font-semibold transition-colors sm:gap-1 sm:px-3 ${
                 subTab === "recipes"
                   ? "border-[#B45309] bg-[#FEF3C7] text-[#78350F]"
                   : "border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)]"
               }`}
             >
-              <Bookmark className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Recetas</span>
+              <Bookmark className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+              <span className="whitespace-nowrap">{tr("Recetas", "Recipes")}</span>
             </button>
           </div>
         </div>
@@ -718,26 +782,33 @@ export default function FoodDatabaseSection({
                   setNlText(e.target.value);
                   if (nlFeedback?.tone === "error") setNlFeedback(null);
                 }}
-                placeholder="Ej: 2 tostadas con tomate, AOVE y café con leche"
-                className="h-10 flex-1 rounded-xl border-2 border-[#005036]/30 bg-white px-3 text-[13.5px] text-[var(--on-surface)] focus:border-[#005036] focus:outline-none"
+                placeholder={tr(
+                  "Ej: 2 tostadas con tomate, AOVE y café con leche",
+                  "e.g. 2 eggs, whole wheat toast and coffee"
+                )}
+                className="h-10 flex-1 rounded-xl border-2 border-[#005036]/30 bg-white px-3 text-sm text-[var(--on-surface)] focus:border-[#005036] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={nlLoading}
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#005036] px-4 text-[13px] font-semibold text-white hover:bg-[#186A4B] disabled:opacity-60"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#005036] px-4 text-sm font-semibold text-white hover:bg-[#186A4B] disabled:opacity-60"
               >
                 {nlLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <Send className="h-3.5 w-3.5" />
                 )}
-                <span>{nlLoading ? "Analizando..." : "Añadir con IA"}</span>
+                <span>
+                  {nlLoading
+                    ? tr("Analizando...", "Analyzing...")
+                    : tr("Añadir con IA", "Add with AI")}
+                </span>
               </button>
             </form>
             {nlFeedback && (
               <div
                 role="status"
-                className={`mt-2 flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-semibold ${
+                className={`mt-2 flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
                   nlFeedback.tone === "success"
                     ? "bg-[#E6F4EC] text-[#003825]"
                     : "bg-[#FFDAD6] text-[#93000A]"
@@ -762,24 +833,24 @@ export default function FoodDatabaseSection({
                 <button
                   type="button"
                   onClick={() => setMeasureMode("grams")}
-                  className={`rounded-md px-2 py-1 text-[12px] font-semibold transition-colors ${
+                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
                     measureMode === "grams"
                       ? "bg-[#005036] text-white"
                       : "text-[var(--on-surface-variant)]"
                   }`}
                 >
-                  Gramos
+                  {tr("Gramos", "Grams")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setMeasureMode("units")}
-                  className={`rounded-md px-2 py-1 text-[12px] font-semibold transition-colors ${
+                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
                     measureMode === "units"
                       ? "bg-[#005036] text-white"
                       : "text-[var(--on-surface-variant)]"
                   }`}
                 >
-                  Ración
+                  {tr("Ración", "Serving")}
                 </button>
               </div>
 
@@ -788,8 +859,8 @@ export default function FoodDatabaseSection({
                 inputMode="decimal"
                 aria-label={
                   measureMode === "grams"
-                    ? "Cantidad en gramos"
-                    : "Cantidad en raciones"
+                    ? tr("Cantidad en gramos", "Amount in grams")
+                    : tr("Cantidad en raciones", "Amount in servings")
                 }
                 value={measureMode === "grams" ? gramsInput : unitsInput}
                 onChange={(e) =>
@@ -797,17 +868,17 @@ export default function FoodDatabaseSection({
                     ? setGramsInput(e.target.value)
                     : setUnitsInput(e.target.value)
                 }
-                className="h-9 w-16 shrink-0 rounded-lg border-2 border-[#005036]/30 bg-white px-1.5 text-center font-mono text-[13px] font-bold text-[var(--on-surface)] tabular-nums focus:border-[#005036] focus:outline-none"
+                className="h-9 w-16 shrink-0 rounded-lg border-2 border-[#005036]/30 bg-white px-1.5 text-center font-mono text-sm font-bold text-[var(--on-surface)] tabular-nums focus:border-[#005036] focus:outline-none"
               />
             </div>
 
             <button
               type="button"
               onClick={onOpenCustomFoodModal}
-              className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-[#005036] bg-[#E6F4EC] px-2.5 py-1.5 text-[12px] font-semibold text-[#003825] transition-colors hover:bg-[#005036] hover:text-white"
+              className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-[#005036] bg-[#E6F4EC] px-2.5 py-1.5 text-xs font-semibold text-[#003825] transition-colors hover:bg-[#005036] hover:text-white"
             >
               <PlusCircle className="h-3.5 w-3.5 shrink-0" />
-              <span>+ Propio</span>
+              <span>{tr("+ Propio", "+ Custom")}</span>
             </button>
           </div>
         )}
@@ -826,13 +897,13 @@ export default function FoodDatabaseSection({
                     setOnlineMsg(null);
                     setQuickFilter(f.id);
                   }}
-                  className={`flex items-center justify-center rounded-full border px-1 py-2 text-center text-[12px] font-semibold transition-colors ${
+                  className={`flex items-center justify-center rounded-full border px-1 py-2 text-center text-xs font-semibold transition-colors ${
                     active
                       ? "border-[#005036] bg-[#005036] text-white"
                       : "border-[var(--outline-variant)] bg-white text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]"
                   }`}
                 >
-                  {f.label}
+                  {tr(f.labelEs, f.labelEn)}
                 </button>
               );
             })}
@@ -922,32 +993,35 @@ export default function FoodDatabaseSection({
 
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex flex-wrap items-start gap-1.5">
-                        <p className="whitespace-normal break-words text-[14px] font-semibold leading-snug text-[var(--on-surface)]">
-                          {food.name}
+                        <p className="whitespace-normal break-words text-sm font-semibold leading-snug text-[var(--on-surface)]">
+                          {getFoodDisplayName(food)}
                         </p>
                         {food.source === "openfoodfacts" && (
-                          <span className="shrink-0 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10.5px] font-semibold text-[#78350F]">
+                          <span className="shrink-0 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-xs font-semibold text-[#78350F]">
                             Online
                           </span>
                         )}
                         {isCustom && (
-                          <span className="shrink-0 rounded-full bg-[#E6F4EC] px-2 py-0.5 text-[10.5px] font-semibold text-[#003825]">
-                            Propio
+                          <span className="shrink-0 rounded-full bg-[#E6F4EC] px-2 py-0.5 text-xs font-semibold text-[#003825]">
+                            {tr("Propio", "Custom")}
                           </span>
                         )}
                       </div>
 
                       {food.brand && (
-                        <p className="whitespace-normal break-words text-[12px] font-medium leading-snug text-[var(--on-surface-variant)]">
+                        <p className="whitespace-normal break-words text-xs font-medium leading-snug text-[var(--on-surface-variant)]">
                           {food.brand}
                         </p>
                       )}
 
-                      <p className="font-mono text-[11.5px] font-semibold text-[var(--on-surface)] tabular-nums">
+                      <p className="font-mono text-xs font-semibold text-[var(--on-surface)] tabular-nums">
                         {grams}g = {macros.calories} kcal
+                        {(locale === "en" ? food.servingLabelEn : food.servingLabel)
+                          ? ` · ${locale === "en" ? food.servingLabelEn : food.servingLabel}`
+                          : ""}
                       </p>
 
-                      <div className="flex flex-wrap gap-2.5 font-mono text-[11.5px] font-semibold tabular-nums">
+                      <div className="flex flex-wrap gap-2.5 font-mono text-xs font-semibold tabular-nums">
                         <span className="text-[#0F766E]">
                           P {macros.protein}g
                         </span>
@@ -955,7 +1029,7 @@ export default function FoodDatabaseSection({
                           C {macros.carbs}g
                         </span>
                         <span className="text-[#914847]">
-                          G {macros.fat}g
+                          {tr("G", "F")} {macros.fat}g
                         </span>
                       </div>
                     </div>
@@ -966,7 +1040,9 @@ export default function FoodDatabaseSection({
                       type="button"
                       onClick={() => onToggleFavorite(food)}
                       aria-label={
-                        isFav ? "Quitar de favoritos" : "Guardar en favoritos"
+                        isFav
+                          ? tr("Quitar de favoritos", "Remove from favorites")
+                          : tr("Guardar en favoritos", "Save to favorites")
                       }
                       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
                         isFav
@@ -983,7 +1059,10 @@ export default function FoodDatabaseSection({
                       <button
                         type="button"
                         onClick={() => onRemoveCustomFood(food.id)}
-                        aria-label={`Eliminar alimento propio ${food.name}`}
+                        aria-label={tr(
+                          `Eliminar alimento propio ${food.name}`,
+                          `Delete custom food ${food.name}`
+                        )}
                         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--outline-variant)] bg-white text-[var(--outline)] hover:border-[var(--error)] hover:text-[var(--error)]"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -993,11 +1072,14 @@ export default function FoodDatabaseSection({
                     <button
                       type="button"
                       onClick={() => onAddFood(food, grams, selectedMealType)}
-                      aria-label={`Añadir ${food.name}`}
-                      className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-[#005036] px-3.5 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-[#186A4B] sm:flex-none"
+                      aria-label={tr(
+                        `Añadir ${getFoodDisplayName(food)}`,
+                        `Add ${getFoodDisplayName(food)}`
+                      )}
+                      className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-[#005036] px-3.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#186A4B] sm:flex-none"
                     >
                       <Plus className="h-4 w-4 shrink-0" />
-                      <span>Añadir</span>
+                      <span>{tr("Añadir", "Add")}</span>
                     </button>
                   </div>
                 </div>

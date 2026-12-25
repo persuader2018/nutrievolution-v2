@@ -5,6 +5,7 @@ import {
   Plus_Jakarta_Sans,
 } from "next/font/google";
 import { NutritionProvider } from "@/lib/store";
+import { I18nProvider } from "@/lib/i18n";
 import { PwaRegister } from "@/components/PwaRegister";
 import { CookieBanner } from "@/components/CookieBanner";
 import "./globals.css";
@@ -91,11 +92,13 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full bg-background text-on-background font-sans antialiased selection:bg-primary-soft selection:text-on-primary-soft">
-        <NutritionProvider>
-          <PwaRegister />
-          {children}
-          <CookieBanner />
-        </NutritionProvider>
+        <I18nProvider>
+          <NutritionProvider>
+            <PwaRegister />
+            {children}
+            <CookieBanner />
+          </NutritionProvider>
+        </I18nProvider>
       </body>
     </html>
   );

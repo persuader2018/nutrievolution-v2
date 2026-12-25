@@ -14,8 +14,12 @@ import { LEGAL_CONFIG } from "@/config/legal";
 import { useNutritionStore } from "@/lib/store";
 import { fetchWithAuth } from "@/lib/cloudSync";
 import LegalFooter from "@/components/LegalFooter";
+import { useI18n } from "@/lib/i18n";
 
 export default function BajaCuentaPage() {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
+
   const {
     isCloudConnected,
     cloudUserEmail,
@@ -126,7 +130,7 @@ export default function BajaCuentaPage() {
             className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-primary-soft px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-on-primary"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Volver a Nutrievolution
+            {tr("Volver a Nutrievolution", "Back to Nutrievolution")}
           </Link>
           <span className="hidden text-xs text-outline sm:inline">
             Google Play Data Safety · RGPD
@@ -142,8 +146,11 @@ export default function BajaCuentaPage() {
               <ShieldAlert className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h1 className="font-display text-2xl font-bold text-on-surface sm:text-3xl">
-                Baja de Cuenta y Eliminación de Datos
+              <h1 className="font-display text-xl font-bold text-on-surface sm:text-2xl">
+                {tr(
+                  "Baja de Cuenta y Eliminación de Datos",
+                  "Account & Data Deletion"
+                )}
               </h1>
               <p className="mt-1 text-xs text-on-surface-variant sm:text-sm">
                 Página pública de eliminación de cuenta y datos personales de{" "}
@@ -203,11 +210,13 @@ export default function BajaCuentaPage() {
                   a 30 días conforme al RGPD).
                 </li>
                 <li>
-                  <strong className="text-on-surface">Facturación:</strong> Los
-                  justificantes fiscales de suscripciones PRO (si existieran) se
-                  conservan bloqueados solo durante el plazo legal tributario.
-                  Recuerda cancelar tu suscripción activa en Stripe o Google
-                  Play para evitar futuros cobros.
+                  <strong className="text-on-surface">
+                    {tr("Facturación:", "Billing:")}
+                  </strong>{" "}
+                  {tr(
+                    "Los justificantes fiscales de suscripciones PRO (si existieran) se conservan bloqueados solo durante el plazo legal tributario. Recuerda cancelar tu suscripción activa en Google Play para evitar futuros cobros.",
+                    "Any tax records for PRO subscriptions are retained only for the mandatory legal period. Remember to cancel any active subscription in Google Play to prevent future charges."
+                  )}
                 </li>
               </ul>
             </div>

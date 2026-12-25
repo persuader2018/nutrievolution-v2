@@ -8,17 +8,21 @@ import {
   ExternalLink,
   Loader2,
   LogIn,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import {
-  ENABLE_REAL_PAYMENTS,
   FREE_MONTHLY_AI_LIMIT,
+  PLAY_STORE_APP_URL,
+  PLAY_SUBSCRIPTIONS_MANAGE_URL,
   activateFreeProTrial,
   cancelFreeProTrial,
-  openStripeBillingPortal,
-  startStripeCheckout,
+  isNativePlayBillingAvailable,
+  restoreNativePlayBillingPurchases,
+  startNativePlayBillingPurchase,
 } from "@/lib/billing";
+import { useI18n } from "@/lib/i18n";
 import { useNutritionStore } from "@/lib/store";
 import { BotanicalCornerOrnament } from "@/components/illustrations/BotanicalArt";
 
@@ -26,15 +30,14 @@ function computeDaysLeft(iso?: string): number | null {
   if (!iso) return null;
   const end = new Date(iso).getTime();
   if (Number.isNaN(end)) return null;
-  const diff = Math.ceil((end - Date.now()) / 86400000);
-  return Math.max(0, diff);
+  return Math.max(0, Math.ceil((end - Date.now()) / 86400000));
 }
 
-function formatDateEs(iso?: string): string | null {
+function formatDateLocalized(iso: string | undefined, locale: "es" | "en"): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat("es-ES", {
+  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "es-ES", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -42,6 +45,9 @@ function formatDateEs(iso?: string): string | null {
 }
 
 export default function ProPlanCard() {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
+
   const {
     hydrated,
     authHydrated,
@@ -56,6 +62,7 @@ export default function ProPlanCard() {
   } = useNutritionStore();
 
   const [loading, setLoading] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "error" | "success" | "info";
     text: string;
@@ -63,6 +70,7 @@ export default function ProPlanCard() {
 
   const authReady = hydrated && authHydrated;
   const isLoggedIn = Boolean(cloudUserEmail || cloudUserId);
+  const nativePlayAvailable = hydrated && isNativePlayBillingAvailable();
   const isProActive =
     isLoggedIn &&
     subscription.tier === "pro" &&
@@ -70,7 +78,7 @@ export default function ProPlanCard() {
 
   const trialExpired =
     isLoggedIn && !isProActive && Boolean(subscription.trialUsed);
-  const trialEndLabel = formatDateEs(subscription.trialEndsAt);
+  const trialEndLabel = formatDateLocalized(subscription.trialEndsAt, locale);
   const trialDaysLeft = computeDaysLeft(subscription.trialEndsAt);
 
   const monthlyLimit = subscription.monthlyAiLimit || FREE_MONTHLY_AI_LIMIT;
@@ -98,7 +106,10 @@ export default function ProPlanCard() {
         await refreshAiQuota();
         setFeedback({
           type: "success",
-          text: "¡Listo! Ya tienes Nutrievolution PRO activo durante 3 meses gratis sin tarjeta.",
+          text: tr(
+            "¡Listo! Ya tienes Nutrievolution PRO activo durante 3 meses gratis sin tarjeta.",
+            "All set! Nutrievolution PRO is now active for 3 free months with no card needed."
+          ),
         });
       } else {
         await refreshSubscriptionStatus(
@@ -109,7 +120,10 @@ export default function ProPlanCard() {
           type: "info",
           text:
             res.error ||
-            "No se pudo activar la prueba gratuita de 3 meses en este momento.",
+            tr(
+              "No se pudo activar la prueba gratuita de 3 meses en este momento.",
+              "Could not activate the 3-month free trial right now."
+            ),
         });
       }
     } finally {
@@ -117,28 +131,80 @@ export default function ProPlanCard() {
     }
   }
 
-  async function handleCancelPro() {
+  async function handleNativePlayPurchase() {
+    if (!isLoggedIn) return;
     setFeedback(null);
     setLoading(true);
     try {
-      if (ENABLE_REAL_PAYMENTS && subscription.provider === "stripe") {
-        const res = await openStripeBillingPortal(
-          subscription.stripeCustomerId,
-          cloudUserEmail ?? undefined
+      const res = await startNativePlayBillingPurchase();
+      if (res.ok) {
+        activateProSubscription({
+          status: "active",
+          email: cloudUserEmail ?? undefined,
+          userId: cloudUserId ?? undefined,
+        });
+        await refreshSubscriptionStatus(
+          cloudUserEmail ?? undefined,
+          cloudUserId ?? undefined
         );
-        if (res.url) {
-          window.location.href = res.url;
-          return;
-        }
+        await refreshAiQuota();
         setFeedback({
-          type: "info",
+          type: "success",
+          text: tr(
+            "¡Listo! Nutrievolution PRO activado en Google Play.",
+            "All set! Nutrievolution PRO activated on Google Play."
+          ),
+        });
+      } else if (!res.canceled) {
+        setFeedback({
+          type: "error",
           text:
             res.error ||
-            "No se pudo abrir el portal de gestión de suscripción.",
+            tr(
+              "No se pudo completar la suscripción en Google Play.",
+              "Could not complete the Google Play subscription."
+            ),
         });
-        return;
       }
+    } finally {
+      setLoading(false);
+    }
+  }
 
+  async function handleRestorePlay() {
+    if (!isLoggedIn) return;
+    setFeedback(null);
+    setRestoring(true);
+    try {
+      const res = await restoreNativePlayBillingPurchases();
+      await refreshSubscriptionStatus(
+        cloudUserEmail ?? undefined,
+        cloudUserId ?? undefined
+      );
+      await refreshAiQuota();
+      setFeedback({
+        type: res.ok && res.active ? "success" : "info",
+        text:
+          res.ok && res.active
+            ? tr(
+                "¡Compra restaurada! Nutrievolution PRO está activo.",
+                "Purchase restored! Nutrievolution PRO is active."
+              )
+            : res.error ||
+              tr(
+                "No se encontraron compras activas en Google Play.",
+                "No active Google Play purchases were found."
+              ),
+      });
+    } finally {
+      setRestoring(false);
+    }
+  }
+
+  async function handleCancelTrial() {
+    setFeedback(null);
+    setLoading(true);
+    try {
       const res = await cancelFreeProTrial();
       if (res.ok) {
         await refreshSubscriptionStatus(
@@ -148,37 +214,22 @@ export default function ProPlanCard() {
         await refreshAiQuota();
         setFeedback({
           type: "success",
-          text: "Suscripción PRO dada de baja. Tu cuenta ha vuelto al plan Gratis (5 análisis IA/mes).",
+          text: tr(
+            "Suscripción PRO dada de baja. Tu cuenta ha vuelto al plan Gratis (5 análisis IA/mes).",
+            "PRO subscription canceled. Your account is back on the Free plan (5 AI analyses/month)."
+          ),
         });
       } else {
         setFeedback({
           type: "error",
-          text: res.error || "No se pudo dar de baja el plan PRO.",
+          text:
+            res.error ||
+            tr(
+              "No se pudo dar de baja el plan PRO.",
+              "Could not cancel the PRO plan."
+            ),
         });
       }
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleRealPaymentUpgrade() {
-    if (!cloudUserEmail || !ENABLE_REAL_PAYMENTS) return;
-    setFeedback(null);
-    setLoading(true);
-    try {
-      const res = await startStripeCheckout(
-        "monthly",
-        cloudUserEmail,
-        cloudUserId ?? undefined
-      );
-      if (res.url) {
-        window.location.href = res.url;
-        return;
-      }
-      setFeedback({
-        type: "info",
-        text: res.error || "Pasarela de pago pendiente de activar.",
-      });
     } finally {
       setLoading(false);
     }
@@ -200,7 +251,11 @@ export default function ProPlanCard() {
         <div>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F59E0B]/25 border border-[#F59E0B]/40 text-[#FDE68A] text-xs font-bold uppercase tracking-wider">
             <Crown className="w-3.5 h-3.5" aria-hidden="true" />
-            {isProActive ? "PRO Activo (3 meses gratis)" : "3 meses gratis sin tarjeta"}
+            {isProActive
+              ? tr("PRO Activo", "PRO Active")
+              : trialExpired
+                ? tr("1,99 €/mes · Google Play", "€1.99/mo · Google Play")
+                : tr("3 meses gratis sin tarjeta", "3 months free · no card")}
           </span>
           <h2
             id="pro-plan-heading"
@@ -213,7 +268,7 @@ export default function ProPlanCard() {
         {isProActive && (
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FDE68A] text-[#002D1E] text-xs font-bold shrink-0 shadow-xs">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            PRO Activo
+            {tr("PRO Activo", "PRO Active")}
           </span>
         )}
       </div>
@@ -221,35 +276,53 @@ export default function ProPlanCard() {
       {isProActive && (
         <div className="relative rounded-2xl bg-[#6EE7B7]/15 border border-[#6EE7B7]/35 px-4 py-3 text-sm text-[#ECF7F1]">
           <p className="font-semibold text-white">
-            Todas las funciones PRO están desbloqueadas
+            {tr(
+              "Todas las funciones PRO están desbloqueadas",
+              "All PRO features are unlocked"
+            )}
           </p>
           <p className="text-xs sm:text-sm text-[#D5EAE0] mt-0.5">
             {trialEndLabel
-              ? `Prueba gratuita activa hasta el ${trialEndLabel}${
-                  trialDaysLeft !== null ? ` (${trialDaysLeft} días restantes)` : ""
-                }.`
-              : `Análisis IA ilimitados y Coach semanal activos en tu cuenta (${cloudUserEmail}).`}
+              ? tr(
+                  `Prueba gratuita activa hasta el ${trialEndLabel}${
+                    trialDaysLeft !== null ? ` (${trialDaysLeft} días restantes)` : ""
+                  }.`,
+                  `Free trial active until ${trialEndLabel}${
+                    trialDaysLeft !== null ? ` (${trialDaysLeft} days left)` : ""
+                  }.`
+                )
+              : tr(
+                  `Análisis IA ilimitados activos en tu cuenta (${cloudUserEmail}).`,
+                  `Unlimited AI analyses active on your account (${cloudUserEmail}).`
+                )}
           </p>
         </div>
       )}
 
-      {/* Oferta: 3 meses gratis sin tarjeta -> 1,99 €/mes */}
       {!isProActive && (
         <div className="relative rounded-2xl bg-white/12 border border-[#FDE68A]/35 p-4 flex flex-col gap-1.5">
           <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="font-display text-3xl sm:text-4xl font-bold text-[#FDE68A]">
-              3 meses gratis
+            <span className="font-display text-2xl sm:text-3xl font-bold text-[#FDE68A]">
+              {trialExpired
+                ? tr("1,99 €/mes", "€1.99/mo")
+                : tr("3 meses gratis", "3 months free")}
             </span>
-            <span className="text-sm font-semibold text-white">
-              sin tarjeta
-            </span>
+            {!trialExpired && (
+              <span className="text-sm font-semibold text-white">
+                {tr("sin tarjeta", "no card needed")}
+              </span>
+            )}
           </div>
           <p className="text-sm text-[#E2F2E9] leading-snug">
-            Después <strong className="text-white">1,99 €/mes</strong>.{" "}
-            <strong className="text-[#FDE68A]">
-              Cancelación gratuita en cualquier momento
-            </strong>
-            , sin permanencia.
+            {trialExpired
+              ? tr(
+                  "Suscríbete en la app de Google Play y cancela cuando quieras.",
+                  "Subscribe in the Google Play app and cancel anytime."
+                )
+              : tr(
+                  "Después 1,99 €/mes. Cancelación gratuita en cualquier momento, sin permanencia.",
+                  "Then €1.99/month. Free cancellation anytime, no lock-in."
+                )}
           </p>
         </div>
       )}
@@ -257,9 +330,16 @@ export default function ProPlanCard() {
       {/* Contador de cuota mensual */}
       <div className="relative glass-dark rounded-2xl p-4 flex flex-col gap-2">
         <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
-          <span className="text-[#D5EAE0]">Tus análisis IA este mes</span>
+          <span className="text-[#D5EAE0]">
+            {tr("Tus análisis IA este mes", "Your AI analyses this month")}
+          </span>
           <span className="font-mono tabular-nums text-[#FDE68A]">
-            {isProActive ? "Ilimitados" : `${usedCount} / ${monthlyLimit} usados`}
+            {isProActive
+              ? tr("Ilimitados", "Unlimited")
+              : tr(
+                  `${usedCount} / ${monthlyLimit} usados`,
+                  `${usedCount} / ${monthlyLimit} used`
+                )}
           </span>
         </div>
         <div
@@ -280,10 +360,19 @@ export default function ProPlanCard() {
         </div>
         <p className="text-xs sm:text-sm text-[#C8E7D4]/95">
           {isProActive
-            ? "Tienes análisis ilimitados de platos, etiquetas, Coach semanal y Análisis físico."
+            ? tr(
+                "Tienes análisis ilimitados de platos, etiquetas y Análisis físico.",
+                "You have unlimited dish scans, label scans, and AI Body Analysis."
+              )
             : remainingAiAnalyses > 0
-              ? `Te quedan ${remainingAiAnalyses} análisis gratis este mes.`
-              : "Ya has gastado tus 5 análisis gratis de este mes."}
+              ? tr(
+                  `Te quedan ${remainingAiAnalyses} análisis gratis este mes.`,
+                  `You have ${remainingAiAnalyses} free analyses left this month.`
+                )
+              : tr(
+                  "Ya has gastado tus 5 análisis gratis de este mes.",
+                  "You have used your 5 free analyses this month."
+                )}
         </p>
       </div>
 
@@ -295,7 +384,10 @@ export default function ProPlanCard() {
             aria-hidden="true"
           />
           <span>
-            Haz foto a tus platos o escríbelos con tus palabras sin límites.
+            {tr(
+              "Haz foto a tus platos o escríbelos con tus palabras sin límites.",
+              "Snap a photo of your meals or describe them in plain words with no limits."
+            )}
           </span>
         </li>
         <li className="flex items-start gap-2.5">
@@ -304,7 +396,10 @@ export default function ProPlanCard() {
             aria-hidden="true"
           />
           <span>
-            Coach Semanal IA y Análisis Físico Corporal ilimitados.
+            {tr(
+              "Lector de etiquetas y Análisis Físico Corporal IA ilimitados.",
+              "Unlimited nutrition label reader and AI Body Progress Analysis."
+            )}
           </span>
         </li>
         <li className="flex items-start gap-2.5">
@@ -313,7 +408,10 @@ export default function ProPlanCard() {
             aria-hidden="true"
           />
           <span>
-            100% privado, sin anuncios y cancelación gratuita cuando quieras.
+            {tr(
+              "100% privado, sin anuncios y cancelación gratuita cuando quieras.",
+              "100% private, ad-free, and free cancellation anytime."
+            )}
           </span>
         </li>
       </ul>
@@ -336,22 +434,30 @@ export default function ProPlanCard() {
       {!authReady ? (
         <div className="relative w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/10 text-white/85 text-sm font-semibold">
           <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-          <span>Comprobando estado de tu cuenta...</span>
+          <span>{tr("Comprobando cuenta...", "Checking account...")}</span>
         </div>
       ) : isProActive ? (
-        <button
-          type="button"
-          onClick={handleCancelPro}
-          disabled={loading}
-          className="relative w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-sm sm:text-base transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
-        >
-          {loading ? (
-            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-          ) : (
+        subscription.provider === "google_play" || nativePlayAvailable ? (
+          <a
+            href={PLAY_SUBSCRIPTIONS_MANAGE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="relative w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-sm sm:text-base transition-all"
+          >
             <ExternalLink className="w-4 h-4 text-[#FDE68A]" aria-hidden="true" />
-          )}
-          <span>Dar de baja PRO</span>
-        </button>
+            <span>{tr("Gestionar en Google Play", "Manage on Google Play")}</span>
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={handleCancelTrial}
+            disabled={loading}
+            className="relative w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-sm sm:text-base transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+          >
+            {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+            <span>{tr("Dar de baja PRO", "Cancel PRO")}</span>
+          </button>
+        )
       ) : !isLoggedIn ? (
         <div className="relative flex flex-col gap-2">
           <Link
@@ -359,32 +465,82 @@ export default function ProPlanCard() {
             className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm sm:text-base shadow-lg hover:brightness-105 transition-all duration-150"
           >
             <LogIn className="w-4 h-4" aria-hidden="true" />
-            <span>Inicia sesión · 3 meses gratis sin tarjeta</span>
+            <span>
+              {tr(
+                "Inicia sesión · 3 meses gratis",
+                "Sign in · 3 free months"
+              )}
+            </span>
           </Link>
           <p className="text-center text-xs text-[#E2F2E9]/90 font-medium">
-            Después 1,99 €/mes · Cancelación gratuita en cualquier momento
+            {tr(
+              "Después 1,99 €/mes · Cancelación gratuita en cualquier momento",
+              "Then €1.99/month · Free cancellation anytime"
+            )}
           </p>
+        </div>
+      ) : nativePlayAvailable ? (
+        <div className="relative flex flex-col gap-2.5">
+          <button
+            type="button"
+            onClick={handleNativePlayPurchase}
+            disabled={loading}
+            className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm shadow-lg hover:brightness-105 transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+          >
+            {loading ? (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
+            )}
+            <span>
+              {trialExpired
+                ? tr(
+                    "Suscribirse por 1,99 €/mes en Google Play",
+                    "Subscribe for €1.99/month on Google Play"
+                  )
+                : tr(
+                    "Activar 3 meses gratis en Google Play",
+                    "Activate 3 free months on Google Play"
+                  )}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={handleRestorePlay}
+            disabled={restoring}
+            className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white/12 hover:bg-white/20 text-white border border-white/20 text-xs sm:text-sm font-semibold transition cursor-pointer"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${restoring ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
+            <span>
+              {tr("Restaurar compra de Google Play", "Restore Google Play purchase")}
+            </span>
+          </button>
         </div>
       ) : trialExpired ? (
         <div className="relative flex flex-col gap-2.5 rounded-2xl bg-white/10 border border-white/15 p-4 text-center">
           <p className="text-xs sm:text-sm text-[#FEF3C7] font-medium leading-relaxed">
-            Tus 3 meses gratis ya han finalizado y tu cuenta volvió al plan
-            Gratis (5 análisis IA/mes).{" "}
-            {ENABLE_REAL_PAYMENTS
-              ? "Puedes continuar con Nutrievolution PRO por 1,99 €/mes."
-              : "Muy pronto podrás continuar con Nutrievolution PRO por 1,99 €/mes."}
+            {tr(
+              "Ya has disfrutado tus 3 meses gratis. Suscríbete desde la app de Google Play por 1,99 €/mes.",
+              "You already used your 3 free months. Subscribe in the Google Play app for €1.99/month."
+            )}
           </p>
-          {ENABLE_REAL_PAYMENTS && (
-            <button
-              type="button"
-              onClick={handleRealPaymentUpgrade}
-              disabled={loading}
-              className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm shadow-md hover:brightness-105 transition disabled:opacity-60 cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" aria-hidden="true" />
-              <span>Continuar PRO por 1,99 €/mes</span>
-            </button>
-          )}
+          <a
+            href={PLAY_STORE_APP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#FDE68A] to-[#FBBF24] text-[#002D1E] font-bold text-sm shadow-md hover:brightness-105 transition"
+          >
+            <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>
+              {tr(
+                "Suscribirse por 1,99 €/mes en la app de Google Play",
+                "Subscribe for €1.99/month in the Google Play app"
+              )}
+            </span>
+          </a>
         </div>
       ) : (
         <div className="relative flex flex-col gap-2">
@@ -399,17 +555,30 @@ export default function ProPlanCard() {
             ) : (
               <Sparkles className="w-4 h-4" aria-hidden="true" />
             )}
-            <span>Activar 3 meses gratis sin tarjeta</span>
+            <span>
+              {tr(
+                "Activar 3 meses gratis sin tarjeta",
+                "Activate 3 free months · no card"
+              )}
+            </span>
           </button>
           <p className="text-center text-xs text-[#E2F2E9]/90 font-medium">
-            Sin datos bancarios · Después 1,99 €/mes · Cancela cuando quieras
+            {tr(
+              "Sin datos bancarios · Después 1,99 €/mes · Cancela cuando quieras",
+              "No card needed · Then €1.99/month · Cancel anytime"
+            )}
           </p>
         </div>
       )}
 
       <div className="relative flex items-center justify-center gap-1.5 text-xs text-[#C8E7D4]/85">
         <ShieldCheck className="w-3.5 h-3.5 text-[#6EE7B7]" aria-hidden="true" />
-        <span>Activación inmediata sin tarjeta y baja en 1 clic</span>
+        <span>
+          {tr(
+            "Suscripción gestionada con Google Play · Cancelación en 1 clic",
+            "Subscription managed via Google Play · 1-click cancellation"
+          )}
+        </span>
       </div>
     </section>
   );

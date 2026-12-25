@@ -74,14 +74,22 @@ function buildQueryVariants(original: string): string[] {
 }
 
 async function queryEndpointsOnce(
-  term: string
+  term: string,
+  lang: "es" | "en" = "es"
 ): Promise<{ items: FoodItem[]; lastError?: string }> {
   const encoded = encodeURIComponent(term);
-  const endpoints = [
-    `https://es.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24&fields=${OFF_FIELDS}`,
-    `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24&fields=${OFF_FIELDS}`,
-    `https://world.openfoodfacts.org/api/v2/search?search_terms=${encoded}&countries_tags_en=spain&page_size=24&fields=${OFF_FIELDS}`,
-  ];
+  const endpoints =
+    lang === "en"
+      ? [
+          `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24&fields=${OFF_FIELDS}`,
+          `https://world.openfoodfacts.org/api/v2/search?search_terms=${encoded}&page_size=24&fields=${OFF_FIELDS}`,
+          `https://es.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24&fields=${OFF_FIELDS}`,
+        ]
+      : [
+          `https://es.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24&fields=${OFF_FIELDS}`,
+          `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=24&fields=${OFF_FIELDS}`,
+          `https://world.openfoodfacts.org/api/v2/search?search_terms=${encoded}&countries_tags_en=spain&page_size=24&fields=${OFF_FIELDS}`,
+        ];
 
   let lastError: string | undefined;
 
@@ -137,7 +145,8 @@ async function queryEndpointsOnce(
 }
 
 async function fetchOpenFoodFactsPersistent(
-  query: string
+  query: string,
+  lang: "es" | "en" = "es"
 ): Promise<{ items: FoodItem[]; error?: string; usedQuery?: string }> {
   const variants = buildQueryVariants(query);
   let lastError: string | undefined;
@@ -145,7 +154,7 @@ async function fetchOpenFoodFactsPersistent(
   // Hasta 3 intentos silenciosos con backoff corto, iterando también variantes simplificadas
   for (let attempt = 0; attempt < 3; attempt++) {
     const term = variants[Math.min(attempt, variants.length - 1)] || query;
-    const { items, lastError: err } = await queryEndpointsOnce(term);
+    const { items, lastError: err } = await queryEndpointsOnce(term, lang);
     if (items.length > 0) {
       return { items, usedQuery: term };
     }
@@ -165,6 +174,8 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const q = (searchParams.get("q") || "").trim().slice(0, 100);
+    const lang: "es" | "en" =
+      searchParams.get("lang") === "en" ? "en" : "es";
     const category = (searchParams.get("category") || "all") as
       | FoodCategory
       | "all";
@@ -177,6 +188,7 @@ export async function GET(req: NextRequest) {
     if (!online || q.length < 2) {
       return NextResponse.json({
         query: q,
+        lang,
         online: false,
         results: localResults,
         localCount: localResults.length,
@@ -188,11 +200,12 @@ export async function GET(req: NextRequest) {
       items: offResults,
       error: onlineError,
       usedQuery,
-    } = await fetchOpenFoodFactsPersistent(q);
+    } = await fetchOpenFoodFactsPersistent(q, lang);
     const combined = [...offResults, ...localResults];
 
     return NextResponse.json({
       query: q,
+      lang,
       usedQuery: usedQuery || q,
       online: true,
       results: combined,

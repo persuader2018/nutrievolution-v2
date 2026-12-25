@@ -28,6 +28,8 @@ import {
   canUseAiAnalysis,
   DEFAULT_FREE_PLAN,
   getRemainingAiAnalyses,
+  isNativePlayBillingAvailable,
+  restoreNativePlayBillingPurchases,
 } from "@/lib/billing";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase";
 import { SPANISH_FOODS } from "@/data/spanish-foods";
@@ -44,6 +46,8 @@ import {
   listCloudDailyBackups,
   loadCloudBackup,
   saveCloudBackup,
+  setupNativeOAuthListener,
+  signInWithGoogle as signInWithGoogleOAuth,
   type CloudDailyBackupItem,
 } from "@/lib/cloudSync";
 
@@ -665,6 +669,7 @@ export interface NutritionStoreContextValue {
     testMode?: boolean;
   }>;
   signOutAndResetSession: () => Promise<void>;
+  signInWithGoogle: () => Promise<{ ok: boolean; error?: string }>;
   incrementAiUsage: () => void;
 
   getDailyLog: (date?: string) => DailyLog;
@@ -1949,6 +1954,40 @@ export function NutritionProvider({
     syncNowToCloud,
   ]);
 
+  const signInWithGoogle = useCallback(async () => {
+    return signInWithGoogleOAuth();
+  }, []);
+
+  // Listener nativo Android (Chrome Custom Tabs OAuth)
+  useEffect(() => {
+    const cleanup = setupNativeOAuthListener(() => {
+      void refreshSubscriptionStatus();
+      void refreshAiQuota();
+    });
+    return cleanup;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Restaurar compras activas de Google Play en segundo plano en Android nativo
+  useEffect(() => {
+    if (!hydrated || !cloudUserId) return;
+    if (!isNativePlayBillingAvailable()) return;
+    let cancelled = false;
+    void restoreNativePlayBillingPurchases().then((res) => {
+      if (!cancelled && res.active) {
+        void refreshSubscriptionStatus(
+          cloudUserEmail ?? undefined,
+          cloudUserId
+        );
+        void refreshAiQuota();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, cloudUserId]);
+
   // Datos de ejemplo, backup JSON y borrado total
   const loadSampleData = useCallback(() => {
     const sample = buildSampleDataset(goals.waterMl);
@@ -2157,6 +2196,7 @@ export function NutritionProvider({
       activateProSubscription,
       refreshSubscriptionStatus,
       signOutAndResetSession,
+      signInWithGoogle,
       incrementAiUsage,
       getDailyLog,
       addMealEntry,
@@ -2224,6 +2264,7 @@ export function NutritionProvider({
       activateProSubscription,
       refreshSubscriptionStatus,
       signOutAndResetSession,
+      signInWithGoogle,
       incrementAiUsage,
       getDailyLog,
       addMealEntry,

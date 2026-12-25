@@ -27,6 +27,7 @@ const weeklyCoachSchema = z.object({
   weightEndKg: z.number().positive().optional(),
   goal: z.enum(["cut", "maintain", "bulk"]).default("maintain"),
   streakDays: z.number().min(0).optional(),
+  locale: z.enum(["es", "en"]).default("es"),
 });
 
 const COACH_RESPONSE_SCHEMA = {
@@ -99,24 +100,50 @@ export async function POST(req: NextRequest) {
   }
 
   const d = parsed.data;
-  const prompt = [
-    "Eres un dietista-nutricionista deportivo en España redactando un informe semanal breve, claro, empático y accionable (sin tecnicismos innecesarios).",
-    `Objetivo del usuario: ${GOAL_LABELS[d.goal]}.`,
-    `Días registrados: ${d.daysLogged}.`,
-    `Calorías medias: ${Math.round(d.avgCalories)} kcal/día (meta: ${Math.round(d.targetCalories)} kcal).`,
-    `Proteínas medias: ${Math.round(d.avgProtein)} g/día (meta: ${Math.round(d.targetProtein)} g).`,
-    `Carbohidratos medios: ${Math.round(d.avgCarbs)} g/día. Grasas medias: ${Math.round(d.avgFat)} g/día.`,
-    d.avgWaterMl !== undefined
-      ? `Hidratación media: ${Math.round(d.avgWaterMl)} ml/día (meta: ${Math.round(d.targetWaterMl ?? 2500)} ml).`
-      : "",
-    d.weightStartKg && d.weightEndKg
-      ? `Peso: de ${d.weightStartKg} kg a ${d.weightEndKg} kg.`
-      : "",
-    d.streakDays !== undefined ? `Racha actual: ${d.streakDays} días.` : "",
-    "Devuelve JSON con: `summary` (2-3 frases), `highlights` (2-3 logros concretos), `recommendations` (2-3 mejoras prácticas realistas) y `focusNextWeek` (1 objetivo claro para la próxima semana).",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const isEn = d.locale === "en";
+  const GOAL_LABELS_EN: Record<"cut" | "maintain" | "bulk", string> = {
+    cut: "fat loss / cutting",
+    maintain: "maintenance & body recomposition",
+    bulk: "lean muscle gain / bulking",
+  };
+
+  const prompt = isEn
+    ? [
+        "You are a sports dietitian writing a brief, clear, empathetic, and actionable weekly nutrition report in natural English.",
+        `User goal: ${GOAL_LABELS_EN[d.goal]}.`,
+        `Days logged: ${d.daysLogged}.`,
+        `Average calories: ${Math.round(d.avgCalories)} kcal/day (target: ${Math.round(d.targetCalories)} kcal).`,
+        `Average protein: ${Math.round(d.avgProtein)} g/day (target: ${Math.round(d.targetProtein)} g).`,
+        `Average carbs: ${Math.round(d.avgCarbs)} g/day. Average fat: ${Math.round(d.avgFat)} g/day.`,
+        d.avgWaterMl !== undefined
+          ? `Average hydration: ${Math.round(d.avgWaterMl)} ml/day (target: ${Math.round(d.targetWaterMl ?? 2500)} ml).`
+          : "",
+        d.weightStartKg && d.weightEndKg
+          ? `Weight: from ${d.weightStartKg} kg to ${d.weightEndKg} kg.`
+          : "",
+        d.streakDays !== undefined ? `Current streak: ${d.streakDays} days.` : "",
+        "Return JSON in English with: `summary` (2-3 sentences), `highlights` (2-3 concrete wins), `recommendations` (2-3 practical improvements), and `focusNextWeek` (1 clear goal for next week).",
+      ]
+        .filter(Boolean)
+        .join(" ")
+    : [
+        "Eres un dietista-nutricionista deportivo en España redactando un informe semanal breve, claro, empático y accionable (sin tecnicismos innecesarios).",
+        `Objetivo del usuario: ${GOAL_LABELS[d.goal]}.`,
+        `Días registrados: ${d.daysLogged}.`,
+        `Calorías medias: ${Math.round(d.avgCalories)} kcal/día (meta: ${Math.round(d.targetCalories)} kcal).`,
+        `Proteínas medias: ${Math.round(d.avgProtein)} g/día (meta: ${Math.round(d.targetProtein)} g).`,
+        `Carbohidratos medios: ${Math.round(d.avgCarbs)} g/día. Grasas medias: ${Math.round(d.avgFat)} g/día.`,
+        d.avgWaterMl !== undefined
+          ? `Hidratación media: ${Math.round(d.avgWaterMl)} ml/día (meta: ${Math.round(d.targetWaterMl ?? 2500)} ml).`
+          : "",
+        d.weightStartKg && d.weightEndKg
+          ? `Peso: de ${d.weightStartKg} kg a ${d.weightEndKg} kg.`
+          : "",
+        d.streakDays !== undefined ? `Racha actual: ${d.streakDays} días.` : "",
+        "Devuelve JSON en español de España con: `summary` (2-3 frases), `highlights` (2-3 logros concretos), `recommendations` (2-3 mejoras prácticas realistas) y `focusNextWeek` (1 objetivo claro para la próxima semana).",
+      ]
+        .filter(Boolean)
+        .join(" ");
 
   try {
     const { data, modelUsed } = await callGeminiJson<WeeklyCoachResult>({

@@ -69,6 +69,7 @@ export interface MacroTotals {
 export interface FoodItem {
   id: string;
   name: string;
+  nameEn?: string;
   brand?: string;
   barcode?: string;
   imageUrl?: string;
@@ -83,6 +84,7 @@ export interface FoodItem {
   defaultServingGrams: number;
   /** Etiqueta legible de la ración (ej. "1 unidad", "1 plato", "1 vaso") */
   servingLabel?: string;
+  servingLabelEn?: string;
   isCustom?: boolean;
   source?: "local" | "openfoodfacts" | "ai" | "user" | "custom";
 }

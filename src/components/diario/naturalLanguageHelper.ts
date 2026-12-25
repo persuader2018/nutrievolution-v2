@@ -118,7 +118,8 @@ export function extractAiItemsFromResponse(
  */
 export async function analyzeNaturalLanguageMeal(
   text: string,
-  mealType?: MealType
+  mealType?: MealType,
+  locale: "es" | "en" = "es"
 ): Promise<{
   ok: boolean;
   items: ParsedNaturalLanguageItem[];
@@ -132,7 +133,10 @@ export async function analyzeNaturalLanguageMeal(
       ok: false,
       items: [],
       totalCalories: 0,
-      error: "Escribe primero qué has comido.",
+      error:
+        locale === "en"
+          ? "Type what you ate first."
+          : "Escribe primero qué has comido.",
     };
   }
 
@@ -145,6 +149,7 @@ export async function analyzeNaturalLanguageMeal(
       body: JSON.stringify({
         mode: "natural_language",
         text: cleanText,
+        locale,
         ...(mealType ? { mealType } : {}),
       }),
     });

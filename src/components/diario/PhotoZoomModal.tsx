@@ -2,6 +2,7 @@
 
 import React from "react";
 import { X } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 
 interface PhotoZoomModalProps {
   imageUrl: string | null;
@@ -14,6 +15,9 @@ export default function PhotoZoomModal({
   title,
   onClose,
 }: PhotoZoomModalProps) {
+  const { locale } = useI18n();
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
+
   if (!imageUrl || !imageUrl.trim()) return null;
 
   return (
@@ -21,7 +25,7 @@ export default function PhotoZoomModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#181D1A]/80 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
-      aria-label={title || "Vista ampliada de fotografía"}
+      aria-label={title || tr("Vista ampliada de fotografía", "Expanded photo view")}
       onClick={onClose}
     >
       <div
@@ -29,13 +33,13 @@ export default function PhotoZoomModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-4 border-b border-white/10 px-4 py-3 text-[var(--inverse-on-surface)]">
-          <p className="truncate font-display text-[15px] font-semibold">
-            {title || "Fotografía"}
+          <p className="truncate font-display text-sm font-semibold">
+            {title || tr("Fotografía", "Photo")}
           </p>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar vista ampliada"
+            aria-label={tr("Cerrar vista ampliada", "Close expanded view")}
             className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white hover:bg-white/20"
           >
             <X className="h-5 w-5" />
@@ -44,7 +48,7 @@ export default function PhotoZoomModal({
         <div className="flex max-h-[80vh] items-center justify-center p-2">
           <img
             src={imageUrl}
-            alt={title || "Vista ampliada"}
+            alt={title || tr("Vista ampliada", "Expanded view")}
             className="max-h-[76vh] w-auto rounded-xl object-contain"
           />
         </div>

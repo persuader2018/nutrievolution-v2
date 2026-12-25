@@ -27,6 +27,7 @@ const bodyAnalysisSchema = z.object({
   beforeBodyFatPct: z.number().positive().nullable().optional(),
   afterBodyFatPct: z.number().positive().nullable().optional(),
   goal: z.string().max(80).optional(),
+  locale: z.enum(["es", "en"]).default("es"),
 });
 
 const BODY_ANALYSIS_RESPONSE_SCHEMA = {
@@ -126,34 +127,62 @@ export async function POST(req: NextRequest) {
   }
 
   const d = parsed.data;
+  const isEn = d.locale === "en";
   const hasBefore = Boolean(d.beforeImageBase64?.trim());
 
-  const contextLines = [
-    "Eres un entrenador personal certificado y especialista en composición corporal y biomecánica en España.",
-    "Analiza con rigor técnico, tono respetuoso, constructivo y motivador (español de España, sin tecnicismos innecesarios) las fotografías de progreso físico proporcionadas.",
-    hasBefore
-      ? `Imagen 1 = Foto ANTES (${d.beforeDate || "fecha anterior"}${
-          d.beforeWeightKg ? `, ${d.beforeWeightKg} kg` : ""
-        }${d.beforeBodyFatPct ? `, ${d.beforeBodyFatPct}% grasa` : ""}). Imagen 2 = Foto DESPUÉS / ACTUAL (${
-          d.afterDate || "actual"
-        }${d.afterWeightKg ? `, ${d.afterWeightKg} kg` : ""}${
-          d.afterBodyFatPct ? `, ${d.afterBodyFatPct}% grasa` : ""
-        }).`
-      : `Imagen única = Foto ACTUAL (${d.afterDate || "actual"}${
-          d.afterWeightKg ? `, ${d.afterWeightKg} kg` : ""
-        }${d.afterBodyFatPct ? `, ${d.afterBodyFatPct}% grasa` : ""}).`,
-    d.goal ? `Objetivo del usuario: ${d.goal}.` : "",
-    "Instrucciones estrictas:",
-    "1. `overallSummary`: resumen claro en 2-3 frases del avance físico y estado general aparente.",
-    "2. `physiqueProgress`: evolución observable de fisionomía, composición corporal, cintura/hombros y postura (o punto de partida si solo hay 1 foto).",
-    "3. `musculatureAnalysis`: valoración del desarrollo muscular, simetría y proporciones visibles.",
-    "4. `healthObservations`: observaciones generales de bienestar, postura y composición (sin diagnosticar patologías médicas).",
-    "5. `trainingPriorities`: 3 a 4 grupos musculares concretos que conviene entrenar más o mejorar según la foto más actual, cada uno con `muscleGroup`, `reason` clara, `recommendedExercises` (2-3 ejercicios concretos) y `weeklyFocus` (frecuencia/series orientativas).",
-    "6. `nextSteps`: exactamente 3 consejos prácticos y accionables para las próximas semanas.",
-    "7. `disclaimer`: aviso breve indicando que es una orientación visual deportiva y no sustituye una valoración médica.",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  const contextLines = isEn
+    ? [
+        "You are a certified personal trainer and body composition/biomechanics specialist.",
+        "Analyze the provided physique progress photos with technical rigor and a respectful, constructive, motivating tone. Respond 100% in natural English.",
+        hasBefore
+          ? `Image 1 = BEFORE photo (${d.beforeDate || "earlier date"}${
+              d.beforeWeightKg ? `, ${d.beforeWeightKg} kg` : ""
+            }${d.beforeBodyFatPct ? `, ${d.beforeBodyFatPct}% body fat` : ""}). Image 2 = AFTER / CURRENT photo (${
+              d.afterDate || "current"
+            }${d.afterWeightKg ? `, ${d.afterWeightKg} kg` : ""}${
+              d.afterBodyFatPct ? `, ${d.afterBodyFatPct}% body fat` : ""
+            }).`
+          : `Single image = CURRENT photo (${d.afterDate || "current"}${
+              d.afterWeightKg ? `, ${d.afterWeightKg} kg` : ""
+            }${d.afterBodyFatPct ? `, ${d.afterBodyFatPct}% body fat` : ""}).`,
+        d.goal ? `User goal: ${d.goal}.` : "",
+        "Strict instructions (ALL text in English):",
+        "1. `overallSummary`: clear 2-3 sentence summary of physical progress and overall appearance.",
+        "2. `physiqueProgress`: observable changes in physique, body composition, waist/shoulders, and posture (or baseline if only 1 photo).",
+        "3. `musculatureAnalysis`: assessment of muscular development, symmetry, and visible proportions.",
+        "4. `healthObservations`: general wellness, posture, and composition notes (do not diagnose medical conditions).",
+        "5. `trainingPriorities`: 3 to 4 specific muscle groups to train more or improve based on the latest photo, each with `muscleGroup`, clear `reason`, `recommendedExercises` (2-3 concrete exercises), and `weeklyFocus` (guideline frequency/sets).",
+        "6. `nextSteps`: exactly 3 practical, actionable tips for the coming weeks.",
+        "7. `disclaimer`: brief note stating this is AI visual fitness guidance and does not replace medical advice.",
+      ]
+        .filter(Boolean)
+        .join("\n")
+    : [
+        "Eres un entrenador personal certificado y especialista en composición corporal y biomecánica en España.",
+        "Analiza con rigor técnico, tono respetuoso, constructivo y motivador (español de España, sin tecnicismos innecesarios) las fotografías de progreso físico proporcionadas.",
+        hasBefore
+          ? `Imagen 1 = Foto ANTES (${d.beforeDate || "fecha anterior"}${
+              d.beforeWeightKg ? `, ${d.beforeWeightKg} kg` : ""
+            }${d.beforeBodyFatPct ? `, ${d.beforeBodyFatPct}% grasa` : ""}). Imagen 2 = Foto DESPUÉS / ACTUAL (${
+              d.afterDate || "actual"
+            }${d.afterWeightKg ? `, ${d.afterWeightKg} kg` : ""}${
+              d.afterBodyFatPct ? `, ${d.afterBodyFatPct}% grasa` : ""
+            }).`
+          : `Imagen única = Foto ACTUAL (${d.afterDate || "actual"}${
+              d.afterWeightKg ? `, ${d.afterWeightKg} kg` : ""
+            }${d.afterBodyFatPct ? `, ${d.afterBodyFatPct}% grasa` : ""}).`,
+        d.goal ? `Objetivo del usuario: ${d.goal}.` : "",
+        "Instrucciones estrictas:",
+        "1. `overallSummary`: resumen claro en 2-3 frases del avance físico y estado general aparente.",
+        "2. `physiqueProgress`: evolución observable de fisionomía, composición corporal, cintura/hombros y postura (o punto de partida si solo hay 1 foto).",
+        "3. `musculatureAnalysis`: valoración del desarrollo muscular, simetría y proporciones visibles.",
+        "4. `healthObservations`: observaciones generales de bienestar, postura y composición (sin diagnosticar patologías médicas).",
+        "5. `trainingPriorities`: 3 a 4 grupos musculares concretos que conviene entrenar más o mejorar según la foto más actual, cada uno con `muscleGroup`, `reason` clara, `recommendedExercises` (2-3 ejercicios concretos) y `weeklyFocus` (frecuencia/series orientativas).",
+        "6. `nextSteps`: exactamente 3 consejos prácticos y accionables para las próximas semanas.",
+        "7. `disclaimer`: aviso breve indicando que es una orientación visual deportiva y no sustituye una valoración médica.",
+      ]
+        .filter(Boolean)
+        .join("\n");
 
   const parts: GeminiPart[] = [{ text: contextLines }];
 

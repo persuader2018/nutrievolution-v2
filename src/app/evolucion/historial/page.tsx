@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import DailyHistorySection from "@/components/evolucion/DailyHistorySection";
 import type { DaySummaryRecord } from "@/components/evolucion/evolutionUtils";
+import { useI18n } from "@/lib/i18n";
 import { useNutritionStore } from "@/lib/store";
 import type { ProgressPhoto } from "@/types/nutrition";
 
@@ -14,6 +15,7 @@ function round1(n: number): number {
 }
 
 export default function EvolucionHistorialPage() {
+  const { locale } = useI18n();
   const { dailyLogs, progressPhotos } = useNutritionStore();
 
   const allDays: DaySummaryRecord[] = useMemo(() => {
@@ -80,11 +82,18 @@ export default function EvolucionHistorialPage() {
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-surface-lowest border border-outline-variant px-4 py-1.5 text-sm font-semibold text-on-surface hover:bg-surface-low transition-colors"
           >
             <ArrowLeft className="w-4 h-4 text-primary" aria-hidden="true" />
-            <span>Volver a Evolución</span>
+            <span>
+              {locale === "en" ? "Back to Progress" : "Volver a Evolución"}
+            </span>
           </Link>
         </div>
 
-        <DailyHistorySection days={allDays} periodLabel="todo tu historial" />
+        <DailyHistorySection
+          days={allDays}
+          periodLabel={
+            locale === "en" ? "your full history" : "todo tu historial"
+          }
+        />
       </div>
     </AppShell>
   );

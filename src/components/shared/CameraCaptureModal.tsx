@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { compressImageFile } from "@/components/ia/imageUtils";
+import { useI18n } from "@/lib/i18n";
 
 export interface CameraCaptureModalProps {
   open: boolean;
@@ -21,6 +22,7 @@ export interface CameraCaptureModalProps {
 }
 
 export default function CameraCaptureModal(props: CameraCaptureModalProps) {
+  const { locale } = useI18n();
   if (!props.open) return null;
   return (
     <CameraCaptureModalInner
@@ -29,7 +31,8 @@ export default function CameraCaptureModal(props: CameraCaptureModalProps) {
       onCapture={props.onCapture}
       defaultFacingMode={props.defaultFacingMode || "environment"}
       maxDimension={props.maxDimension || 900}
-      title={props.title || "Hacer foto"}
+      title={props.title || (locale === "en" ? "Take photo" : "Hacer foto")}
+      locale={locale}
     />
   );
 }
@@ -40,13 +43,16 @@ function CameraCaptureModalInner({
   defaultFacingMode,
   maxDimension,
   title,
+  locale,
 }: {
   onClose: () => void;
   onCapture: (dataUrl: string) => void;
   defaultFacingMode: "environment" | "user";
   maxDimension: number;
   title: string;
+  locale: "es" | "en";
 }) {
+  const tr = (es: string, en: string) => (locale === "en" ? en : es);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fallbackInputRef = useRef<HTMLInputElement | null>(null);
@@ -91,7 +97,9 @@ function CameraCaptureModalInner({
         if (!active) return;
         setStatus("error");
         setErrorText(
-          "Tu navegador no permite abrir la cámara directamente. Puedes elegir una foto desde tu dispositivo."
+          locale === "en"
+            ? "Your browser does not allow opening the camera directly. You can pick a photo from your device."
+            : "Tu navegador no permite abrir la cámara directamente. Puedes elegir una foto desde tu dispositivo."
         );
         return;
       }
@@ -136,13 +144,19 @@ function CameraCaptureModalInner({
         if (!active) return;
         const name = err instanceof Error ? err.name : "";
         let friendly =
-          "No se pudo acceder a la cámara. Comprueba los permisos de cámara de la app o elige una imagen del dispositivo.";
+          locale === "en"
+            ? "Could not access the camera. Check app camera permissions or choose an image from your device."
+            : "No se pudo acceder a la cámara. Comprueba los permisos de cámara de la app o elige una imagen del dispositivo.";
         if (name === "NotAllowedError" || name === "PermissionDeniedError") {
           friendly =
-            "Permiso de cámara denegado. Actívalo en los ajustes del móvil o elige una foto desde tu dispositivo.";
+            locale === "en"
+              ? "Camera permission denied. Enable it in your device settings or choose a photo from your gallery."
+              : "Permiso de cámara denegado. Actívalo en los ajustes del móvil o elige una foto desde tu dispositivo.";
         } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
           friendly =
-            "No se ha detectado ninguna cámara disponible en este dispositivo.";
+            locale === "en"
+              ? "No available camera was detected on this device."
+              : "No se ha detectado ninguna cámara disponible en este dispositivo.";
         }
         setStatus("error");
         setErrorText(friendly);
@@ -164,7 +178,7 @@ function CameraCaptureModalInner({
       window.removeEventListener("keydown", onKeyDown);
       stopStream();
     };
-  }, [facingMode, onClose, stopStream]);
+  }, [facingMode, locale, onClose, stopStream]);
 
   function handleClose() {
     stopStream();
@@ -252,18 +266,22 @@ function CameraCaptureModalInner({
             <button
               type="button"
               onClick={handleFlipCamera}
-              aria-label="Cambiar de cámara"
+              aria-label={tr("Cambiar de cámara", "Switch camera")}
               className="min-h-[42px] px-3 py-2 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
             >
               <SwitchCamera className="w-4 h-4" aria-hidden="true" />
-              <span>{facingMode === "environment" ? "Frontal" : "Trasera"}</span>
+              <span>
+                {facingMode === "environment"
+                  ? tr("Frontal", "Front")
+                  : tr("Trasera", "Back")}
+              </span>
             </button>
           )}
 
           <button
             type="button"
             onClick={handleClose}
-            aria-label="Cerrar cámara"
+            aria-label={tr("Cerrar cámara", "Close camera")}
             className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md flex items-center justify-center transition cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -290,7 +308,7 @@ function CameraCaptureModalInner({
               aria-hidden="true"
             />
             <p className="text-sm font-medium text-white/90">
-              Abriendo cámara...
+              {tr("Abriendo cámara...", "Opening camera...")}
             </p>
           </div>
         )}
@@ -304,7 +322,11 @@ function CameraCaptureModalInner({
               />
             </div>
             <p className="text-sm sm:text-base text-white/95 leading-relaxed">
-              {errorText}
+              {errorText ||
+                tr(
+                  "No se pudo abrir la cámara.",
+                  "Could not open the camera."
+                )}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <button
@@ -313,14 +335,14 @@ function CameraCaptureModalInner({
                 className="min-h-[46px] px-5 py-2.5 rounded-xl bg-[#005036] hover:bg-[#186A4B] text-white text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
               >
                 <ImageIcon className="w-4 h-4" aria-hidden="true" />
-                <span>Elegir archivo</span>
+                <span>{tr("Elegir archivo", "Choose file")}</span>
               </button>
               <button
                 type="button"
                 onClick={handleClose}
                 className="min-h-[46px] px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-sm font-semibold transition cursor-pointer"
               >
-                Cerrar
+                {tr("Cerrar", "Close")}
               </button>
             </div>
           </div>
@@ -334,7 +356,7 @@ function CameraCaptureModalInner({
         accept="image/*"
         onChange={handleFallbackFile}
         className="hidden"
-        aria-label="Elegir imagen desde el dispositivo"
+        aria-label={tr("Elegir imagen desde el dispositivo", "Choose image from device")}
       />
 
       {/* Barra inferior con botón disparador */}
@@ -345,14 +367,14 @@ function CameraCaptureModalInner({
             onClick={handleClose}
             className="min-h-[44px] px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-sm font-semibold text-white transition cursor-pointer"
           >
-            Cancelar
+            {tr("Cancelar", "Cancel")}
           </button>
 
           <button
             type="button"
             disabled={status !== "ready" || capturing}
             onClick={handleCaptureFrame}
-            aria-label="Capturar foto"
+            aria-label={tr("Capturar foto", "Capture photo")}
             className="w-20 h-20 rounded-full border-4 border-white bg-white/20 p-1.5 flex items-center justify-center active:scale-95 transition disabled:opacity-40 cursor-pointer"
           >
             <span className="w-full h-full rounded-full bg-white block shadow-md" />
@@ -361,7 +383,7 @@ function CameraCaptureModalInner({
           <button
             type="button"
             onClick={handleFlipCamera}
-            aria-label="Voltear cámara"
+            aria-label={tr("Voltear cámara", "Flip camera")}
             className="w-12 h-12 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition cursor-pointer"
           >
             <SwitchCamera className="w-5 h-5" />
