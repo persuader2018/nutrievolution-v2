@@ -126,7 +126,7 @@ export default function EvolucionPage() {
 
   return (
     <AppShell activeTab="evolucion" headerActions={headerActions}>
-      <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-10 flex flex-col gap-6">
+      <div className="max-w-6xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-3 sm:py-6 pb-28 lg:pb-10 flex flex-col gap-4 sm:gap-6">
         {exportToast && (
           <div
             role="status"
@@ -135,6 +135,10 @@ export default function EvolucionPage() {
             {exportToast}
           </div>
         )}
+
+        {/* Registro corporal de hoy + Compartir foto con análisis del día (protagonista arriba) */}
+        <BodyLogCard />
+
         {/* Cabecera con foto de fondo + Barra de filtros cristal */}
         <section className="relative overflow-hidden rounded-3xl shadow-botanical-elevated animate-fade-up">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -306,9 +310,6 @@ export default function EvolucionPage() {
             </div>
           </div>
         </section>
-
-        {/* Registro corporal de hoy + Compartir foto con análisis del día */}
-        <BodyLogCard />
 
         {/* 2 accesos limpios a subpáginas de Evolución */}
         <section

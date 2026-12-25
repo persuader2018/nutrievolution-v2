@@ -296,7 +296,7 @@ export default function HomePage() {
                         {
                           "--ring-circumference": "264",
                           "--ring-offset": String(
-                            isNativeApp && hydrated ? realRingOffset : 58
+                            hydrated ? realRingOffset : 264
                           ),
                         } as React.CSSProperties
                       }
@@ -304,7 +304,7 @@ export default function HomePage() {
                     />
                   </svg>
                   <span className="absolute font-display text-base font-bold text-[#005036] tabular-nums">
-                    {isNativeApp && hydrated ? `${realKcalPct}%` : "78%"}
+                    {hydrated ? `${realKcalPct}%` : "0%"}
                   </span>
                 </div>
 
@@ -312,47 +312,23 @@ export default function HomePage() {
                   <p className="text-xs font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">
                     {tr("Resumen del día", "Today's summary")}
                   </p>
-                  {isNativeApp && hydrated ? (
-                    <>
-                      <p className="font-display text-xl font-bold leading-tight text-[var(--on-surface)] tabular-nums sm:text-2xl">
-                        {todayTotals.calories}{" "}
-                        <span className="text-sm font-medium text-[var(--on-surface-variant)]">
-                          / {goals.calories} kcal
-                        </span>
-                      </p>
-                      <div className="mt-2 flex flex-wrap gap-2 font-mono text-xs font-semibold tabular-nums">
-                        <span className="rounded-full bg-[#0F766E]/12 px-2 py-0.5 text-[#0F766E]">
-                          P {todayTotals.protein}g
-                        </span>
-                        <span className="rounded-full bg-[#B45309]/12 px-2 py-0.5 text-[#B45309]">
-                          C {todayTotals.carbs}g
-                        </span>
-                        <span className="rounded-full bg-[#914847]/12 px-2 py-0.5 text-[#914847]">
-                          {tr("G", "F")} {todayTotals.fat}g
-                        </span>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <p className="font-display text-xl font-bold leading-tight text-[var(--on-surface)] tabular-nums sm:text-2xl">
-                        1,640{" "}
-                        <span className="text-sm font-medium text-[var(--on-surface-variant)]">
-                          / 2,100 kcal
-                        </span>
-                      </p>
-                      <div className="mt-2 flex flex-wrap gap-2 font-mono text-xs font-semibold tabular-nums">
-                        <span className="rounded-full bg-[#0F766E]/12 px-2 py-0.5 text-[#0F766E]">
-                          P 128g
-                        </span>
-                        <span className="rounded-full bg-[#B45309]/12 px-2 py-0.5 text-[#B45309]">
-                          C 162g
-                        </span>
-                        <span className="rounded-full bg-[#914847]/12 px-2 py-0.5 text-[#914847]">
-                          {tr("G", "F")} 54g
-                        </span>
-                      </div>
-                    </>
-                  )}
+                  <p className="font-display text-xl font-bold leading-tight text-[var(--on-surface)] tabular-nums sm:text-2xl">
+                    {hydrated ? todayTotals.calories : 0}{" "}
+                    <span className="text-sm font-medium text-[var(--on-surface-variant)]">
+                      / {hydrated ? goals.calories : 0} kcal
+                    </span>
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2 font-mono text-xs font-semibold tabular-nums">
+                    <span className="rounded-full bg-[#0F766E]/12 px-2 py-0.5 text-[#0F766E]">
+                      P {hydrated ? todayTotals.protein : 0}g
+                    </span>
+                    <span className="rounded-full bg-[#B45309]/12 px-2 py-0.5 text-[#B45309]">
+                      C {hydrated ? todayTotals.carbs : 0}g
+                    </span>
+                    <span className="rounded-full bg-[#914847]/12 px-2 py-0.5 text-[#914847]">
+                      {tr("G", "F")} {hydrated ? todayTotals.fat : 0}g
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
