@@ -538,7 +538,7 @@ export default function DiarioPage() {
               {[
                 {
                   label: tr("Proteínas", "Protein"),
-                  shortLabel: tr("Proteínas", "Protein"),
+                  shortLabel: tr("Prot.", "Protein"),
                   current: totals.protein,
                   target: goals.proteinGrams,
                   color: "#0F766E",
