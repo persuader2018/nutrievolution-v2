@@ -768,6 +768,63 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* Propósito de la app y transparencia de datos */}
+        <section
+          aria-labelledby="app-purpose-heading"
+          className="border-t border-[var(--outline-variant)] bg-[var(--surface-container-low)]/60 py-10 sm:py-12"
+        >
+          <div className="mx-auto max-w-[1200px] px-5 sm:px-6 lg:px-8">
+            <div className="rounded-[24px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-6 sm:p-8">
+              <h2
+                id="app-purpose-heading"
+                className="font-display text-[20px] font-semibold text-[var(--on-surface)] sm:text-[22px]"
+              >
+                {tr(
+                  "Acerca de Nutrievolution y uso de datos",
+                  "About Nutrievolution & data use"
+                )}
+              </h2>
+              <div className="mt-4 grid gap-4 text-[14px] leading-relaxed text-[var(--on-surface-variant)] md:grid-cols-3">
+                <p>
+                  <strong className="font-semibold text-[var(--on-surface)]">
+                    {tr("Objetivo de la app:", "App purpose:")}
+                  </strong>{" "}
+                  {tr(
+                    "Nutrievolution es una aplicación web y móvil de diario nutricional para registrar comidas, calorías, macronutrientes, hidratación y seguimiento personal de hábitos de bienestar.",
+                    "Nutrievolution is a web and mobile nutrition journal to track meals, calories, macronutrients, hydration, and personal wellness habits."
+                  )}
+                </p>
+                <p>
+                  <strong className="font-semibold text-[var(--on-surface)]">
+                    {tr("Acceso con Google:", "Google Sign-In:")}
+                  </strong>{" "}
+                  {tr(
+                    "Cuando inicias sesión con Google, solicitamos únicamente permisos básicos de autenticación (openid, email y profile) para crear tu cuenta y sincronizar tu diario nutricional.",
+                    "When you sign in with Google, we request only basic authentication scopes (openid, email, and profile) to identify your account and sync your nutrition journal."
+                  )}
+                </p>
+                <p>
+                  <strong className="font-semibold text-[var(--on-surface)]">
+                    {tr("Uso responsable de la IA:", "Responsible AI use:")}
+                  </strong>{" "}
+                  {tr(
+                    "La inteligencia artificial se emplea exclusivamente para estimar valores nutricionales de alimentos y comidas y ofrecer orientación general de bienestar. Nutrievolution no genera, edita ni procesa imágenes de personas ni contenido íntimo no consensuado (NCII).",
+                    "Artificial intelligence is used strictly to estimate nutritional values of food and meals and offer general wellness guidance. Nutrievolution does not generate, edit, or process images of people or non-consensual intimate imagery (NCII)."
+                  )}
+                </p>
+              </div>
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-medium text-[var(--primary)]">
+                <Link href="/legal/privacidad" className="hover:underline">
+                  {tr("Política de privacidad", "Privacy policy")}
+                </Link>
+                <Link href="/legal/terminos" className="hover:underline">
+                  {tr("Condiciones del servicio", "Terms of service")}
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Pie legal completo */}
